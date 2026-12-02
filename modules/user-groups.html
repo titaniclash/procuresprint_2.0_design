@@ -21,9 +21,8 @@
   const { db, esc, members, GST } = UM;
   const rows = db.groups.map(g => ({ ...g, n: members(g.id).length, tags: g.status }));
   window.PAGE = {
-    title: 'User Management',
+    title: 'User Groups',
     meta: () => 'Groups bundle people by department or responsibility. Members get the group’s roles on top of their own.',
-    switch: UM.subnav('groups'),
     statuses: GST,
     kpis: [
       { label: 'Groups', value: String(rows.length), sub: `${rows.filter(r => r.status === 'active').length} active`, icon: 'groups', tone: 'info' },

@@ -42,7 +42,7 @@
   };
   const render = () => {
     const list = db.roles.filter(r => !q || r.name.toLowerCase().includes(q));
-    main.innerHTML = `<div class="ps-pagehead"><div class="ps-pagehead__text"><h1 class="t-headline">User Management</h1>${UM.subnavHtml('roles')}<p class="ps-pagehead__meta">What each role can do in each module. Roles and permissions sync to Keycloak.</p></div></div>
+    main.innerHTML = `<div class="ps-pagehead"><div class="ps-pagehead__text"><h1 class="t-headline">Roles &amp; Permissions</h1><p class="ps-pagehead__meta">What each role can do in each module. Roles and permissions sync to Keycloak.</p></div></div>
       <div class="um-split"><section class="ps-card" aria-labelledby="rl-t"><div class="ps-card__head"><h2 class="ps-card__title" id="rl-t">Roles <span class="ps-count">${db.roles.length}</span></h2><button type="button" class="ps-btn ps-btn--primary ps-btn--sm" id="new"${edit ? ' disabled' : ''}><span class="ms" aria-hidden="true">add</span>New Role</button></div><div class="ps-card__body">
         <div class="ps-inputwrap" style="margin-bottom:8px"><span class="ms" aria-hidden="true">search</span><input class="ps-input" id="rq" type="search" placeholder="Search roles" aria-label="Search roles" value="${esc(q)}"></div>
         <div class="um-rolelist">${list.map(r => `<button type="button" data-role="${r.id}" aria-current="${r.id === cur.id}"${edit && r.id !== cur.id ? ' disabled' : ''}>${esc(r.name)}<small>${r.type} · ${reach(r)} ${reach(r) === 1 ? 'person' : 'people'}</small></button>`).join('') || '<p class="t-body-sm ink-3">No roles match.</p>'}</div></div></section>

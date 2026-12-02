@@ -25,9 +25,8 @@
   const rows = db.audit.map(a => ({ ...a, tags: [TAG[a.type], a.at.startsWith(UM.TODAY) ? 'today' : '', /suspend|activat/i.test(a.action) ? 'life' : '', a.via === 'Keycloak' || /fail/i.test(a.action) ? 'kc' : '', /out of office/i.test(a.action) ? 'deleg' : ''].filter(Boolean).join(' ') }));
   const q = IMUI.qs.get('q');
   window.PAGE = {
-    title: 'User Management',
+    title: 'Audit Log',
     meta: () => 'Every change to users, roles, groups, permissions, delegations, sessions and security settings: who, when, and the value before and after. Read only.',
-    switch: UM.subnav('audit'),
     kpis: [
       { label: 'Changes today', match: 'today', icon: 'today', tone: 'info', meta: () => 'Across all areas' },
       { label: 'Account status changes', match: 'life', icon: 'manage_accounts', tone: 'danger', meta: () => 'Activate, suspend, reactivate' },
