@@ -23,9 +23,8 @@
   const count = s => rows.filter(r => r.status === s).length;
   const LIFE = { active: ['Suspend', 'block', 'suspend'], suspended: ['Reactivate', 'restart_alt', 'reactivate'], inactive: ['Activate', 'check_circle', 'activate'] };
   window.PAGE = {
-    title: 'User Management',
+    title: 'Users',
     meta: () => 'Profiles, account status and access for everyone who signs in to Procuresprint. Identity is managed in Keycloak; changes here sync straight away.',
-    switch: UM.subnav('users'),
     statuses: ST,
     kpis: [
       { label: 'Total users', value: String(rows.length), sub: `${db.users.filter(u => u.lastLogin && u.lastLogin >= '2026-11-25').length} signed in this week`, icon: 'group', tone: 'info' },

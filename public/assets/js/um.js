@@ -173,11 +173,7 @@
   const sel = (id, list, cur, attrs = '') => `<select class="ps-select" id="${id}" ${attrs}>${list.map(x => { const [v, l] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`; }).join('')}</select>`;
   const sw = (id, label, on, help) => `<div class="ps-field"><span class="ps-field__label" id="${id}-l">${esc(label)}</span><label class="ps-switch"><input type="checkbox" role="switch" id="${id}" aria-labelledby="${id}-l"${on ? ' checked' : ''}><span>${on ? 'On' : 'Off'}</span></label>${help ? `<span class="ps-field__help">${esc(help)}</span>` : ''}</div>`;
   const pagehead = (title, meta, back = ['administration.html', 'Administration'], actions = '') => `<div class="ps-pagehead"><div class="ps-pagehead__text"><a class="ps-back" href="${back[0]}"><span class="ms" aria-hidden="true">arrow_back</span>${esc(back[1])}</a><h1 class="t-headline">${title}</h1>${meta ? `<p class="ps-pagehead__meta">${meta}</p>` : ''}</div>${actions ? `<div class="ps-pagehead__actions" role="group" aria-label="Page actions">${actions}</div>` : ''}</div>`;
-  /* sub navigation shared by every User Management page (PS-212 admin navigation) */
-  const SUB = [['users', 'Users', 'users.html'], ['groups', 'User Groups', 'user-groups.html'], ['roles', 'Roles & Permissions', 'roles.html'], ['security', 'Authentication & Security', 'user-security.html'], ['sessions', 'Sessions', 'user-sessions.html'], ['delegations', 'Delegations', 'delegations.html'], ['audit', 'Audit Log', 'user-audit.html']];
-  const subnav = cur => SUB.map(([id, label, href]) => ({ label, href, current: id === cur }));
-  const subnavHtml = cur => `<nav class="ps-switch um-subnav" aria-label="User Management">${SUB.map(([id, label, href]) => `<a href="${href}"${id === cur ? ' aria-current="page"' : ''}>${esc(label)}</a>`).join('')}</nav>`;
   document.addEventListener('change', e => { if (e.target.matches('.ps-switch input[role="switch"]')) e.target.nextElementSibling.textContent = e.target.checked ? 'On' : 'Off'; });
 
-  window.UM = { TODAY, esc, d, dt, ago, db, persist, log, reset, user, name, group, members, oooOf, oooNow, chip, status, ST, DST, GST, UST, avatar, lastLogin, LIFE, lifecycle, sec, tbl, sel, sw, pagehead, subnav, subnavHtml, DEPTS, DESIG, TYPES, MODS, ACTS };
+  window.UM = { TODAY, esc, d, dt, ago, db, persist, log, reset, user, name, group, members, oooOf, oooNow, chip, status, ST, DST, GST, UST, avatar, lastLogin, LIFE, lifecycle, sec, tbl, sel, sw, pagehead, DEPTS, DESIG, TYPES, MODS, ACTS };
 }

@@ -869,7 +869,6 @@ button.ps-kpi[aria-pressed="true"] { border-color: var(--ps-brand); background: 
 .im-journey .ps-step { min-width: 0; } .im-journey .ps-step__text { min-width: 0; } .im-journey .ps-step__sub { overflow: hidden; text-overflow: ellipsis; max-width: 130px; }
 
 /* User Management (PS-36) */
-.um-subnav { flex-wrap: wrap; max-width: 100%; }
 .um-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .um-head .ps-avatar--lg { width: 56px; height: 56px; font-size: 20px; }
 .um-roles { display: flex; flex-wrap: wrap; gap: 6px; }

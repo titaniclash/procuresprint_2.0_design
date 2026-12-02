@@ -21,9 +21,8 @@
   const { db, esc, name, user, dt, ago } = UM;
   const rows = db.sess.map(s => ({ ...s, who: name(s.user), tags: [s.kind, s.flag ? 'flag' : '', /MFA/.test(s.method) ? 'mfa' : '', s.last >= `${UM.TODAY}T12:00` ? 'now' : ''].filter(Boolean).join(' ') }));
   window.PAGE = {
-    title: 'User Management',
+    title: 'Sessions',
     meta: () => 'Everyone signed in right now. End a session to sign that device out straight away.',
-    switch: UM.subnav('sessions'),
     kpis: [
       { label: 'Active sessions', value: String(rows.length), sub: `${new Set(rows.map(r => r.user)).size} people`, icon: 'devices', tone: 'info' },
       { label: 'Active in the last hour', match: 'now', icon: 'bolt', tone: 'success', meta: () => 'Still working' },

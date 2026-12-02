@@ -22,9 +22,8 @@
   const soon = x => x.status === 'active' && x.end <= '2026-12-09';
   const rows = db.deleg.map(x => ({ ...x, who: name(x.from), tags: [x.status, soon(x) ? 'soon' : '', x.by !== x.from ? 'admin' : ''].filter(Boolean).join(' ') }));
   window.PAGE = {
-    title: 'User Management',
+    title: 'Delegations',
     meta: () => 'Who is approving on behalf of whom, and until when. Delegations start and end on their own; delegates act only within the approval types given.',
-    switch: UM.subnav('delegations'),
     statuses: DST,
     kpis: [
       { label: 'Active now', match: 'active', icon: 'swap_horiz', tone: 'success', meta: () => 'Tasks routed to delegates' },
