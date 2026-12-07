@@ -78,13 +78,12 @@
 </style>
 </head>
 <!-- E-Catalog marketplace · redesigned: one search, facets that filter, sort that sorts, cart with quantities -->
-<body data-shell="buyer" data-root=".." data-module="e-catalogue-marketplace" data-crumbs="Procurement|E-Catalog|Marketplace">
+<body data-shell="buyer" data-root=".." data-module="e-catalogue-marketplace" data-crumbs="Procurement|E-Catalog|Marketplace|Catalog Items">
 <main id="main">
 
 <div class="ps-pagehead">
-  <div class="ps-pagehead__text"><h1 class="t-headline">Catalog Management</h1>
-    <nav class="ps-switch" aria-label="Catalog Management views"><a href="e-catalogue.html">Catalog management</a><a aria-current="page" href="#">Marketplace</a></nav>
-    <p class="ps-pagehead__meta">Contracted items from approved catalogs. Items you add become purchase request lines at contract prices.</p></div>
+  <div class="ps-pagehead__text"><a class="ps-back" href="catalog-marketplace.html"><span class="ms" aria-hidden="true">arrow_back</span>Marketplace</a><h1 class="t-headline">Catalog Items</h1>
+    <p class="ps-pagehead__meta" id="mk-sub">Contracted items from approved catalogs. Items you add become purchase request lines at contract prices.</p></div>
   <div class="ps-pagehead__actions" role="group" aria-label="Page actions"><button class="ps-btn ps-btn--secondary" type="button" data-open="mk-cart"><span class="ms" aria-hidden="true">shopping_cart</span>Cart <span class="ps-count" id="mk-cartn" aria-label="0 items in cart">0</span></button></div>
 </div>
 
@@ -135,10 +134,10 @@
 
   /* Approved catalogs (from Catalog management). Items reference a catalog where Figma names one for that category. */
   const CATALOGS = {
-    dell: { name: 'IT Equipment Catalog', supplier: 'Dell Technologies', type: 'Contract', validTo: '31 Mar 2027' },
-    staples: { name: 'Office Supplies Catalog', supplier: 'Staples', type: 'Independent', validTo: '14 Mar 2027' },
-    grainger: { name: 'Industrial MRO Catalog', supplier: 'Grainger', type: 'Contract', validTo: '31 Dec 2026' },
-    m3: { name: 'Safety Equipment Catalog', supplier: '3M India', type: 'Independent', validTo: '09 Feb 2027' },
+    dell: { id: 'CAT2600001', name: 'IT Equipment Catalog', supplier: 'Dell Technologies', type: 'Contract', validTo: '31 Mar 2027' },
+    staples: { id: 'CAT2600002', name: 'Office Supplies Catalog', supplier: 'Staples', type: 'Internal', validTo: '14 Mar 2027' },
+    grainger: { id: 'CAT2600003', name: 'Industrial MRO Catalog', supplier: 'Grainger', type: 'Contract', validTo: '31 Dec 2026' },
+    m3: { id: 'CAT2600005', name: 'Safety Equipment Catalog', supplier: '3M India', type: 'Internal', validTo: '09 Feb 2027' },
   };
   const CATS = { IT: ['IT Hardware', 'laptop_mac'], SW: ['Software Licenses', 'apps'], OS: ['Office Supplies', 'inventory_2'], MRO: ['MRO', 'construction'], PS: ['Professional Services', 'support_agent'], FAC: ['Facility', 'cleaning_services'] };
   const ITEMS = [
@@ -234,6 +233,10 @@
   const syncFacets = () => { $('mk-facets').open = !narrow.matches; };
   narrow.addEventListener('change', syncFacets); syncFacets();
 
+  /* opened from the marketplace with ?catalog=CAT… : start filtered to that catalog */
+  const want = new URLSearchParams(location.search).get('catalog');
+  const key = want && Object.keys(CATALOGS).find(k => CATALOGS[k].id === want);
+  if (key) { const box_ = document.querySelector(`[name="catalog"][value="${key}"]`); if (box_) box_.checked = true; readForm(); const c = CATALOGS[key]; $('mk-sub').textContent = `${c.name} · ${c.supplier} · ${c.type} catalog · valid to ${c.validTo}. Items you add become purchase request lines at contract prices.`; }
   drawCart();
   load();
 }

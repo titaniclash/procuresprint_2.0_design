@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalog Detail</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400,0..1,0&display=swap">
+<link rel="stylesheet" href="/src/styles/tokens.css">
+<link rel="stylesheet" href="/src/styles/ps.css">
+</head>
+<!-- Catalog Management · Catalog Detail (story screen 3, UI screen C02). Header fields #1–15, validity, created / modified, items table.
+     BR-C13: only Update, Extend and Block / Retire here; each raises a request that goes for approval (PS-325, PS-326). No Edit / Activate / Deactivate.
+     Drafts: Add Items and Submit for Approval. ?id=CAT… ?do=update|extend|block opens that request straight away. -->
+<body data-shell="buyer" data-root=".." data-group="procurement" data-module="catalog" data-crumbs="Procurement|E-Catalog|Catalog Detail">
+<main id="main"><p class="t-body-md ink-3" aria-busy="true">Loading…</p></main>
+<script src="/assets/js/ps.js"></script>
+<script src="/assets/js/item-ui.js"></script>
+<script src="/assets/js/cat.js"></script>
+<script>
+{
+  const { esc, d, inr, db } = CAT;
+  const main = document.getElementById('main'), qs = IMUI.qs;
+  const c = CAT.get(qs.get('id') || 'CAT2600003');
+  if (!c) { main.innerHTML = `<div class="ps-state"><div class="ps-state__art ps-state__art--danger"><span class="ms" aria-hidden="true">search_off</span></div><div class="ps-state__title">Catalog not found</div><p class="ps-state__text">It may have been retired or you may not have access.</p><div class="ps-state__actions"><a class="ps-btn ps-btn--primary" href="e-catalogue.html">Catalog Management</a></div></div>`; throw new Error('no catalog'); }
+  const items = c.id === 'CAT2600003' ? CAT.ITEMS.map(x => ({ ...x })) : c.items ? CAT.ITEMS.slice(0, 6).map((x, i) => ({ ...x, code: x.code.replace('G-1', 'G-2' + i), status: 'active' })) : [];
+  let q = '', page = 1; const per = 8;
+  const total = c.id === 'CAT2600003' ? 248 : c.items;
+
+  const sec = (id, title, sub, body, act = '') => `<section class="ps-section" aria-labelledby="${id}"><div class="ps-section__head"><div><h2 class="ps-section__title" id="${id}">${title}</h2>${sub ? `<p class="ps-section__sub">${sub}</p>` : ''}</div>${act}</div><div class="ps-section__body">${body}</div></section>`;
+  const tile = (label, value, sub, icon, tone, subTone) => `<div class="ps-kpi ps-kpi--${tone}"><span class="ps-kpi__label"><span class="ps-kpi__icon" aria-hidden="true"><span class="ms">${icon}</span></span><span>${label}</span></span><span class="ps-kpi__value" style="font-size:20px">${value}</span><span class="ps-kpi__sub${subTone ? ' ink-' + subTone : ''}">${sub}</span></div>`;
+
+  const actions = () => { const p = CAT.pending(c.id);
+    if (c.status === 'draft' && p.length) return '';
+    if (c.status === 'draft') return `<button type="button" class="ps-btn ps-btn--secondary" id="edit-draft"><span class="ms" aria-hidden="true">edit</span>Edit Draft</button><button type="button" class="ps-btn ps-btn--secondary" id="add-items"><span class="ms" aria-hidden="true">add</span>Add Items</button><button type="button" class="ps-btn ps-btn--primary" id="submit"${c.items ? '' : ' aria-disabled="true"'}><span class="ms" aria-hidden="true">send</span>Submit for Approval</button>`;
+    if (['retired'].includes(c.status)) return '';
+    return `${c.status === 'active' ? `<button type="button" class="ps-btn ps-btn--danger-outline" data-req="block"${p.length ? ' aria-disabled="true"' : ''}><span class="ms" aria-hidden="true">block</span>Block / Retire</button>` : ''}
+      ${c.status === 'blocked' ? `<button type="button" class="ps-btn ps-btn--secondary" data-req="unblock"${p.length ? ' aria-disabled="true"' : ''}><span class="ms" aria-hidden="true">lock_open</span>Unblock</button>` : ''}
+      <button type="button" class="ps-btn ps-btn--secondary" data-req="extend"${p.length ? ' aria-disabled="true"' : ''}><span class="ms" aria-hidden="true">event_repeat</span>Extend</button>
+      ${c.status === 'active' ? `<button type="button" class="ps-btn ps-btn--primary" data-req="update"${p.length ? ' aria-disabled="true"' : ''}><span class="ms" aria-hidden="true">edit</span>Update</button>` : ''}`; };
+
+  const banner = () => { const p = CAT.pending(c.id)[0]; const left = CAT.left(c);
+    if (p) return `<div class="ps-alert" role="status"><span class="ms" aria-hidden="true">hourglass_top</span><div style="flex:1"><div class="ps-alert__title">${esc(p.kind)} request ${esc(p.id)} is waiting for approval</div><div class="ps-alert__text">${esc(p.what)} · raised ${esc(d(p.at))} by ${esc(p.by)}. Other changes are paused until it is decided.</div></div><div class="ps-alert__actions"><button type="button" class="ps-btn ps-btn--text ps-btn--sm" id="withdraw">Withdraw</button></div></div>`;
+    if (c.status === 'draft') return `<div class="ps-alert ps-alert--warning" role="status"><span class="ms" aria-hidden="true">edit_note</span><div><div class="ps-alert__title">Draft · not visible to buyers</div><div class="ps-alert__text">${c.items ? `${c.items} items added. Submit for approval to make the catalog active.` : 'Add items, then submit for approval to make the catalog active.'}</div></div></div>`;
+    if (c.status === 'expired') return `<div class="ps-alert ps-alert--danger" role="status"><span class="ms" aria-hidden="true">event_busy</span><div><div class="ps-alert__title">Expired on ${esc(d(c.end))}</div><div class="ps-alert__text">Buyers can't order from it. Extend the validity to use it again.</div></div></div>`;
+    if (c.status === 'blocked') return `<div class="ps-alert ps-alert--danger" role="status"><span class="ms" aria-hidden="true">block</span><div><div class="ps-alert__title">Blocked</div><div class="ps-alert__text">Buyers can't order from it until it is unblocked.</div></div></div>`;
+    if (c.status === 'retired') return `<div class="ps-alert" role="status"><span class="ms" aria-hidden="true">archive</span><div><div class="ps-alert__title">Retired</div><div class="ps-alert__text">Kept for history and reporting. It can't be used again.</div></div></div>`;
+    return `<div class="ps-alert" role="note"><span class="ms" aria-hidden="true">info</span><div><div class="ps-alert__text">Changes go through a request and approval. Update changes header or items, Extend adds plants or validity, Block / Retire stops ordering.${left <= 30 ? ` <strong>${left} days left</strong> before it expires.` : ''}</div></div></div>`; };
+
+  const header = () => { const s = CAT.sup(c.supplier); const k = CAT.ctr(c.contract);
+    const F = [['Catalog Number', esc(c.id)], ['Catalog Name', esc(c.name)], ['Catalog Type', esc(CAT.TYPE[c.type])], ['Contract Reference', k ? `${esc(k.id)}` : '—'],
+      ['Supplier', s ? `${esc(s.name)} · ${esc(s.id)}` : 'Not supplier-specific'], ['Catalog Owner', esc(c.owner)], ['Purchasing Organisation', `${esc(c.org)} · ${esc(CAT.ORGS[c.org].name)}`], ['Scope Companies and Plants', `${esc(CAT.ORGS[c.org].companies[0])} · ${esc(c.plants.join(', '))}`],
+      ['Currency', esc(c.currency)], ['Payment Terms', esc(c.terms)], ['Incoterms', esc(c.inco)], ['Version', 'v' + c.version],
+      ['Start Date', esc(d(c.start))], ['End Date', esc(d(c.end))], ['Description', esc(c.desc || '—')], ['Attachments', c.files.length ? c.files.map(f => `<a href="#" data-file>${esc(f)}</a>`).join(', ') : '—'],
+      ['Created', `${esc(d(c.created))} · Rahul Verma`], ['Last Modified', `${esc(d(c.modified[0]))} · ${esc(c.modified[1])} · ${esc(c.modified[2])}`]];
+    return sec('h-t', 'Catalog Header', 'Catalog fields 1 to 15, plus who created and last changed it.', `<dl class="ps-dl">${F.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`); };
+
+  const itemsBlock = () => { const list = items.filter(x => !q || (x.code + x.desc + x.part).toLowerCase().includes(q)); const pages = Math.max(1, Math.ceil(list.length / per)); page = Math.min(page, pages); const shown = list.slice((page - 1) * per, page * per);
+    const body = !items.length ? `<div class="ps-state"><div class="ps-state__art"><span class="ms" aria-hidden="true">playlist_add</span></div><div class="ps-state__title">No items yet</div><p class="ps-state__text">Add items one by one or upload a price list. ${c.type === 'contract' ? 'Prices must match the contract.' : ''}</p><div class="ps-state__actions"><button type="button" class="ps-btn ps-btn--primary" id="add-items2"><span class="ms" aria-hidden="true">add</span>Add Items</button></div></div>`
+      : !shown.length ? `<div class="ps-state"><div class="ps-state__art"><span class="ms" aria-hidden="true">search_off</span></div><div class="ps-state__title">No items match “${esc(q)}”</div><div class="ps-state__actions"><button type="button" class="ps-btn ps-btn--secondary" id="clearq">Clear search</button></div></div>`
+      : `<div class="ps-table-scroll"><table class="ps-table ps-table--stack"><caption class="sr-only">Catalog items</caption><thead><tr><th>Item Code</th><th>Description</th><th>Supplier Part No.</th><th>UoM</th><th class="num">Unit Price</th><th class="num">Min Order Qty</th><th>Lead Time</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>${shown.map(x => `<tr><td data-l="Item Code"><a class="cell-id" href="item-record.html">${esc(x.code)}</a></td><td data-l="Description">${esc(x.desc)}</td><td data-l="Supplier Part No.">${esc(x.part)}</td><td data-l="UoM">${esc(x.uom)}</td><td data-l="Unit Price" class="num">${inr(x.price)}</td><td data-l="Min Order Qty" class="num">${x.moq}</td><td data-l="Lead Time">${x.lead} days</td><td data-l="Status">${CAT.status(x.status)}</td><td><button type="button" class="ps-btn ps-btn--text ps-btn--sm" data-item="${esc(x.code)}"${c.status !== 'active' ? ' disabled' : ''}>${x.status === 'blocked' ? 'Unblock' : 'Block'}</button></td></tr>`).join('')}</tbody></table></div>
+        <div class="ps-row" style="justify-content:space-between;padding-top:12px;flex-wrap:wrap;gap:8px"><span class="t-body-sm ink-3">${(page - 1) * per + 1} – ${(page - 1) * per + shown.length} of ${q ? list.length : total}${!q && total > items.length ? ` · sample shows ${items.length}` : ''}</span><div class="ps-row" style="gap:4px"><button type="button" class="ps-iconbtn ps-iconbtn--sm" data-pg="-1"${page === 1 ? ' disabled' : ''} aria-label="Previous page"><span class="ms" aria-hidden="true">chevron_left</span></button><span class="t-body-sm">Page ${page} of ${pages}</span><button type="button" class="ps-iconbtn ps-iconbtn--sm" data-pg="1"${page === pages ? ' disabled' : ''} aria-label="Next page"><span class="ms" aria-hidden="true">chevron_right</span></button></div></div>`;
+    return sec('i-t', 'Catalog Items', items.length ? `${total} items · ${c.blocked} blocked` : '', body, items.length ? `<div class="ps-row" style="gap:8px"><div class="ps-inputwrap"><span class="ms" aria-hidden="true">search</span><input class="ps-input" id="iq" type="search" placeholder="Search by item code, description or part number" aria-label="Search catalog items" value="${esc(q)}"></div><button type="button" class="ps-btn ps-btn--secondary" id="export"><span class="ms" aria-hidden="true">download</span>Export Items</button></div>` : ''); };
+
+  const reqHistory = () => { const r = db.requests.filter(x => x.cat === c.id); return r.length ? sec('r-t', 'Change Requests', 'Update, extend, block and retire requests for this catalog.', `<div class="ps-table-scroll"><table class="ps-table ps-table--stack"><thead><tr><th>Request</th><th>Type</th><th>Change</th><th>Raised By</th><th>Raised</th><th>Status</th></tr></thead><tbody>${r.map(x => `<tr><td data-l="Request">${esc(x.id)}</td><td data-l="Type">${esc(x.kind)}</td><td data-l="Change">${esc(x.what)}</td><td data-l="Raised By">${esc(x.by)}</td><td data-l="Raised">${esc(d(x.at))}</td><td data-l="Status">${CAT.chip({ pending: 'info', approved: 'success', withdrawn: '' }[x.status], { pending: 'Pending approval', approved: 'Approved', withdrawn: 'Withdrawn' }[x.status])}</td></tr>`).join('')}</tbody></table></div>`) : ''; };
+
+  const render = () => { const left = CAT.left(c); const k = CAT.ctr(c.contract);
+    main.innerHTML = `<div class="ps-pagehead"><div class="ps-pagehead__text"><a class="ps-back" href="e-catalogue.html"><span class="ms" aria-hidden="true">arrow_back</span>Catalog Management</a><h1 class="t-headline">${esc(c.name)} ${CAT.status(c.status)}</h1><p class="ps-pagehead__meta">${esc(c.id)} · ${esc(CAT.TYPE[c.type])} catalog · Version ${c.version} · ${esc(CAT.supName(c.supplier))}</p></div><div class="ps-pagehead__actions" role="group" aria-label="Catalog actions">${actions()}</div></div>
+      ${banner()}
+      <section class="ps-kpis" aria-label="Catalog summary">
+        ${tile('Validity', `${d(c.start)} – ${d(c.end)}`, c.status === 'expired' ? 'Expired' : left <= 30 ? `${left} days left · extend before it expires` : `${left} days left`, 'event', left <= 30 && c.status !== 'draft' ? 'warning' : 'info', left <= 30 && c.status !== 'draft' ? 'danger' : '')}
+        ${tile('Items', String(total), c.items ? `${total - c.blocked} active · ${c.blocked} blocked` : 'None added yet', 'inventory_2', 'info')}
+        ${tile('Contract', k ? k.id : 'None', k ? `Executed · ends ${d(k.end)}` : 'Internal catalog', 'description', 'success')}
+        ${tile('Spend Through Catalog', c.spend ? inr(c.spend) : '₹0', c.orders ? `${c.orders} orders this year` : 'No orders yet', 'payments', 'brand')}
+      </section>
+      ${header()}${itemsBlock()}${reqHistory()}`;
+  };
+
+  /* ---------- requests (PS-325 update / extend, PS-326 block / unblock / retire) ---------- */
+  const raise = (kind, what, comment, after) => { const r = { id: CAT.nextReq(), cat: c.id, kind, what, by: 'Rahul Verma', at: CAT.TODAY, status: 'pending', comment }; db.requests.push(r); CAT.persist('requests'); after && after(); render(); PS.toast(`${r.id} raised. ${kind} goes to the approver; the catalog stays as it is until then.`); };
+  const dialog = (title, sub, body, confirm, danger, onOk) => { const dlg = document.createElement('dialog'); dlg.className = 'ps-dialog'; dlg.setAttribute('aria-labelledby', 'rq-t');
+    dlg.innerHTML = `<div class="ps-dialog__head"><div><h2 class="ps-dialog__title" id="rq-t">${title}</h2><p class="t-body-sm ink-3">${sub}</p></div><button class="ps-iconbtn" type="button" data-x aria-label="Close"><span class="ms" aria-hidden="true">close</span></button></div><div class="ps-dialog__body"><div class="ps-errsum ps-alert ps-alert--danger" id="rq-e" hidden></div>${body}</div><div class="ps-dialog__foot"><button class="ps-btn ps-btn--text" type="button" data-x>Cancel</button><button class="ps-btn ps-btn--${danger ? 'danger' : 'primary'}" type="button" id="rq-ok">${confirm}</button></div>`;
+    document.body.append(dlg); dlg.showModal(); dlg.addEventListener('close', () => dlg.remove());
+    dlg.addEventListener('click', e => { if (e.target.closest('[data-x]')) dlg.close(); if (e.target.closest('#rq-ok')) { const err = onOk(dlg); if (err) { const box = dlg.querySelector('#rq-e'); box.hidden = false; box.innerHTML = `<span class="ms" aria-hidden="true">error</span><div>${esc(err)}</div>`; } else dlg.close(); } });
+    dlg.addEventListener('change', e => { if (e.target.name === 'bk') dlg.querySelector('#bk-warn').hidden = e.target.value !== 'Retire'; }); };
+  const reason = `<div class="ps-field" style="margin-top:12px"><label class="ps-field__label" for="rq-r">Reason <span class="ps-field__req" aria-label="required">*</span></label><textarea class="ps-textarea" id="rq-r" style="min-height:72px"></textarea><span class="ps-field__help">The approver sees this.</span></div>`;
+  const REQ = {
+    update: () => dialog(`Update ${esc(c.name)}`, `${esc(c.id)} · creates v${c.version + 1} when approved`, `<fieldset class="ps-stack" style="gap:8px;border:0;padding:0;margin:0"><legend class="ps-field__label">What changes</legend>${[['Header', 'Name, description, owner, payment terms or incoterms'], ['Prices', 'Upload a revised price list'], ['Items', 'Add or remove items']].map(([k, h], i) => `<label class="ps-radio"><input type="radio" name="up" value="${k}"${i ? '' : ' checked'}><span><strong>${k}</strong><br><small class="ink-3">${h}</small></span></label>`).join('')}</fieldset>${reason}`, 'Raise Update Request', false,
+      dlg => { const r = dlg.querySelector('#rq-r').value.trim(); if (!r) return 'Give a reason for the update.'; const k = dlg.querySelector('[name=up]:checked').value; raise('Update', `${k} change · v${c.version} → v${c.version + 1}`, r); }),
+    extend: () => { const k = CAT.ctr(c.contract); const lim = [k?.end, CAT.addMonths(c.start, CAT.MAX_MONTHS)].filter(Boolean).sort()[0];
+      dialog(`Extend ${esc(c.name)}`, `${esc(c.id)} · ends ${esc(d(c.end))}`, `<div class="ps-formgrid">${IMUI.field('rq-end', 'New End Date', `<input class="ps-input" type="date" id="rq-end" value="${lim > c.end ? lim : c.end}" min="${c.end}">`, { help: `Latest allowed ${d(lim)}${k ? ' (contract end and settings maximum)' : ' (settings maximum)'}.` })}<fieldset class="ps-field" style="border:0;padding:0;margin:0"><legend class="ps-field__label">Add Plants</legend>${CAT.ORGS[c.org].plants.filter(p => !c.plants.includes(p)).map(p => `<label class="ps-check"><input type="checkbox" name="pl" value="${p}"><span>${CAT.ORGS[c.org].companies[0]} · ${p}</span></label>`).join('') || '<span class="t-body-sm ink-3">All plants of the purchasing organisation are already in scope.</span>'}</fieldset></div>${reason}`, 'Raise Extend Request', false,
+        dlg => { const e = dlg.querySelector('#rq-end').value; const pl = [...dlg.querySelectorAll('[name=pl]:checked')].map(i => i.value); const r = dlg.querySelector('#rq-r').value.trim();
+          if (e > lim) return `The end date can't be after ${d(lim)} (BR-C04).${k ? ' Extend the contract first.' : ''}`; if (e === c.end && !pl.length) return 'Choose a later end date or add a plant.'; if (!r) return 'Give a reason for the extension.';
+          raise('Extend', [e !== c.end ? `End date ${d(c.end)} → ${d(e)}` : '', pl.length ? `add ${pl.join(', ')}` : ''].filter(Boolean).join(' · '), r); }); },
+    block: () => dialog(`Block or retire ${esc(c.name)}?`, `${esc(c.id)} · ${total} items · ${c.orders} orders this year`, `<fieldset class="ps-stack" style="gap:8px;border:0;padding:0;margin:0"><legend class="ps-field__label">Action</legend><label class="ps-radio"><input type="radio" name="bk" value="Block" checked><span><strong>Block</strong><br><small class="ink-3">Buyers can't order from it until it is unblocked. Open orders are not affected.</small></span></label><label class="ps-radio"><input type="radio" name="bk" value="Retire"><span><strong>Retire</strong><br><small class="ink-3">Permanent. Kept for history; it can't be used again.</small></span></label></fieldset><div class="ps-alert ps-alert--danger" id="bk-warn" hidden style="margin-top:12px"><span class="ms" aria-hidden="true">warning</span><div class="ps-alert__text">Retiring can't be undone. To use these items again you'd create a new catalog.</div></div>${reason}`, 'Raise Request', true,
+      dlg => { const r = dlg.querySelector('#rq-r').value.trim(); if (!r) return 'Give a reason.'; const k = dlg.querySelector('[name=bk]:checked').value; raise(k, k === 'Block' ? 'Stop ordering from this catalog' : 'Retire this catalog permanently', r); }),
+    unblock: () => dialog(`Unblock ${esc(c.name)}?`, esc(c.id), reason, 'Raise Unblock Request', false, dlg => { const r = dlg.querySelector('#rq-r').value.trim(); if (!r) return 'Give a reason.'; raise('Unblock', 'Allow ordering again', r); }),
+  };
+
+  main.addEventListener('click', async e => { const t = e.target.closest('button, a'); if (!t) return;
+    if (t.getAttribute('aria-disabled') === 'true') { e.preventDefault(); if (CAT.pending(c.id).length) PS.toast('A request is already waiting for approval.'); else if (t.id === 'submit') PS.toast('Add at least one item before submitting.'); return; }
+    if (t.dataset.req) { REQ[t.dataset.req](); return; }
+    if (t.id === 'withdraw') { const r = await IMUI.confirm({ title: 'Withdraw this request?', text: 'The approver no longer sees it. Nothing about the catalog changes.', confirm: 'Withdraw', keep: 'Keep' }); if (!r.ok) return; CAT.pending(c.id).forEach(x => { x.status = 'withdrawn'; }); CAT.persist('requests'); render(); return; }
+    if (t.id === 'edit-draft') { location.href = `catalog-create.html?id=${c.id}`; return; }
+    if (t.id === 'add-items' || t.id === 'add-items2') { c.items = c.items || 24; c.modified = [CAT.TODAY, 'Rahul Verma', 'items added']; CAT.persist('catalogs'); location.reload(); return; }
+    if (t.id === 'submit') { const r = await IMUI.confirm({ title: `Submit ${c.name} for approval?`, text: 'The approver checks the header and items. The catalog becomes active and visible to buyers once approved.', confirm: 'Submit', keep: 'Cancel' }); if (!r.ok) return; raise('Activate', `New catalog with ${c.items} items`, ''); return; }
+    if (t.id === 'export') { PS.toast(`${c.id} items exported to Excel.`); return; }
+    if (t.dataset.file !== undefined) { e.preventDefault(); PS.toast('Opening attachment.'); return; }
+    if (t.id === 'clearq') { q = ''; render(); return; }
+    if (t.dataset.pg) { page += +t.dataset.pg; render(); main.querySelector('#i-t').scrollIntoView({ block: 'start' }); return; }
+    if (t.dataset.item) { const x = items.find(i => i.code === t.dataset.item); const r = await IMUI.confirm({ title: `${x.status === 'blocked' ? 'Unblock' : 'Block'} ${x.code}?`, text: `${x.desc}. This raises a request for approval; the item stays as it is until then.`, confirm: 'Raise Request', keep: 'Cancel', comment: { label: 'Reason', required: true } }); if (!r.ok) return; db.requests.push({ id: CAT.nextReq(), cat: c.id, kind: x.status === 'blocked' ? 'Unblock item' : 'Block item', what: `${x.code} · ${x.desc}`, by: 'Rahul Verma', at: CAT.TODAY, status: 'approved' }); x.status = x.status === 'blocked' ? 'active' : 'blocked'; CAT.persist('requests'); render(); PS.toast('Item request raised.'); }
+  });
+  main.addEventListener('input', e => { if (e.target.id === 'iq') { q = e.target.value.trim().toLowerCase(); page = 1; const pos = e.target.selectionStart; render(); const i = main.querySelector('#iq'); i.focus(); i.setSelectionRange(pos, pos); } });
+
+  render();
+  const sv = qs.get('saved'); if (sv) PS.toast(sv === 'draft' ? `${c.id} saved as a draft.` : `${c.id} created as a draft. Add items, then submit it for approval.`);
+  const act = qs.get('do'); if (act && REQ[act] && !CAT.pending(c.id).length) setTimeout(() => REQ[act](), 60);
+}
+</script>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

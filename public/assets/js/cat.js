@@ -1,0 +1,108 @@
+/* Procuresprint — Catalog Management shared data and helpers (window.CAT). Classic script; needs item-ui.js (IMUI) for dialogs and fields.
+   Story: Catalog Management (workbench, Create Catalog, Catalog Detail) with the 1 Dec update:
+   - types are Contract and Internal (was Independent); catalog number CAT + YY + 5 digits
+   - BR-C01 supplier active and not purchase-blocked · BR-C02 plants belong to the purchasing org's companies · BR-C03 only executed contracts without a catalog · BR-C04 validity inside contract validity and the settings maximum
+   - BR-C13 inside a catalog only Update, Extend and Block / Retire, each a request that goes for approval (PS-325, PS-326)
+   Sample data only. Changes made while clicking through are kept in localStorage. */
+{
+  const TODAY = '2026-12-02';
+  const MAX_MONTHS = 24; /* sample value: maximum catalog validity from catalog settings (number not given in the story) */
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const d = iso => { if (!iso) return '—'; const [y, m, dd] = iso.slice(0, 10).split('-'); return `${dd} ${MON[+m - 1]} ${y}`; };
+  const inr = n => '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+  const days = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
+  const addMonths = (iso, m) => { const x = new Date(iso); x.setMonth(x.getMonth() + m); x.setDate(x.getDate() - 1); return x.toISOString().slice(0, 10); };
+
+  /* suppliers from the Supplier Master: BR-C01 */
+  const SUPPLIERS = [
+    ['SUP-00101', 'Dell Technologies India', 'active'], ['SUP-00104', 'Staples India', 'active'], ['SUP-00107', 'Grainger India', 'active'],
+    ['SUP-00112', 'Uline India', 'active'], ['SUP-00218', '3M India', 'active'], ['SUP-00231', 'Thermo Fisher Scientific', 'active'],
+    ['SUP-00240', 'Johnson Controls', 'active'], ['SUP-00255', 'Godrej Interio', 'active'], ['SUP-00261', 'Siemens', 'active'],
+    ['SUP-00270', 'Diversey India', 'active'], ['SUP-00412', 'Avery Dennison India', 'active'], ['SUP-00433', 'Bosch Industrial', 'blocked'],
+    ['SUP-00450', 'Kores Office', 'inactive'],
+  ].map(([id, name, status]) => ({ id, name, status }));
+  const sup = id => SUPPLIERS.find(s => s.id === id);
+
+  /* contracts: BR-C03 only executed contracts without a catalog can be picked */
+  const CONTRACTS = [
+    ['CTR-2001', 'Dell Technologies · IT Hardware', 'SUP-00101', 'executed', '2026-04-01', '2027-03-31', 45000000, 'Net 45', 'DAP'],
+    ['CTR-2002', 'Grainger · Industrial MRO', 'SUP-00107', 'executed', '2026-01-01', '2026-12-31', 9500000, 'Net 45', 'DAP'],
+    ['CTR-2003', 'Uline · Packaging Materials', 'SUP-00112', 'executed', '2026-02-01', '2027-01-31', 6200000, 'Net 30', 'FCA'],
+    ['CTR-2004', 'Thermo Fisher · Laboratory Supplies', 'SUP-00231', 'executed', '2026-05-01', '2027-04-30', 7800000, 'Net 60', 'DAP'],
+    ['CTR-2005', 'Godrej Interio · Furniture & Fixtures', 'SUP-00255', 'executed', '2026-07-01', '2027-06-30', 4100000, 'Net 30', 'DDP'],
+    ['CTR-2006', 'Siemens · Electrical Components', 'SUP-00261', 'expired', '2025-01-01', '2025-12-31', 5300000, 'Net 45', 'DAP'],
+    ['CTR-2010', 'Avery Dennison · Labels and Packaging', 'SUP-00412', 'executed', '2026-01-01', '2027-12-31', 12000000, 'Net 45', 'DAP'],
+    ['CTR-2011', 'Kores · Stationery', 'SUP-00450', 'executed', '2026-03-01', '2027-02-28', 900000, 'Net 30', 'EXW'],
+    ['CTR-2012', 'Bosch Industrial · Power Tools', 'SUP-00433', 'executed', '2026-06-01', '2027-05-31', 3600000, 'Net 45', 'DAP'],
+    ['CTR-2013', 'Grainger · Hand Tools (draft)', 'SUP-00107', 'draft', '2027-01-01', '2027-12-31', 2500000, 'Net 45', 'DAP'],
+  ].map(([id, title, supplier, status, start, end, value, terms, inco]) => ({ id, title, supplier, status, start, end, value, terms, inco }));
+  const ctr = id => CONTRACTS.find(c => c.id === id);
+
+  const ORGS = { 'PO-IN01': { name: 'India Procurement', companies: ['IN01'], plants: ['Chennai', 'Pune', 'Bangalore'] }, 'PO-IN02': { name: 'Corporate Services', companies: ['IN02'], plants: ['Mumbai', 'Gurugram'] } };
+  const OWNERS = ['Rahul Verma · Category Buyer', 'Priya Nair · MDM Analyst', 'Ananya Rao · Category Manager', 'John Doe · Procurement Lead'];
+  const CATEGORIES = [['it', 'IT & Electronics', 'laptop_mac'], ['office', 'Office Supplies', 'edit_note'], ['mro', 'Industrial & MRO', 'construction'], ['safety', 'Safety & PPE', 'health_and_safety'], ['electrical', 'Electrical', 'electrical_services'], ['furniture', 'Furniture & Fixtures', 'chair'], ['packaging', 'Packaging', 'inventory_2'], ['services', 'Professional Services', 'work'], ['facilities', 'Facilities & Maintenance', 'home_repair_service'], ['lab', 'Laboratory', 'science']];
+
+  /* catalogs: workbench rows */
+  const C0 = [
+    ['CAT2600001', 'IT Equipment Catalog', 'contract', 'SUP-00101', 'CTR-2001', '2026-04-01', '2027-03-31', 'active', '2026-03-12', 'it', 248, 'mkt'],
+    ['CAT2600002', 'Office Supplies Catalog', 'internal', 'SUP-00104', '', '2026-03-15', '2027-03-14', 'active', '2026-03-12', 'office', 631, 'mkt'],
+    ['CAT2600003', 'Industrial MRO Catalog', 'contract', 'SUP-00107', 'CTR-2002', '2026-01-01', '2026-12-31', 'active', '2026-03-12', 'mro', 248, 'mkt'],
+    ['CAT2600004', 'Packaging Materials Catalog', 'contract', 'SUP-00112', 'CTR-2003', '2026-02-01', '2027-01-31', 'active', '2026-03-18', 'packaging', 186, ''],
+    ['CAT2600005', 'Safety Equipment Catalog', 'internal', 'SUP-00218', '', '2026-02-10', '2027-02-09', 'active', '2026-03-20', 'safety', 156, 'mkt'],
+    ['CAT2600006', 'Laboratory Supplies Catalog', 'contract', 'SUP-00231', 'CTR-2004', '2026-05-01', '2027-04-30', 'draft', '2026-03-25', 'lab', 0, ''],
+    ['CAT2600007', 'Facility Maintenance Catalog', 'internal', 'SUP-00240', '', '2026-06-01', '2027-05-31', 'draft', '2026-04-02', 'facilities', 42, ''],
+    ['CAT2600008', 'Furniture & Fixtures Catalog', 'contract', 'SUP-00255', 'CTR-2005', '2026-07-01', '2027-06-30', 'draft', '2026-04-08', 'furniture', 0, ''],
+    ['CAT2400002', 'Electrical Components Catalog', 'contract', 'SUP-00261', 'CTR-2006', '2025-01-01', '2025-12-31', 'expired', '2024-12-15', 'electrical', 310, ''],
+    ['CAT2400001', 'Cleaning Supplies Catalog', 'internal', 'SUP-00270', '', '2024-11-01', '2025-10-31', 'expired', '2024-11-05', 'facilities', 74, ''],
+  ];
+  const CATALOGS = C0.map(([id, name, type, supplier, contract, start, end, status, created, cat, items, mkt]) => {
+    const c = contract && ctr(contract);
+    return { id, name, type, supplier, contract, start, end, status, created, cat, items, mkt: !!mkt, owner: 'Rahul Verma · Category Buyer', org: 'PO-IN01', plants: ['Chennai', 'Pune'], currency: 'INR', terms: c ? c.terms : 'Net 30', inco: c ? c.inco : 'DAP', version: id === 'CAT2600003' ? 2 : 1,
+      desc: { mro: 'Bearings, fasteners, hand tools and lubricants for plant maintenance.', it: 'Laptops, monitors and accessories at contract prices.', office: 'Stationery, paper and desk supplies for all offices.', safety: 'Gloves, masks, ear plugs and first-aid refills.' }[cat] || '',
+      files: id === 'CAT2600003' ? ['CTR-2002_price-list.xlsx', 'MRO-spec-sheets.pdf'] : [], modified: id === 'CAT2600003' ? ['2026-11-18', 'Priya Nair', 'update IR-CAT-0042 approved'] : [created, 'Rahul Verma', 'created'],
+      spend: { CAT2600001: 21400000, CAT2600002: 1860000, CAT2600003: 3840000, CAT2600004: 2950000, CAT2600005: 1120000 }[id] || 0, orders: { CAT2600001: 96, CAT2600002: 1240, CAT2600003: 412, CAT2600004: 188, CAT2600005: 302 }[id] || 0,
+      blocked: id === 'CAT2600003' ? 7 : 0 };
+  });
+
+  /* catalog items for the detail page (the first 8 are the rows designed in Figma "Catalog Detail") */
+  const ITEM0 = [
+    ['G-100208', 'BEARING, BALL, 6205-2RS', '6205-2RSH', 'EA', 395, 10, 4, 'active'], ['G-100215', 'BOLT, HEX, M12 X 50, SS304', 'HB-M1250', 'BOX', 1240, 1, 3, 'active'],
+    ['G-100221', 'GREASE, LITHIUM EP2, 18 KG', 'LG-EP2-18', 'EA', 6850, 1, 5, 'active'], ['G-100230', 'SPANNER SET, COMBINATION, 12 PC', 'SS-12C', 'SET', 2975, 1, 6, 'active'],
+    ['G-100244', 'V-BELT, B-SECTION, B52', 'VB-B52', 'EA', 410, 5, 4, 'active'], ['G-100251', 'WD-40, MULTI-USE, 420 ML', 'WD40-420', 'EA', 365, 12, 2, 'blocked'],
+    ['G-100263', 'CABLE TIE, NYLON, 300 MM, PK100', 'CT-300', 'PK', 180, 10, 3, 'active'], ['G-100270', 'SAFETY VALVE, 1/2 IN, BRASS', 'SV-050B', 'EA', 2140, 2, 10, 'active'],
+    ['G-100282', 'HOSE CLAMP, SS, 25-40 MM, PK10', 'HC-2540', 'PK', 260, 5, 3, 'active'], ['G-100291', 'DRILL BIT SET, HSS, 1-10 MM', 'DB-HSS10', 'SET', 1480, 1, 4, 'active'],
+    ['G-100305', 'GASKET SHEET, CAF, 3 MM', 'GS-CAF3', 'EA', 1920, 2, 7, 'active'], ['G-100318', 'PIPE WRENCH, 18 IN', 'PW-18', 'EA', 1650, 1, 5, 'blocked'],
+    ['G-100322', 'O-RING KIT, NITRILE, 382 PC', 'OR-382', 'KIT', 1380, 1, 6, 'active'], ['G-100336', 'THREAD SEAL TAPE, PTFE, 12 MM', 'TS-12', 'EA', 45, 50, 2, 'active'],
+    ['G-100341', 'GEAR OIL, ISO VG 220, 20 L', 'GO-220-20', 'EA', 7400, 1, 8, 'active'], ['G-100357', 'ANGLE GRINDER DISC, 4 IN, PK25', 'AGD-4-25', 'PK', 990, 2, 3, 'active'],
+  ];
+  const ITEMS = ITEM0.map(([code, desc, part, uom, price, moq, lead, status]) => ({ code, desc, part, uom, price, moq, lead, status }));
+
+  /* change requests (PS-325 update/extend, PS-326 block/unblock/retire) */
+  const REQ0 = [{ id: 'IR-CAT-0042', cat: 'CAT2600003', kind: 'Update', what: 'Price revision for 18 items', by: 'Priya Nair', at: '2026-11-12', status: 'approved' }];
+
+  /* store */
+  const KEY = 'cat-v1:';
+  const load = (k, seed) => { try { const v = localStorage.getItem(KEY + k); return v ? JSON.parse(v) : seed; } catch { return seed; } };
+  const save = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch { /* storage unavailable */ } };
+  const db = { catalogs: load('catalogs', CATALOGS), requests: load('requests', REQ0) };
+  const persist = k => save(k, db[k]);
+  const reset = () => { try { Object.keys(localStorage).filter(k => k.startsWith(KEY)).forEach(k => localStorage.removeItem(k)); } catch { /* ignore */ } };
+
+  const get = id => db.catalogs.find(c => c.id === id);
+  const nextId = () => { const yy = TODAY.slice(2, 4); const n = db.catalogs.filter(c => c.id.startsWith('CAT' + yy)).map(c => +c.id.slice(5)).reduce((a, b) => Math.max(a, b), 0) + 1; return `CAT${yy}${String(n).padStart(5, '0')}`; };
+  const nextReq = () => 'IR-CAT-' + String(43 + db.requests.length - 1).padStart(4, '0');
+  const pending = id => db.requests.filter(r => r.cat === id && r.status === 'pending');
+  const eligibleContracts = () => CONTRACTS.filter(c => c.status === 'executed' && !db.catalogs.some(k => k.contract === c.id));
+  const TYPE = { contract: 'Contract', internal: 'Internal' };
+  const STATUS = { active: ['success', 'Active'], draft: ['warning', 'Draft'], expired: ['danger', 'Expired'], blocked: ['danger', 'Blocked'], retired: ['', 'Retired'], pending: ['info', 'Pending approval'] };
+  const chip = (tone, label, icon) => `<span class="ps-chip${tone ? ' ps-chip--' + tone : ''}">${icon ? `<span class="ms" aria-hidden="true">${icon}</span>` : ''}${esc(label)}</span>`;
+  const status = s => chip(...(STATUS[s] || ['', s]));
+  const typeChip = t => chip(t === 'contract' ? 'info' : '', TYPE[t]);
+  const supName = id => sup(id)?.name || '—';
+  const catName = k => CATEGORIES.find(c => c[0] === k)?.[1] || k;
+  const catIcon = k => CATEGORIES.find(c => c[0] === k)?.[2] || 'inventory_2';
+  const left = c => days(TODAY, c.end);
+
+  window.CAT = { TODAY, MAX_MONTHS, esc, d, inr, days, addMonths, SUPPLIERS, sup, supName, CONTRACTS, ctr, ORGS, OWNERS, CATEGORIES, catName, catIcon, ITEMS, db, persist, reset, get, nextId, nextReq, pending, eligibleContracts, TYPE, STATUS, chip, status, typeChip, left };
+}

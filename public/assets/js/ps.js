@@ -12,7 +12,7 @@
         { id: 'home', label: 'Home', icon: 'home', href: 'modules/home.html' },
         { id: 'procurement', label: 'Procurement', icon: 'shopping_cart', items: [
           { id: 'pr', label: 'Purchase Request', href: 'modules/pr.html' },
-          { id: 'e-catalogue', label: 'E-Catalog', href: 'modules/e-catalogue.html', also: ['e-catalogue-marketplace'] },
+          { id: 'e-catalogue', label: 'E-Catalog', href: 'modules/e-catalogue.html', also: ['e-catalogue-marketplace', 'catalog-marketplace', 'catalog', 'catalog-create'] },
           { id: 'asn', label: 'ASN', href: 'modules/asn.html' },
           { id: 'grn', label: 'GRN', href: 'modules/grn.html' },
           { id: 'demand-intake', label: 'Demand Intake', href: 'modules/demand-intake.html' } ] },
