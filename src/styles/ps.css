@@ -884,3 +884,20 @@ button.ps-kpi[aria-pressed="true"] { border-color: var(--ps-brand); background: 
 .um-rolelist button:hover { background: var(--ps-surface-3); }
 .um-rolelist button[aria-current="true"] { background: var(--ps-brand-tint); border-color: var(--ps-brand); }
 @media (max-width: 904px) { .um-split { grid-template-columns: minmax(0, 1fr); } }
+
+/* E-Catalog grid view */
+.ec-grid { display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: 16px; padding: 16px; align-items: start; }
+.ec-grid[hidden] { display: none; }
+.ec-rail { display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--ps-line); padding-right: 12px; }
+.ec-rail__h { font: var(--ps-label-sm); letter-spacing: .04em; text-transform: uppercase; color: var(--ps-ink-3); padding: 4px 12px 8px; }
+.ec-rail button { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border: 0; border-radius: var(--ps-r-xs); background: none; font: var(--ps-body-md); color: var(--ps-ink); text-align: left; cursor: pointer; }
+.ec-rail button:hover { background: var(--ps-surface-3); }
+.ec-rail button[aria-current="true"] { background: var(--ps-brand-tint); color: var(--ps-brand); font-weight: 600; box-shadow: inset 3px 0 0 var(--ps-brand); }
+.ec-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 16px; }
+.ec-item { display: flex; flex-direction: column; border: 1px solid var(--ps-line); border-radius: var(--ps-r-sm); background: var(--ps-surface); overflow: hidden; }
+.ec-item__art { display: grid; place-items: center; height: 112px; background: var(--ps-surface-3); color: var(--ps-ink-2); }
+.ec-item__art .ms { font-size: 28px; }
+.ec-item__body { display: flex; flex-direction: column; gap: 6px; padding: 12px 16px; flex: 1; }
+.ec-item__top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ec-item__foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; padding: 0 16px 16px; }
+@media (max-width: 904px) { .ec-grid { grid-template-columns: minmax(0, 1fr); } .ec-rail { border-right: 0; padding-right: 0; flex-direction: row; flex-wrap: wrap; } }

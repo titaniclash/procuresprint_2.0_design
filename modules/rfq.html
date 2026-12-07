@@ -26,7 +26,8 @@ const RX = [
 const stat = (k, v) => `<div><dt>${k}</dt><dd class="num" style="font:600 20px/26px var(--ps-font-num)">${v}</dd></div>`;
 window.PAGE = {
   title: 'RFx', sideCols: 3,
-  pageMenu: [{ label: 'Open E-Sourcing events', icon: 'hub', href: 'e-sourcing.html' }, { label: 'RFx Automation', icon: 'smart_toy', href: 'rfq-automation.html' }],
+  /* links that sat in a lone page-level ⋮ now live in the table's ⋮ menu, so no empty header row */
+  moreMenu: [{ label: 'Open E-Sourcing events', icon: 'hub', href: 'e-sourcing.html' }, { label: 'RFx Automation', icon: 'smart_toy', href: 'rfq-automation.html' }],
   statuses: { active: ['success', 'Active'] },
   kpis: [
     { label: 'Active RFx', value: '100', icon: 'request_quote', tone: 'info' },

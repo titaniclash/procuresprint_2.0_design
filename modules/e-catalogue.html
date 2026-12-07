@@ -27,7 +27,7 @@
     title: 'Catalog Management',
     meta: () => 'Contract and internal catalogs. Open a catalog to update, extend, block or retire it; each change goes through an approval request.',
     statuses: CAT.STATUS,
-    pageActions: [{ label: 'Marketplace', icon: 'storefront', href: 'catalog-marketplace.html' }],
+    pageActions: [{ label: 'Go to Marketplace', icon: 'storefront', href: 'catalog-marketplace.html', kind: 'primary' }],
     kpis: [
       { label: 'Total catalogs', value: String(rows.length), sub: `Across ${sups} suppliers`, icon: 'inventory_2', tone: 'info' },
       { label: 'Active catalogs', match: 'active', icon: 'check_circle', tone: 'success', meta: () => `${rows.filter(r => r.tags.includes('soon')).length} expire within 30 days` },
@@ -70,6 +70,45 @@
 }
 </script>
 <script src="/assets/js/workbench.js"></script>
+<script>
+(() => {
+  /* Grid view (Figma "E-Catalogue · Grid view"): a List / Grid toggle on the table. Grid shows the catalog items buyers can order,
+     with a category rail and Add buttons; the cart is shared with Catalog Items (e-catalogue-marketplace.html). */
+  const { esc, SHOP_CATS: CATS, SHOP_ITEMS: ITEMS } = CAT;
+  const card = document.querySelector('.ps-tablecard'); if (!card) return;
+  const tb = card.querySelector('.ps-toolbar__group'), q = card.querySelector('#wb-q');
+  const listParts = [card.querySelector('.ps-tabs'), card.querySelector('.ps-bulkbar'), card.querySelector('.ps-table-scroll'), card.querySelector('.ps-pager')].filter(Boolean);
+  const listOnly = [...tb.querySelectorAll('.ps-btn--tb')].filter(b => !b.classList.contains('ps-btn--primary'));
+  const inr = n => '₹' + n.toLocaleString('en-IN');
+  const cart = CAT.cartLoad(); const count = () => Object.values(cart).reduce((a, n) => a + n, 0);
+  const seg = document.createElement('div'); seg.className = 'ps-seg'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Layout');
+  seg.innerHTML = '<button type="button" aria-pressed="true" data-layout="list"><span class="ms" aria-hidden="true">table_rows</span>List</button><button type="button" aria-pressed="false" data-layout="grid"><span class="ms" aria-hidden="true">grid_view</span>Grid</button>';
+  tb.insertBefore(seg, tb.firstChild);
+  const cartBtn = document.createElement('a'); cartBtn.className = 'ps-btn ps-btn--secondary ps-btn--tb'; cartBtn.href = 'e-catalogue-marketplace.html?cart=1'; cartBtn.hidden = true;
+  const drawCartBtn = () => { cartBtn.innerHTML = `<span class="ms" aria-hidden="true">shopping_cart</span><span class="ps-btn__label">Cart</span> <span class="ps-count">${count()}</span>`; };
+  tb.insertBefore(cartBtn, seg.nextSibling); drawCartBtn();
+  const box = document.createElement('div'); box.id = 'ec-grid'; box.hidden = true; box.className = 'ec-grid';
+  card.appendChild(box);
+  let cat = '';
+  const draw = () => { const v = (q.value || '').trim().toLowerCase();
+    const list = ITEMS.filter(x => (!cat || x.cat === cat) && (!v || (x.id + x.name + x.spec).toLowerCase().includes(v)));
+    const rail = `<nav class="ec-rail" aria-label="Categories"><span class="ec-rail__h">Categories</span><button type="button" aria-current="${!cat}" data-cat="">All categories <span class="ps-count">${ITEMS.length}</span></button>${Object.entries(CATS).map(([k, [l]]) => `<button type="button" aria-current="${cat === k}" data-cat="${k}">${esc(l)} <span class="ps-count">${ITEMS.filter(x => x.cat === k).length}</span></button>`).join('')}</nav>`;
+    const cards = list.length ? list.map(x => { const n = cart[x.id] || 0; return `<article class="ec-item"><div class="ec-item__art"><span class="ms" aria-hidden="true">${CATS[x.cat][1]}</span></div><div class="ec-item__body"><div class="ec-item__top"><span class="t-body-sm ink-3">${esc(x.id)}</span><span class="ps-chip ps-chip--${x.stock === 'Low stock' ? 'warning' : 'success'}">${esc(x.stock)}</span></div><h3 class="t-title-sm">${esc(x.name)}</h3><p class="t-body-sm ink-3">${esc(x.spec)}</p><span class="t-body-sm"><span class="ms" aria-hidden="true" style="font-size:16px;vertical-align:-3px;color:var(--ps-warning-solid)">star</span> ${x.rating.toFixed(1)}</span></div><div class="ec-item__foot"><span><strong>${inr(x.price)}</strong><br><small class="ink-3">per ${esc(x.unit)} · ${x.lead ? x.lead + ' days' : 'Instant'}</small></span><button type="button" class="ps-btn ps-btn--${n ? 'secondary' : 'primary'} ps-btn--sm" data-add="${esc(x.id)}"><span class="ms" aria-hidden="true">${n ? 'check' : 'add'}</span>${n ? `In cart (${n})` : 'Add'}</button></div></article>`; }).join('')
+      : `<div class="ps-state" style="grid-column:1/-1"><div class="ps-state__art"><span class="ms" aria-hidden="true">search_off</span></div><div class="ps-state__title">No items match</div></div>`;
+    box.innerHTML = `${rail}<div><p class="t-body-sm ink-3" role="status" style="margin-bottom:12px">${list.length} items</p><div class="ec-items">${cards}</div></div>`; };
+  const setLayout = g => { seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.layout === 'grid') === g)));
+    listParts.forEach(el => { el.hidden = g; }); listOnly.forEach(b => { b.hidden = g; }); cartBtn.hidden = !g; box.hidden = !g;
+    q.placeholder = g ? 'Search catalog items…' : 'Search by catalog name, number or supplier…'; card.querySelector('#wb-title').textContent = g ? 'Catalog items' : 'All catalogs';
+    if (g) draw(); try { localStorage.setItem('cat-v1:layout', g ? 'grid' : 'list'); } catch { /* ignore */ }
+    if (!g) q.dispatchEvent(new Event('input')); };
+  seg.addEventListener('click', e => { const b = e.target.closest('[data-layout]'); if (b) setLayout(b.dataset.layout === 'grid'); });
+  box.addEventListener('click', e => { const c = e.target.closest('[data-cat]'); if (c) { cat = c.dataset.cat; draw(); return; }
+    const a = e.target.closest('[data-add]'); if (a) { const x = ITEMS.find(i => i.id === a.dataset.add); cart[x.id] = (cart[x.id] || 0) + 1; CAT.cartSave(cart); drawCartBtn(); draw(); PS.toast(`${x.name} added to cart`); } });
+  q.addEventListener('input', () => { if (!box.hidden) draw(); });
+  let saved = 'list'; try { saved = localStorage.getItem('cat-v1:layout') || 'list'; } catch { /* ignore */ }
+  if (saved === 'grid' || new URLSearchParams(location.search).get('view') === 'grid') setLayout(true);
+})();
+</script>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

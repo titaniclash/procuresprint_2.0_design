@@ -78,7 +78,7 @@
 </style>
 </head>
 <!-- E-Catalog marketplace · redesigned: one search, facets that filter, sort that sorts, cart with quantities -->
-<body data-shell="buyer" data-root=".." data-module="e-catalogue-marketplace" data-crumbs="Procurement|E-Catalog|Marketplace|Catalog Items">
+<body data-shell="buyer" data-root=".." data-module="e-catalogue-marketplace" data-crumbs="Procurement|Marketplace|Catalog Items">
 <main id="main">
 
 <div class="ps-pagehead">
@@ -126,6 +126,7 @@
 
 </main>
 <script src="/assets/js/ps.js"></script>
+<script src="/assets/js/cat.js"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -139,21 +140,8 @@
     grainger: { id: 'CAT2600003', name: 'Industrial MRO Catalog', supplier: 'Grainger', type: 'Contract', validTo: '31 Dec 2026' },
     m3: { id: 'CAT2600005', name: 'Safety Equipment Catalog', supplier: '3M India', type: 'Internal', validTo: '09 Feb 2027' },
   };
-  const CATS = { IT: ['IT Hardware', 'laptop_mac'], SW: ['Software Licenses', 'apps'], OS: ['Office Supplies', 'inventory_2'], MRO: ['MRO', 'construction'], PS: ['Professional Services', 'support_agent'], FAC: ['Facility', 'cleaning_services'] };
-  const ITEMS = [
-    { id: 'IT-001', cat: 'IT', stock: 'In stock', name: 'Dell Latitude 7450', spec: '14" Business laptop, Intel Core Ultra 7, 16GB RAM, 512GB SSD', rating: 4.5, price: 124000, unit: 'EA', lead: 7, catalog: 'dell' },
-    { id: 'IT-002', cat: 'IT', stock: 'In stock', name: 'HP EliteBook 840 G10', spec: '14" Business laptop, Intel Core i7, 16GB RAM, 256GB SSD', rating: 4.3, price: 98500, unit: 'EA', lead: 5, catalog: 'dell' },
-    { id: 'IT-003', cat: 'IT', stock: 'Low stock', name: 'Lenovo ThinkPad X1 Carbon', spec: '14" Ultra-light business laptop, Intel Core i7, 16GB RAM, 512GB SSD', rating: 4.7, price: 118000, unit: 'EA', lead: 10, catalog: 'dell' },
-    { id: 'IT-004', cat: 'IT', stock: 'In stock', name: 'Apple MacBook Pro M3', spec: '14" MacBook Pro with M3 chip, 16GB unified memory, 512GB SSD', rating: 4.6, price: 189000, unit: 'EA', lead: 14, catalog: 'dell' },
-    { id: 'SW-001', cat: 'SW', stock: 'Available', name: 'Microsoft Office 365 (Annual)', spec: 'Microsoft 365 Business Standard, per user per year', rating: 4.4, price: 12400, unit: 'LICENSE', lead: 0 },
-    { id: 'SW-002', cat: 'SW', stock: 'Available', name: 'Adobe Creative Cloud (Annual)', spec: 'Adobe CC All Apps, per user per year subscription', rating: 4.8, price: 54000, unit: 'LICENSE', lead: 0 },
-    { id: 'OS-001', cat: 'OS', stock: 'In stock', name: 'A4 Copier Paper, 75 GSM', spec: '500 sheets per ream, bright white, multi-purpose', rating: 4.4, price: 285, unit: 'REAM', lead: 2, catalog: 'staples' },
-    { id: 'OS-002', cat: 'OS', stock: 'Low stock', name: 'Ergonomic Office Chair', spec: 'Mesh back with adjustable lumbar support and armrests', rating: 4.5, price: 8750, unit: 'EA', lead: 6, catalog: 'staples' },
-    { id: 'MRO-001', cat: 'MRO', stock: 'In stock', name: 'Industrial Safety Gloves', spec: 'Cut-resistant nitrile coated gloves, pack of 12 pairs', rating: 4.2, price: 1980, unit: 'PACK', lead: 3, catalog: 'm3' },
-    { id: 'MRO-002', cat: 'MRO', stock: 'In stock', name: 'Bearing Set 6204-2RS', spec: 'Sealed deep groove ball bearings, pack of 10', rating: 4.3, price: 3420, unit: 'PACK', lead: 4, catalog: 'grainger' },
-    { id: 'PS-001', cat: 'PS', stock: 'Available', name: 'Annual IT Support Retainer', spec: 'Managed helpdesk and on-site support, 40 hours per month', rating: 4.6, price: 480000, unit: 'YEAR', lead: 0 },
-    { id: 'FAC-001', cat: 'FAC', stock: 'Available', name: 'Housekeeping Services (Monthly)', spec: 'Daily cleaning and consumables for up to 10,000 sq ft', rating: 4.1, price: 62000, unit: 'MONTH', lead: 7 },
-  ];
+  /* item data lives in cat.js so the E-Catalog grid view and this page show the same items and share one cart */
+  const CATS = CAT.SHOP_CATS, ITEMS = CAT.SHOP_ITEMS;
   const leadText = d => d === 0 ? 'Instant' : `${d} day${d === 1 ? '' : 's'}`;
   const stockTone = s => s === 'Low stock' ? 'warning' : 'success';
 
@@ -195,10 +183,11 @@
   const load = () => { skeleton(); setTimeout(() => { try { draw(); } catch (err) { failed(err); } }, 350); };
 
   /* ---------- cart ---------- */
-  const cart = {};
+  const cart = CAT.cartLoad();
   const cartCount = () => Object.values(cart).reduce((a, n) => a + n, 0);
   const cartTotal = () => Object.entries(cart).reduce((a, [k, n]) => a + ITEMS.find(i => i.id === k).price * n, 0);
   const drawCart = () => {
+    CAT.cartSave(cart);
     const n = cartCount(); const ids = Object.keys(cart);
     $('mk-cartn').textContent = n; $('mk-cartn').setAttribute('aria-label', `${n} item${n === 1 ? '' : 's'} in cart`);
     $('mk-cartbody').innerHTML = ids.length ? ids.map(k => { const x = ITEMS.find(i => i.id === k); return `<div class="cart-line"><strong>${esc(x.name)}</strong><span class="num">${inr(x.price * cart[k])}</span><span class="cart-line__meta">${esc(x.id)} · ${inr(x.price)} per ${esc(x.unit)} · ${leadText(x.lead)}</span><span class="cart-line__qty"><span class="mk-item__qty" role="group" aria-label="Quantity of ${esc(x.name)}"><button class="ps-iconbtn ps-iconbtn--sm" type="button" data-qty="${esc(k)}" data-delta="-1" aria-label="Remove one"><span class="ms" aria-hidden="true">remove</span></button><output>${cart[k]}</output><button class="ps-iconbtn ps-iconbtn--sm" type="button" data-qty="${esc(k)}" data-delta="1" aria-label="Add one"><span class="ms" aria-hidden="true">add</span></button></span><button class="ps-btn ps-btn--text ps-btn--sm" type="button" data-qty="${esc(k)}" data-delta="-${cart[k]}">Remove</button></span></div>`; }).join('') + `<p class="cart-total">Total <span class="num">${inr(cartTotal())}</span></p>`
@@ -239,6 +228,7 @@
   if (key) { const box_ = document.querySelector(`[name="catalog"][value="${key}"]`); if (box_) box_.checked = true; readForm(); const c = CATALOGS[key]; $('mk-sub').textContent = `${c.name} · ${c.supplier} · ${c.type} catalog · valid to ${c.validTo}. Items you add become purchase request lines at contract prices.`; }
   drawCart();
   load();
+  if (new URLSearchParams(location.search).get('cart') === '1') $('mk-cart').showModal();
 }
 </script>
 <script type="module" src="/src/main.js"></script>
