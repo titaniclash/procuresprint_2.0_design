@@ -81,12 +81,32 @@
   /* change requests (PS-325 update/extend, PS-326 block/unblock/retire) */
   const REQ0 = [{ id: 'IR-CAT-0042', cat: 'CAT2600003', kind: 'Update', what: 'Price revision for 18 items', by: 'Priya Nair', at: '2026-11-12', status: 'approved' }];
 
+  /* items buyers can order (shared by the E-Catalog grid view and Catalog Items) */
+  const SHOP_CATS = { IT: ['IT Hardware', 'laptop_mac'], SW: ['Software Licenses', 'apps'], OS: ['Office Supplies', 'inventory_2'], MRO: ['MRO', 'construction'], PS: ['Professional Services', 'support_agent'], FAC: ['Facility', 'cleaning_services'] };
+  const SHOP_ITEMS = [
+    { id: 'IT-001', cat: 'IT', stock: 'In stock', name: 'Dell Latitude 7450', spec: '14" Business laptop, Intel Core Ultra 7, 16GB RAM, 512GB SSD', rating: 4.5, price: 124000, unit: 'EA', lead: 7, catalog: 'dell' },
+    { id: 'IT-002', cat: 'IT', stock: 'In stock', name: 'HP EliteBook 840 G10', spec: '14" Business laptop, Intel Core i7, 16GB RAM, 256GB SSD', rating: 4.3, price: 98500, unit: 'EA', lead: 5, catalog: 'dell' },
+    { id: 'IT-003', cat: 'IT', stock: 'Low stock', name: 'Lenovo ThinkPad X1 Carbon', spec: '14" Ultra-light business laptop, Intel Core i7, 16GB RAM, 512GB SSD', rating: 4.7, price: 118000, unit: 'EA', lead: 10, catalog: 'dell' },
+    { id: 'IT-004', cat: 'IT', stock: 'In stock', name: 'Apple MacBook Pro M3', spec: '14" MacBook Pro with M3 chip, 16GB unified memory, 512GB SSD', rating: 4.6, price: 189000, unit: 'EA', lead: 14, catalog: 'dell' },
+    { id: 'SW-001', cat: 'SW', stock: 'Available', name: 'Microsoft Office 365 (Annual)', spec: 'Microsoft 365 Business Standard, per user per year', rating: 4.4, price: 12400, unit: 'LICENSE', lead: 0 },
+    { id: 'SW-002', cat: 'SW', stock: 'Available', name: 'Adobe Creative Cloud (Annual)', spec: 'Adobe CC All Apps, per user per year subscription', rating: 4.8, price: 54000, unit: 'LICENSE', lead: 0 },
+    { id: 'OS-001', cat: 'OS', stock: 'In stock', name: 'A4 Copier Paper, 75 GSM', spec: '500 sheets per ream, bright white, multi-purpose', rating: 4.4, price: 285, unit: 'REAM', lead: 2, catalog: 'staples' },
+    { id: 'OS-002', cat: 'OS', stock: 'Low stock', name: 'Ergonomic Office Chair', spec: 'Mesh back with adjustable lumbar support and armrests', rating: 4.5, price: 8750, unit: 'EA', lead: 6, catalog: 'staples' },
+    { id: 'MRO-001', cat: 'MRO', stock: 'In stock', name: 'Industrial Safety Gloves', spec: 'Cut-resistant nitrile coated gloves, pack of 12 pairs', rating: 4.2, price: 1980, unit: 'PACK', lead: 3, catalog: 'm3' },
+    { id: 'MRO-002', cat: 'MRO', stock: 'In stock', name: 'Bearing Set 6204-2RS', spec: 'Sealed deep groove ball bearings, pack of 10', rating: 4.3, price: 3420, unit: 'PACK', lead: 4, catalog: 'grainger' },
+    { id: 'PS-001', cat: 'PS', stock: 'Available', name: 'Annual IT Support Retainer', spec: 'Managed helpdesk and on-site support, 40 hours per month', rating: 4.6, price: 480000, unit: 'YEAR', lead: 0 },
+    { id: 'FAC-001', cat: 'FAC', stock: 'Available', name: 'Housekeeping Services (Monthly)', spec: 'Daily cleaning and consumables for up to 10,000 sq ft', rating: 4.1, price: 62000, unit: 'MONTH', lead: 7 },
+  ];
+  const SHOP_CATALOG = { dell: 'CAT2600001', staples: 'CAT2600002', grainger: 'CAT2600003', m3: 'CAT2600005' };
+
   /* store */
   const KEY = 'cat-v1:';
   const load = (k, seed) => { try { const v = localStorage.getItem(KEY + k); return v ? JSON.parse(v) : seed; } catch { return seed; } };
   const save = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch { /* storage unavailable */ } };
   const db = { catalogs: load('catalogs', CATALOGS), requests: load('requests', REQ0) };
   const persist = k => save(k, db[k]);
+  const cartLoad = () => load('cart', {});
+  const cartSave = v => save('cart', v);
   const reset = () => { try { Object.keys(localStorage).filter(k => k.startsWith(KEY)).forEach(k => localStorage.removeItem(k)); } catch { /* ignore */ } };
 
   const get = id => db.catalogs.find(c => c.id === id);
@@ -104,5 +124,5 @@
   const catIcon = k => CATEGORIES.find(c => c[0] === k)?.[2] || 'inventory_2';
   const left = c => days(TODAY, c.end);
 
-  window.CAT = { TODAY, MAX_MONTHS, esc, d, inr, days, addMonths, SUPPLIERS, sup, supName, CONTRACTS, ctr, ORGS, OWNERS, CATEGORIES, catName, catIcon, ITEMS, db, persist, reset, get, nextId, nextReq, pending, eligibleContracts, TYPE, STATUS, chip, status, typeChip, left };
+  window.CAT = { SHOP_CATS, SHOP_ITEMS, SHOP_CATALOG, cartLoad, cartSave, TODAY, MAX_MONTHS, esc, d, inr, days, addMonths, SUPPLIERS, sup, supName, CONTRACTS, ctr, ORGS, OWNERS, CATEGORIES, catName, catIcon, ITEMS, db, persist, reset, get, nextId, nextReq, pending, eligibleContracts, TYPE, STATUS, chip, status, typeChip, left };
 }
