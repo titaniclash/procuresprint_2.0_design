@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create Catalog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400,0..1,0&display=swap">
+<link rel="stylesheet" href="/src/styles/tokens.css">
+<link rel="stylesheet" href="/src/styles/ps.css">
+</head>
+<!-- Catalog Management · Create Catalog (story screen 2, UI screen C01). Type first; fields change with the type.
+     Contract: executed contracts without a catalog only (BR-C03), supplier / currency / terms auto-filled, end date inside contract validity (BR-C04).
+     Internal: supplier optional from the Supplier Master, active and not purchase-blocked only (BR-C01). Plants must belong to the purchasing org (BR-C02).
+     ?type=contract|internal · ?id=CAT… continues a draft. Floating action bar: create/edit screens only. -->
+<body data-shell="buyer" data-root=".." data-group="procurement" data-module="catalog-create" data-crumbs="Procurement|E-Catalog|Create Catalog">
+<main id="main"><p class="t-body-md ink-3" aria-busy="true">Loading…</p></main>
+<script src="/assets/js/ps.js"></script>
+<script src="/assets/js/item-ui.js"></script>
+<script src="/assets/js/cat.js"></script>
+<script>
+{
+  const { esc, d, sel } = { ...CAT, sel: null };
+  const main = document.getElementById('main'), qs = IMUI.qs, F = IMUI.field;
+  const draft = qs.get('id') ? CAT.get(qs.get('id')) : null;
+  const S = draft ? { type: draft.type, contract: draft.contract, name: draft.name, desc: draft.desc, supplier: draft.supplier, owner: draft.owner, org: draft.org, plants: [...draft.plants], currency: draft.currency, terms: draft.terms, inco: draft.inco, start: draft.start, end: draft.end, files: [...draft.files] }
+    : { type: qs.get('type') === 'internal' ? 'internal' : 'contract', contract: '', name: '', desc: '', supplier: '', owner: CAT.OWNERS[0], org: 'PO-IN01', plants: ['Chennai', 'Pune', 'Bangalore'], currency: 'INR', terms: 'Net 30', inco: 'DAP', start: '2027-01-01', end: '2027-12-31', files: [] };
+  let touched = false;
+  const select = (id, list, cur, attrs = '') => `<select class="ps-select" id="${id}" ${attrs}>${list.map(x => { const [v, l] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`; }).join('')}</select>`;
+  const sec = (id, title, sub, body) => `<section class="ps-section" aria-labelledby="${id}"><div class="ps-section__head"><div><h2 class="ps-section__title" id="${id}">${title}</h2>${sub ? `<p class="ps-section__sub">${sub}</p>` : ''}</div></div><div class="ps-section__body">${body}</div></section>`;
+  const ro = (id, label, value, help) => F(id, label, `<input class="ps-input" id="${id}" value="${esc(value)}" readonly aria-readonly="true">`, { help });
+
+  /* ---------- rules: one list drives the inline errors, the checklist and the action bar ---------- */
+  const rules = () => {
+    const c = S.type === 'contract' && CAT.ctr(S.contract); const s = CAT.sup(c ? c.supplier : S.supplier); const org = CAT.ORGS[S.org];
+    const max = CAT.addMonths(S.start || CAT.TODAY, CAT.MAX_MONTHS);
+    const list = [];
+    if (S.type === 'contract') {
+      list.push({ id: 'f-contract', ok: !!c, label: 'Contract is executed', msg: 'Choose an executed contract.' });
+      list.push({ id: 'f-contract', ok: !!c && !CAT.db.catalogs.some(k => k.contract === c.id && k.id !== draft?.id), label: c ? `No catalog exists for ${c.id}` : 'No catalog exists for the contract', msg: 'This contract already has a catalog.' });
+    }
+    if (S.type === 'contract' || S.supplier) list.push({ id: S.type === 'contract' ? 'f-contract' : 'f-supplier', ok: !!s && s.status === 'active', label: 'Supplier is active and not purchase-blocked', msg: s ? `${s.name} is ${s.status === 'blocked' ? 'purchase-blocked' : 'inactive'} (BR-C01).` : 'Choose a supplier.' });
+    list.push({ id: 'f-name', ok: !!S.name.trim(), label: 'Catalog name is filled in', msg: 'Enter a catalog name.' });
+    list.push({ id: 'f-name', ok: !CAT.db.catalogs.some(k => k.id !== draft?.id && k.name.toLowerCase() === S.name.trim().toLowerCase()), label: 'No other catalog with this name', msg: 'A catalog with this name already exists.' });
+    list.push({ id: 'f-plants', ok: S.plants.length > 0 && S.plants.every(p => org.plants.includes(p)), label: `Plants belong to ${S.org} companies`, msg: `Choose plants of ${S.org} · ${org.name} (BR-C02).` });
+    list.push({ id: 'f-end', ok: !!S.start && !!S.end && S.start <= S.end, label: 'Start date is before end date', msg: 'The end date must be after the start date.' });
+    if (c) list.push({ id: 'f-end', ok: S.end <= c.end && S.start >= c.start, label: 'Dates are inside the contract validity', msg: `End date can't be after the contract end date, ${d(c.end)} (BR-C04).` });
+    list.push({ id: 'f-end', ok: S.end <= max, label: `Validity is within the ${CAT.MAX_MONTHS}-month maximum`, msg: `Validity can't be longer than ${CAT.MAX_MONTHS} months; end by ${d(max)} (BR-C04).` });
+    return list;
+  };
+
+  const contractBlock = () => { const c = CAT.ctr(S.contract); const opts = CAT.eligibleContracts().concat(draft && c ? [c] : []).filter((x, i, a) => a.indexOf(x) === i);
+    return sec('c-t', 'Contract', 'Only executed contracts without a catalog are listed (BR-C03).', `<div class="ps-formgrid">${F('f-contract', 'Contract Reference', select('f-contract', [['', 'Search by contract number, supplier or title'], ...opts.map(x => [x.id, `${x.id} · ${x.title}`])], S.contract), { span: true, help: `${opts.length} eligible contracts.` })}</div>
+      ${c ? `<div class="ps-alert" role="status" style="margin-top:12px"><span class="ms" aria-hidden="true">description</span><div style="flex:1"><div class="ps-alert__title">${esc(c.id)} · ${esc(c.title)} ${CAT.chip('success', 'Auto-filled', 'check')}</div><div class="ps-alert__text">Executed · valid ${esc(d(c.start))} – ${esc(d(c.end))} · ${esc(CAT.supName(c.supplier))} · ${esc(c.supplier)} · ${CAT.inr(c.value)} · ${esc(c.terms)} · ${esc(c.inco)}</div></div></div>` : ''}`); };
+  const detailsBlock = () => { const c = S.type === 'contract' && CAT.ctr(S.contract); const org = CAT.ORGS[S.org];
+    const supField = S.type === 'contract' ? ro('f-supplier', 'Supplier', c ? `${CAT.supName(c.supplier)} · ${c.supplier}` : 'Filled from the contract', 'From the contract. Active, not purchase-blocked.')
+      : F('f-supplier', 'Supplier', select('f-supplier', [['', 'Not supplier-specific'], ...CAT.SUPPLIERS.map(s => [s.id, `${s.name} · ${s.id}${s.status !== 'active' ? (s.status === 'blocked' ? ' · purchase-blocked' : ' · inactive') : ''}`])], S.supplier), { opt: true, help: 'From the Supplier Master. Leave empty if the catalog is not supplier-specific.' });
+    return sec('d-t', 'Catalog Details', '', `<div class="ps-formgrid">
+      ${F('f-name', 'Catalog Name', `<input class="ps-input" id="f-name" value="${esc(S.name)}" placeholder="${S.type === 'contract' ? 'Labels and Packaging Catalog' : 'Safety Consumables Catalog'}">`)}
+      ${ro('f-num', 'Catalog Number', draft ? draft.id : 'Assigned on first save', 'System. Format CAT + YY + 5 digits.')}
+      ${F('f-desc', 'Catalog Description', `<input class="ps-input" id="f-desc" value="${esc(S.desc)}">`, { opt: true, span: true, help: 'Shown to buyers in the marketplace.' })}
+      ${supField}
+      ${F('f-owner', 'Catalog Owner', select('f-owner', CAT.OWNERS, S.owner))}
+      ${F('f-org', 'Purchasing Organisation', select('f-org', Object.entries(CAT.ORGS).map(([k, o]) => [k, `${k} · ${o.name}`]), S.org))}
+      <fieldset class="ps-field" id="f-plants" style="border:0;padding:0;margin:0"><legend class="ps-field__label">Scope Companies and Plants</legend><div class="ps-row" style="gap:16px;flex-wrap:wrap;min-height:40px;align-items:center">${org.plants.map(p => `<label class="ps-check"><input type="checkbox" name="plant" value="${p}"${S.plants.includes(p) ? ' checked' : ''}><span>${org.companies[0]} · ${p}</span></label>`).join('')}</div><span class="ps-field__help">Plants must belong to the purchasing organisation's companies (BR-C02).</span></fieldset>
+    </div>`); };
+  const commercialBlock = () => { const c = S.type === 'contract' && CAT.ctr(S.contract);
+    return sec('m-t', 'Commercials and Validity', c ? 'Validity must sit inside the contract validity and the maximum in catalog settings.' : `Validity can't be longer than ${CAT.MAX_MONTHS} months (catalog settings, BR-C04).`, `<div class="ps-formgrid">
+      ${c ? ro('f-cur', 'Currency', 'INR · Indian Rupee', 'From the contract.') : F('f-cur', 'Currency', select('f-cur', [['INR', 'INR · Indian Rupee'], ['USD', 'USD · US Dollar'], ['EUR', 'EUR · Euro']], S.currency), { help: 'Currency of the catalog prices.' })}
+      ${F('f-terms', 'Payment Terms', select('f-terms', ['Net 30', 'Net 45', 'Net 60', 'Advance'], S.terms), { opt: true, help: c ? 'From the contract. You can change it.' : 'Default terms for orders from this catalog.' })}
+      ${F('f-inco', 'Incoterms', select('f-inco', [['DAP', 'DAP · Delivered at place'], ['DDP', 'DDP · Delivered duty paid'], ['FCA', 'FCA · Free carrier'], ['EXW', 'EXW · Ex works']], S.inco), { opt: true })}
+      ${ro('f-ver', 'Version', 'v1', 'System. Goes up with each approved update.')}
+      ${F('f-start', 'Start Date', `<input class="ps-input" type="date" id="f-start" value="${S.start}">`)}
+      ${F('f-end', 'End Date', `<input class="ps-input" type="date" id="f-end" value="${S.end}">`, { help: c ? `Contract ends ${d(c.end)}.` : 'Within the maximum validity in catalog settings.' })}
+    </div>`); };
+  const filesBlock = () => sec('a-t', 'Attachments', 'Price list, contract annexure or product sheets. PDF, XLSX, DOCX up to 20 MB.', `<div class="ps-drop" id="drop"><span class="ms" aria-hidden="true">upload_file</span><div><label for="file" style="cursor:pointer"><strong>Drag files here or browse</strong></label><input type="file" id="file" class="sr-only" multiple accept=".pdf,.xlsx,.docx"></div></div>
+    ${S.files.length ? `<ul class="ps-list" style="margin-top:12px">${S.files.map((f, i) => `<li><span class="ms" aria-hidden="true">description</span><div class="ps-list__main"><span class="ps-list__title">${esc(f)}</span></div><button type="button" class="ps-iconbtn ps-iconbtn--sm" data-rm="${i}" aria-label="Remove ${esc(f)}"><span class="ms" aria-hidden="true">close</span></button></li>`).join('')}</ul>` : ''}`);
+  const typeBlock = () => sec('t-t', 'Catalog Type', 'Choose first. The fields below change with the type.', `<div class="ps-formgrid" role="radiogroup" aria-labelledby="t-t">${[['contract', 'Contract catalog', 'Prices and supplier come from an executed contract.'], ['internal', 'Internal catalog', 'Created without a contract. Pick a supplier if it is supplier-specific.']].map(([k, t, h]) => `<label class="ps-tile${S.type === k ? '' : ''}" aria-pressed="${S.type === k}" style="flex-direction:row;align-items:flex-start;gap:12px"><input type="radio" name="type" value="${k}"${S.type === k ? ' checked' : ''}${draft ? ' disabled' : ''} style="margin-top:3px;accent-color:var(--ps-brand)"><span><strong>${t}</strong><br><small class="ink-3">${h}</small></span></label>`).join('')}</div>${draft ? '<p class="t-body-sm ink-3" style="margin-top:8px">The type is fixed once a draft is saved.</p>' : ''}`);
+
+  const aside = () => { const r = rules(); return `<div class="ps-stack" style="gap:16px">
+    ${sec('s-t', 'Status', '', `${CAT.status('draft')}<p class="t-body-sm ink-3" style="margin-top:8px">Set by the system. Add items after you create the catalog; it goes live through an approval request.</p>`)}
+    ${sec('k-t', 'Before You Create', '', `<ul class="ps-stack" style="gap:8px;list-style:none;padding:0;margin:0" id="checks">${r.map(x => `<li class="ps-row" style="gap:8px;align-items:flex-start"><span class="ms" aria-hidden="true" style="color:var(--ps-${x.ok ? 'success' : touched ? 'danger' : 'ink-3'}-fg, var(--ps-ink-3));font-size:20px">${x.ok ? 'check_circle' : touched ? 'error' : 'radio_button_unchecked'}</span><span class="t-body-md${!x.ok && touched ? ' ink-danger' : ''}">${esc(x.ok || !touched ? x.label : x.msg)}</span></li>`).join('')}</ul>`)}
+  </div>`; };
+  const bar = () => { const bad = rules().filter(x => !x.ok); return `<div class="ps-actionbar"><div class="ps-actionbar__sum"><div><span>Catalog</span><b>${esc(S.name || 'New catalog')}</b></div><div><span>Check</span><b class="${bad.length ? 'ink-danger' : ''}" id="sum">${bad.length ? `Fix ${bad.length} ${bad.length === 1 ? 'thing' : 'things'} to create the catalog` : 'All mandatory fields are valid'}</b></div></div><div class="ps-actionbar__btns"><a class="ps-btn ps-btn--text" href="e-catalogue.html">Cancel</a><button type="button" class="ps-btn ps-btn--secondary" id="draft"><span class="ms" aria-hidden="true">save</span>Save as Draft</button><button type="button" class="ps-btn ps-btn--primary" id="create" aria-disabled="${!!bad.length}"><span class="ms" aria-hidden="true">arrow_forward</span>Create and Continue</button></div></div>`; };
+
+  const render = () => {
+    const y = scrollY;
+    main.innerHTML = `${IMUI && `<div class="ps-pagehead"><div class="ps-pagehead__text"><a class="ps-back" href="e-catalogue.html"><span class="ms" aria-hidden="true">arrow_back</span>Catalog Management</a><h1 class="t-headline">${draft ? 'Edit Draft Catalog' : 'Create Catalog'}</h1><p class="ps-pagehead__meta">${draft ? `${esc(draft.id)} · Draft` : 'New catalog · Draft · number assigned on first save (CAT + YY + 5 digits)'}</p></div></div>`}
+      <div class="ps-errsum ps-alert ps-alert--danger" id="errs" tabindex="-1" hidden></div>
+      <div class="ps-grid ps-grid--main-side"><div class="ps-stack" style="gap:16px">${typeBlock()}${S.type === 'contract' ? contractBlock() : ''}${detailsBlock()}${commercialBlock()}${filesBlock()}</div><aside>${aside()}</aside></div>${bar()}`;
+    if (touched) rules().filter(x => !x.ok).forEach(x => { if (document.getElementById(x.id) && x.id !== 'f-plants') IMUI.setErr(x.id, x.msg); });
+    scrollTo(0, y);
+  };
+  /* light refresh: checklist, inline errors and bar only, so typing keeps focus */
+  const refresh = () => { const tmp = document.createElement('div'); tmp.innerHTML = aside(); main.querySelector('aside').replaceChildren(...tmp.children); const b = document.createElement('div'); b.innerHTML = bar(); main.querySelector('.ps-actionbar').replaceWith(b.firstChild);
+    ['f-contract', 'f-supplier', 'f-name', 'f-end'].forEach(id => document.getElementById(id) && IMUI.setErr(id, '')); if (touched) { const seen = new Set(); rules().filter(x => !x.ok).forEach(x => { if (!seen.has(x.id) && document.getElementById(x.id) && x.id !== 'f-plants') { IMUI.setErr(x.id, x.msg); seen.add(x.id); } }); } };
+
+  const read = e => { const t = e.target, v = t.value;
+    if (t.name === 'type') { S.type = v; S.contract = ''; render(); return; }
+    if (t.name === 'plant') { S.plants = [...main.querySelectorAll('[name=plant]:checked')].map(i => i.value); return refresh(); }
+    const map = { 'f-name': 'name', 'f-desc': 'desc', 'f-supplier': 'supplier', 'f-owner': 'owner', 'f-cur': 'currency', 'f-terms': 'terms', 'f-inco': 'inco', 'f-start': 'start', 'f-end': 'end' };
+    if (t.id === 'f-contract') { S.contract = v; const c = CAT.ctr(v); if (c) { S.terms = c.terms; S.inco = c.inco; S.start = c.start < CAT.TODAY ? c.start : c.start; S.end = c.end; S.currency = 'INR'; if (!S.name) S.name = c.title.split(' · ')[1] + ' Catalog'; } render(); return; }
+    if (t.id === 'f-org') { S.org = v; S.plants = [...CAT.ORGS[v].plants]; render(); return; }
+    if (map[t.id]) { S[map[t.id]] = v; refresh(); }
+  };
+  main.addEventListener('input', e => { if (e.target.matches('input:not([type=checkbox]):not([type=radio]):not([type=file])')) read(e); });
+  main.addEventListener('change', e => { if (e.target.id === 'file') { S.files.push(...[...e.target.files].map(f => f.name)); render(); return; } if (!e.target.matches('input[type=text], input:not([type])')) read(e); });
+  main.addEventListener('dragover', e => { if (e.target.closest('#drop')) e.preventDefault(); });
+  main.addEventListener('drop', e => { if (!e.target.closest('#drop')) return; e.preventDefault(); S.files.push(...[...e.dataTransfer.files].map(f => f.name)); render(); });
+
+  const persistCatalog = status => { const c = S.type === 'contract' && CAT.ctr(S.contract);
+    const rec = draft || { id: CAT.nextId(), created: CAT.TODAY, items: 0, mkt: false, version: 1, spend: 0, orders: 0, blocked: 0, cat: 'mro' };
+    Object.assign(rec, { name: S.name.trim() || 'Untitled catalog', type: S.type, contract: c ? c.id : '', supplier: c ? c.supplier : S.supplier, desc: S.desc, owner: S.owner, org: S.org, plants: S.plants, currency: S.currency, terms: S.terms, inco: S.inco, start: S.start, end: S.end, files: S.files, status, modified: [CAT.TODAY, 'Rahul Verma', status === 'draft' ? 'saved as draft' : 'created'] });
+    if (!draft) CAT.db.catalogs.unshift(rec); CAT.persist('catalogs'); return rec; };
+  main.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.rm) { S.files.splice(+t.dataset.rm, 1); render(); return; }
+    if (t.id === 'draft') { if (!S.name.trim()) { touched = true; render(); IMUI.errsum(main.querySelector('#errs'), [{ id: 'f-name', msg: 'Enter a catalog name to save a draft.' }]); return; } const r = persistCatalog('draft'); location.href = `catalog.html?id=${r.id}&saved=draft`; return; }
+    if (t.id === 'create') { const bad = rules().filter(x => !x.ok); if (bad.length) { touched = true; render(); const seen = new Set(); IMUI.errsum(main.querySelector('#errs'), bad.filter(x => !seen.has(x.msg) && seen.add(x.msg)).map(x => ({ id: x.id, msg: x.msg }))); return; }
+      const r = persistCatalog('draft'); location.href = `catalog.html?id=${r.id}&saved=created`; }
+  });
+  render();
+}
+</script>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
