@@ -67,9 +67,10 @@
 
   const render = () => { const left = CAT.left(c); const k = CAT.ctr(c.contract);
     main.innerHTML = `<div class="ps-pagehead"><div class="ps-pagehead__text"><a class="ps-back" href="e-catalogue.html"><span class="ms" aria-hidden="true">arrow_back</span>Catalog Management</a><h1 class="t-headline">${esc(c.name)} ${CAT.status(c.status)}</h1><p class="ps-pagehead__meta">${esc(c.id)} · ${esc(CAT.TYPE[c.type])} catalog · Version ${c.version} · ${esc(CAT.supName(c.supplier))}</p></div><div class="ps-pagehead__actions" role="group" aria-label="Catalog actions">${actions()}</div></div>
+      ${c.status === 'draft' ? IMUI.hsteps(CAT.journey(CAT.pending(c.id).length ? 'approval' : c.items ? 'items' : 'items'), 'Catalog progress') : ''}
       ${banner()}
       <section class="ps-kpis" aria-label="Catalog summary">
-        ${tile('Validity', `${d(c.start)} – ${d(c.end)}`, c.status === 'expired' ? 'Expired' : left <= 30 ? `${left} days left · extend before it expires` : `${left} days left`, 'event', left <= 30 && c.status !== 'draft' ? 'warning' : 'info', left <= 30 && c.status !== 'draft' ? 'danger' : '')}
+        ${tile('Validity', `${d(c.start)} – ${d(c.end)}`, (c.status === 'expired' ? 'Expired' : left <= 30 ? `${left} days left · extend before it expires` : `${left} days left`) + `<br>${k ? `Can't run past contract ${esc(k.id)} (ends ${d(k.end)})` : `Internal: set on the catalog, up to ${CAT.MAX_MONTHS} months`}`, 'event', left <= 30 && c.status !== 'draft' ? 'warning' : 'info', left <= 30 && c.status !== 'draft' ? 'danger' : '')}
         ${tile('Items', String(total), c.items ? `${total - c.blocked} active · ${c.blocked} blocked` : 'None added yet', 'inventory_2', 'info')}
         ${tile('Contract', k ? k.id : 'None', k ? `Executed · ends ${d(k.end)}` : 'Internal catalog', 'description', 'success')}
         ${tile('Spend Through Catalog', c.spend ? inr(c.spend) : '₹0', c.orders ? `${c.orders} orders this year` : 'No orders yet', 'payments', 'brand')}

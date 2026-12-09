@@ -112,7 +112,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ps-avatar--lg { width: 40px; height: 40px; font-size: 14px; }
 button.ps-avatar { cursor: pointer; }
 
-.ps-page { width: 100%; max-width: var(--ps-content-max); margin: 0 auto; padding: 24px var(--ps-gutter) 48px; display: flex; flex-direction: column; gap: 24px; }
+.ps-page { flex: 1 0 auto; width: 100%; max-width: var(--ps-content-max); margin: 0 auto; padding: 24px var(--ps-gutter) 48px; display: flex; flex-direction: column; gap: 24px; }
 .ps-pagehead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .ps-pagehead__text { display: flex; flex-direction: column; gap: 4px; }
 .ps-pagehead__meta { color: var(--ps-ink-2); font: var(--ps-body-md); }
@@ -618,7 +618,8 @@ dialog.ps-drawer--wide { width: min(880px, 100vw); }
   .ps-lines td .ps-input, .ps-lines td .ps-select { max-width: 60%; }
 }
 .ps-errsum { border: 1px solid var(--ps-danger-fg); }
-.ps-errsum ul { margin: 4px 0 0; padding-left: 18px; }
+.ps-errsum ul { margin: 6px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.ps-errsum li a { color: inherit; }
 
 /* top bar at laptop-small and tablet widths: keep one line */
 .ps-topbar__crumbs ol { flex-wrap: nowrap; overflow: hidden; }
@@ -901,3 +902,6 @@ button.ps-kpi[aria-pressed="true"] { border-color: var(--ps-brand); background: 
 .ec-item__top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .ec-item__foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; padding: 0 16px 16px; }
 @media (max-width: 904px) { .ec-grid { grid-template-columns: minmax(0, 1fr); } .ec-rail { border-right: 0; padding-right: 0; flex-direction: row; flex-wrap: wrap; } }
+
+/* floating action bar sits at the bottom of the screen even when the page is short (Teams review, 9 Dec) */
+.ps-page > .ps-actionbar { margin-top: auto; }

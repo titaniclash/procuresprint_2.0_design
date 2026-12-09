@@ -46,7 +46,8 @@
       { key: 'contract', label: 'Contract', render: r => H.dash(r.contract) },
       { opt: true, key: 'currency', label: 'Currency' },
       { key: 'start', label: 'Start Date', sort: true, render: r => esc(d(r.start)) },
-      { key: 'end', label: 'End Date', sort: true, render: r => esc(d(r.end)) + (r.tags.includes('soon') ? `<br>${H.age(left(r) + ' days left', 'soon')}` : '') },
+      /* validity source: contract catalogs end no later than their contract; internal catalogs carry their own end date (max from catalog settings) */
+      { key: 'end', label: 'End Date', sort: true, render: r => `<span class="cell-2line">${esc(d(r.end))}<small>${r.type === 'contract' ? 'Contract ' + esc(r.contract) + ' limit' : 'Set on the catalog'}</small></span>` + (r.tags.includes('soon') ? H.age(left(r) + ' days left', 'soon') : '') },
       { key: 'status', label: 'Status', render: r => H.status(r) },
       { opt: true, key: 'created', label: 'Created', sort: true, render: r => esc(d(r.created)) },
     ],

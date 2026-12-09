@@ -25,15 +25,16 @@ window.PAGE = {
   title: 'Demand Intake',
   statuses: { draft: ['', 'Draft'], pending: ['warning', 'Pending Approval'], approved: ['success', 'Approved'], sourcing: ['info', 'Under Sourcing'], rejected: ['danger', 'Rejected'] },
   kpis: [
-    { label: 'Open Demands', value: '1,248', icon: 'inbox', tone: 'info' },
-    { label: 'Needs Attention', value: '312', icon: 'priority_high', tone: 'danger', match: 'attention' },
-    { label: 'Pending Aproval', value: '28', icon: 'pending_actions', tone: 'warning', match: 'pending' },
-    { label: 'Ready for Handoff', value: '426', icon: 'outbox', tone: 'success', match: 'ready' },
+    { label: 'Open Demands', value: '156', icon: 'inbox', tone: 'info', sub: 'All demands not yet closed' },
+    { label: 'Needs Attention', value: '47', icon: 'priority_high', tone: 'danger', match: 'attention' },
+    { label: 'Pending Approval', value: '31', icon: 'pending_actions', tone: 'warning', match: 'pending' },
+    { label: 'Ready for Handoff', value: '62', icon: 'outbox', tone: 'success', match: 'ready' },
   ],
   tableTitle: 'Demands', search: 'Demand number, item, requester, supplier…', total: 156,
   create: [{ label: 'Create Demand', icon: 'add' }],
   gridActions: [{ label: 'Review Bundles', icon: 'inventory_2' }],
-  views: [{ label: 'All Demands', match: '', count: 156 }, { label: 'My Demands', match: 'mine', count: 89 }, { label: 'Needs Attention', match: 'attention', count: 89 }, { label: 'Pending Approval', match: 'pending', count: 89 }],
+  /* tab counts and KPI cards describe the same 156 demands, so they always agree (Teams review, 7 Dec) */
+  views: [{ label: 'All Demands', match: '', count: 156 }, { label: 'My Demands', match: 'mine', count: 78 }, { label: 'Needs Attention', match: 'attention', count: 47 }, { label: 'Pending Approval', match: 'pending', count: 31 }, { label: 'Ready for Handoff', match: 'ready', count: 62 }],
   columns: [
     { key: 'id', label: 'Demand', sticky: true, sort: true, render: r => H.id(r.id) },
     { key: 'who', label: 'Requester', sort: true },
@@ -43,7 +44,7 @@ window.PAGE = {
     { key: 'status', label: 'Status', sort: true, render: r => H.status(r) },
   ],
   bulk: ['Bundle selected', 'Assign to me', 'Export selected'],
-  rows: DM.map(([id, who, v, status], i) => ({ id, who, v, status, co: 'ABC Corp', created: '00 Oct 2026', tags: [status, i % 2 ? '' : 'mine', ['pending', 'rejected'].includes(status) ? 'attention' : '', status === 'approved' ? 'ready' : ''].join(' ') })),
+  rows: DM.map(([id, who, v, status], i) => ({ id, who, v, status, co: ['ABC Corp', 'ABC Corp · Pune', 'XYZ Foods'][i % 3], created: `${String(28 - i * 2).padStart(2, '0')} Nov 2026`, tags: [status, i % 2 ? '' : 'mine', ['pending', 'rejected'].includes(status) ? 'attention' : '', status === 'approved' ? 'ready' : ''].join(' ') })),
   rowMenu: r => [
     { label: 'View demand', icon: 'visibility', preview: r.id },
     r.status === 'approved' ? { label: 'Hand off to PR', icon: 'outbox' } : null,
