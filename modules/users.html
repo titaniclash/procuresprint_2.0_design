@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="/src/styles/ps.css">
 </head>
 <!-- User Management · User Directory (PS-180): search, filters, account status, last login. Workbench archetype. -->
-<body data-shell="buyer" data-root=".." data-group="users" data-module="users" data-crumbs="User Management|Users">
+<body data-shell="buyer" data-root=".." data-group="users" data-module="users" data-crumbs="User Management">
 <main id="main"><p class="t-body-md ink-3" aria-busy="true">Loading…</p></main>
 <script src="/assets/js/ps.js"></script>
 <script src="/assets/js/item-ui.js"></script>
@@ -23,7 +23,7 @@
   const count = s => rows.filter(r => r.status === s).length;
   const LIFE = { active: ['Suspend', 'block', 'suspend'], suspended: ['Reactivate', 'restart_alt', 'reactivate'], inactive: ['Activate', 'check_circle', 'activate'] };
   window.PAGE = {
-    title: 'Users',
+    title: 'User Management',
     meta: () => 'Profiles, account status and access for everyone who signs in to Procuresprint. Identity is managed in Keycloak; changes here sync straight away.',
     statuses: ST,
     kpis: [
@@ -62,6 +62,7 @@
 }
 </script>
 <script src="/assets/js/workbench.js"></script>
+<script>UM.states({ noun: 'users', kpis: 4, empty: { icon: 'group_add', title: 'No users yet', text: 'Add people one by one or upload many at once from the template. They sign in once their account is activated.', actions: [['Bulk Upload', 'user-bulk.html', 'upload_file', 'secondary'], ['Add User', 'user.html?new=1', 'person_add']] } });</script>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

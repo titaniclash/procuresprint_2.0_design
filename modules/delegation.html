@@ -74,6 +74,7 @@
   render();
   const sv = qs.get('saved'); if (sv) PS.toast(sv === 'new' ? `${x.id} created. ${name(x.to)} and ${name(x.from)} were notified.` : `${x.id} saved. Both people were notified of the change.`);
   if (qs.get('do') === 'cancel' && open) setTimeout(cancel, 50);
+  UM.states({ noun: 'this delegation', rows: 5, empty: { icon: 'swap_horiz', title: 'Delegation not found', text: 'It may have been cancelled and removed from your view.', actions: [['Delegations', 'delegations.html', 'arrow_back', 'secondary']] } });
 }
 </script>
 <script type="module" src="/src/main.js"></script>

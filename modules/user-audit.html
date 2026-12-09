@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="/src/styles/ps.css">
 </head>
 <!-- User Management · Audit Log (PS-129): user, role, group, permission, delegation, session and settings changes with before/after. -->
-<body data-shell="buyer" data-root=".." data-group="users" data-module="user-audit" data-crumbs="User Management|Audit Log">
+<body data-shell="buyer" data-root=".." data-group="users" data-module="user-audit" data-crumbs="User Management|Audit Logs">
 <main id="main"><p class="t-body-md ink-3" aria-busy="true">Loading…</p></main>
 <script src="/assets/js/ps.js"></script>
 <script src="/assets/js/item-ui.js"></script>
@@ -25,7 +25,7 @@
   const rows = db.audit.map(a => ({ ...a, tags: [TAG[a.type], a.at.startsWith(UM.TODAY) ? 'today' : '', /suspend|activat/i.test(a.action) ? 'life' : '', a.via === 'Keycloak' || /fail/i.test(a.action) ? 'kc' : '', /out of office/i.test(a.action) ? 'deleg' : ''].filter(Boolean).join(' ') }));
   const q = IMUI.qs.get('q');
   window.PAGE = {
-    title: 'Audit Log',
+    title: 'Audit Logs',
     meta: () => 'Every change to users, roles, groups, permissions, delegations, sessions and security settings: who, when, and the value before and after. Read only.',
     kpis: [
       { label: 'Changes today', match: 'today', icon: 'today', tone: 'info', meta: () => 'Across all areas' },
@@ -33,7 +33,7 @@
       { label: 'From Keycloak', match: 'kc', icon: 'sync_problem', tone: 'warning', meta: () => 'Lockouts and sync errors' },
       { label: 'Records', value: String(rows.length), sub: 'Sample period', icon: 'history', tone: 'brand' },
     ],
-    tableTitle: 'Audit Log', search: 'Person, action, field or value…',
+    tableTitle: 'Audit Logs', search: 'Person, action, field or value…',
     views: [{ label: 'All', match: '' }, { label: 'Users', match: 'user' }, { label: 'Groups', match: 'group' }, { label: 'Roles & Permissions', match: 'role' }, { label: 'Delegation & OOO', match: 'deleg' }, { label: 'Sessions', match: 'session' }, { label: 'Settings', match: 'settings' }],
     columns: [
       { key: 'at', label: 'When', sticky: true, sort: true, render: r => `<span class="cell-2line">${esc(dt(r.at))}<small>${esc(r.id)}</small></span>` },
@@ -55,6 +55,7 @@
 }
 </script>
 <script src="/assets/js/workbench.js"></script>
+<script>UM.states({ noun: 'audit logs', kpis: 4, empty: { icon: 'history', title: 'No changes recorded yet', text: 'Every change to users, roles, groups, permissions, delegations, sessions and security settings appears here, with before and after values.' } });</script>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

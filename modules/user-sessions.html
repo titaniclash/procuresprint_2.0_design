@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="/src/styles/ps.css">
 </head>
 <!-- User Management · Active Sessions (PS-212 FR4): view and revoke sessions. Workbench archetype. -->
-<body data-shell="buyer" data-root=".." data-group="users" data-module="user-sessions" data-crumbs="User Management|Sessions">
+<body data-shell="buyer" data-root=".." data-group="users" data-module="user-sessions" data-crumbs="User Management|Session Management">
 <main id="main"><p class="t-body-md ink-3" aria-busy="true">Loading…</p></main>
 <script src="/assets/js/ps.js"></script>
 <script src="/assets/js/item-ui.js"></script>
@@ -21,7 +21,7 @@
   const { db, esc, name, user, dt, ago } = UM;
   const rows = db.sess.map(s => ({ ...s, who: name(s.user), tags: [s.kind, s.flag ? 'flag' : '', /MFA/.test(s.method) ? 'mfa' : '', s.last >= `${UM.TODAY}T12:00` ? 'now' : ''].filter(Boolean).join(' ') }));
   window.PAGE = {
-    title: 'Sessions',
+    title: 'Session Management',
     meta: () => 'Everyone signed in right now. End a session to sign that device out straight away.',
     kpis: [
       { label: 'Active sessions', value: String(rows.length), sub: `${new Set(rows.map(r => r.user)).size} people`, icon: 'devices', tone: 'info' },
@@ -56,6 +56,7 @@
 }
 </script>
 <script src="/assets/js/workbench.js"></script>
+<script>UM.states({ noun: 'sessions', kpis: 4, empty: { icon: 'devices', title: 'No one is signed in right now', text: 'Active sessions show here as people sign in. You can end any session to sign that device out.' } });</script>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

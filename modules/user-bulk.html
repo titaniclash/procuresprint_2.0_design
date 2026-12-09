@@ -98,6 +98,7 @@
   main.addEventListener('dragover', e => { if (e.target.closest('#drop')) e.preventDefault(); });
   main.addEventListener('drop', e => { if (!e.target.closest('#drop')) return; e.preventDefault(); const f = e.dataTransfer.files[0]; if (!f) return; if (!/\.(xlsx|csv)$/i.test(f.name)) { main.querySelector('#ferr').hidden = false; return; } upload(f.name); });
   render();
+  UM.states({ noun: 'upload history', rows: 5, empty: { icon: 'upload_file', title: 'No uploads yet', text: 'Download the template, fill in one row per user and upload it. You check every record before anything is created.', actions: [['Download Template', '#', 'download', 'secondary'], ['Upload File', 'user-bulk.html', 'upload']] } });
 }
 </script>
 <script type="module" src="/src/main.js"></script>
