@@ -915,3 +915,21 @@ button.ps-kpi[aria-pressed="true"] { border-color: var(--ps-brand); background: 
 .ec-cat__dl dt { font: var(--ps-body-sm); color: var(--ps-ink-3); }
 .ec-cat__dl dd { margin: 0; font: var(--ps-body-sm); color: var(--ps-ink); }
 .ec-cat .ec-item__foot { align-items: center; border-top: 1px solid var(--ps-line); padding-top: 12px; }
+
+/* multi-select dropdown (Create Catalog · Scope Companies and Plants) */
+.cc-multi { position: relative; }
+.cc-multi__btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 0 12px; border: 1px solid var(--ps-line-strong); border-radius: var(--ps-r-xs); background: var(--ps-surface); font: var(--ps-body-md); color: var(--ps-ink); cursor: pointer; list-style: none; }
+.cc-multi__btn::-webkit-details-marker { display: none; }
+.cc-multi__btn > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-multi[open] .cc-multi__btn { border-color: var(--ps-brand); }
+.cc-multi[open] .cc-multi__btn .ms { transform: rotate(180deg); }
+.cc-multi__menu { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; background: var(--ps-surface); border: 1px solid var(--ps-line); border-radius: var(--ps-r-sm); box-shadow: 0 8px 24px rgb(0 0 0 / .12); }
+
+/* Catalog Detail · edit before submitting an update */
+.cd-edit .is-changed { border-color: var(--ps-warning-solid, #b26b00); background: var(--ps-warning-bg); }
+.ps-field.is-changed .ps-input, .ps-field.is-changed .ps-select { border-color: var(--ps-warning-solid, #b26b00); background: var(--ps-warning-bg); }
+.cd-edit tr.is-removed td { opacity: .55; text-decoration: line-through; }
+.cd-edit tr.is-removed td:last-child, .cd-edit tr.is-removed td:nth-last-child(2) { opacity: 1; text-decoration: none; }
+.cd-edit tr.is-added { background: var(--ps-info-bg); }
+.ps-dialog.ps-dialog--wide { width: min(880px, calc(100vw - 32px)); max-width: none; }
+.ps-input--sm { height: 32px; padding: 0 8px; font: var(--ps-body-sm); }

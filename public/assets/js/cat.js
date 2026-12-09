@@ -79,7 +79,7 @@
   const ITEMS = ITEM0.map(([code, desc, part, uom, price, moq, lead, status]) => ({ code, desc, part, uom, price, moq, lead, status }));
 
   /* change requests (PS-325 update/extend, PS-326 block/unblock/retire) */
-  const REQ0 = [{ id: 'IR-CAT-0042', cat: 'CAT2600003', kind: 'Update', what: 'Price revision for 18 items', by: 'Priya Nair', at: '2026-11-12', status: 'approved' }];
+  const REQ0 = [{ id: 'CR26000042', cat: 'CAT2600003', kind: 'Update', what: 'Price revision for 18 items', by: 'Priya Nair', at: '2026-11-12', status: 'approved' }];
 
   /* items buyers can order (shared by the E-Catalog grid view and Catalog Items) */
   const SHOP_CATS = { IT: ['IT Hardware', 'laptop_mac'], SW: ['Software Licenses', 'apps'], OS: ['Office Supplies', 'inventory_2'], MRO: ['MRO', 'construction'], PS: ['Professional Services', 'support_agent'], FAC: ['Facility', 'cleaning_services'] };
@@ -111,7 +111,8 @@
 
   const get = id => db.catalogs.find(c => c.id === id);
   const nextId = () => { const yy = TODAY.slice(2, 4); const n = db.catalogs.filter(c => c.id.startsWith('CAT' + yy)).map(c => +c.id.slice(5)).reduce((a, b) => Math.max(a, b), 0) + 1; return `CAT${yy}${String(n).padStart(5, '0')}`; };
-  const nextReq = () => 'IR-CAT-' + String(43 + db.requests.length - 1).padStart(4, '0');
+  /* catalog request number: CR + YY + 6 digits (PS-325) */
+  const nextReq = () => 'CR' + TODAY.slice(2, 4) + String(42 + db.requests.length).padStart(6, '0');
   const pending = id => db.requests.filter(r => r.cat === id && r.status === 'pending');
   const eligibleContracts = () => CONTRACTS.filter(c => c.status === 'executed' && !db.catalogs.some(k => k.contract === c.id));
   const TYPE = { contract: 'Contract', internal: 'Internal' };
@@ -133,9 +134,21 @@
     : `<span class="ms" aria-hidden="true">${icon}</span>`;
   const catalogArt = c => art(CATALOG_PHOTO[c.id], catIcon(c.cat));
   const catIcon = k => CATEGORIES.find(c => c[0] === k)?.[2] || 'inventory_2';
-  /* one horizontal progress for creating a catalog: details → items → approval → active */
-  const journey = at => { const order = ['details', 'items', 'approval', 'active']; const k = order.indexOf(at);
-    return [['Catalog details', 'Header, supplier, validity'], ['Add items', 'Items and prices'], ['Approval', 'Approver checks it'], ['Active', 'Buyers can order']].map(([label, sub], i) => ({ label, sub, state: i < k ? 'done' : i === k ? 'now' : '' })); };
+  /* one horizontal progress for a catalog's life: details → items → approval → active, plus a closing step once it ends.
+     journey('items') for a step name, or journey(catalog) to read it from the catalog's status, items and open requests. */
+  const STEPS = [['details', 'Catalog details', 'Header, supplier, validity'], ['items', 'Add items', 'Items and prices'], ['approval', 'Approval', 'Approver checks it'], ['active', 'Active', 'Buyers can order']];
+  const ENDS = { expired: ['Expired', 'Extend to use again'], blocked: ['Blocked', 'Ordering stopped'], retired: ['Retired', 'Kept for history'] };
+  const journey = at => {
+    let k, end = null;
+    if (typeof at === 'string') k = STEPS.findIndex(x => x[0] === at);
+    else { const c = at, open = pending(c.id).length;
+      if (c.status === 'draft') k = open ? 2 : 1;
+      else if (ENDS[c.status]) { k = 4; end = ENDS[c.status]; }
+      else k = 3; }
+    const rows = STEPS.map(([, label, sub], i) => ({ label, sub, state: i < k ? 'done' : i === k ? 'now' : '' }));
+    if (end) rows.push({ label: end[0], sub: end[1], state: 'now' });
+    if (typeof at !== 'string' && k === 3) { const r = pending(at.id)[0]; if (r) rows[3].sub = `${r.kind} ${r.id} waiting for approval`; }
+    return rows; };
   const left = c => days(TODAY, c.end);
 
   window.CAT = { journey, PHOTOS, photo, art, catalogArt, SHOP_CATS, SHOP_ITEMS, SHOP_CATALOG, cartLoad, cartSave, TODAY, MAX_MONTHS, esc, d, inr, days, addMonths, SUPPLIERS, sup, supName, CONTRACTS, ctr, ORGS, OWNERS, CATEGORIES, catName, catIcon, ITEMS, db, persist, reset, get, nextId, nextReq, pending, eligibleContracts, TYPE, STATUS, chip, status, typeChip, left };
