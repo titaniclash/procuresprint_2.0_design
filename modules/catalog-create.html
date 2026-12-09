@@ -32,6 +32,7 @@
   const ro = (id, label, value, help) => F(id, label, `<input class="ps-input" id="${id}" value="${esc(value)}" readonly aria-readonly="true">`, { help });
 
   /* ---------- rules: one list drives the inline errors, the checklist and the action bar ---------- */
+  const plantText = () => { const o = CAT.ORGS[S.org]; return S.plants.length ? `${o.companies[0]} · ${S.plants.join(', ')}` : 'Choose plants'; };
   const rules = () => {
     const c = S.type === 'contract' && CAT.ctr(S.contract); const s = CAT.sup(c ? c.supplier : S.supplier); const org = CAT.ORGS[S.org];
     const max = CAT.addMonths(S.start || CAT.TODAY, CAT.MAX_MONTHS);
@@ -63,7 +64,10 @@
       ${supField}
       ${F('f-owner', 'Catalog Owner', select('f-owner', CAT.OWNERS, S.owner))}
       ${F('f-org', 'Purchasing Organisation', select('f-org', Object.entries(CAT.ORGS).map(([k, o]) => [k, `${k} · ${o.name}`]), S.org))}
-      <fieldset class="ps-field" id="f-plants" style="border:0;padding:0;margin:0"><legend class="ps-field__label">Scope Companies and Plants</legend><div class="ps-row" style="gap:16px;flex-wrap:wrap;min-height:40px;align-items:center">${org.plants.map(p => `<label class="ps-check"><input type="checkbox" name="plant" value="${p}"${S.plants.includes(p) ? ' checked' : ''}><span>${org.companies[0]} · ${p}</span></label>`).join('')}</div><span class="ps-field__help">Plants must belong to the purchasing organisation's companies (BR-C02).</span></fieldset>
+      <div class="ps-field" id="f-plants"><span class="ps-field__label" id="f-plants-l">Scope Companies and Plants</span>
+        <details class="cc-multi" id="f-plants-dd"><summary class="cc-multi__btn" aria-labelledby="f-plants-l f-plants-v"><span id="f-plants-v">${esc(plantText())}</span><span class="ms" aria-hidden="true">expand_more</span></summary>
+          <div class="cc-multi__menu" role="group" aria-labelledby="f-plants-l">${org.plants.map(p => `<label class="ps-check"><input type="checkbox" name="plant" value="${p}"${S.plants.includes(p) ? ' checked' : ''}><span>${org.companies[0]} · ${p}</span></label>`).join('')}</div></details>
+        <span class="ps-field__help">Plants must belong to the purchasing organisation's companies (BR-C02).</span></div>
     </div>`); };
   const commercialBlock = () => { const c = S.type === 'contract' && CAT.ctr(S.contract);
     return sec('m-t', 'Commercials and Validity', c ? 'Validity must sit inside the contract validity and the maximum in catalog settings.' : `Validity can't be longer than ${CAT.MAX_MONTHS} months (catalog settings, BR-C04).`, `<div class="ps-formgrid">
@@ -98,7 +102,7 @@
 
   const read = e => { const t = e.target, v = t.value;
     if (t.name === 'type') { S.type = v; S.contract = ''; render(); return; }
-    if (t.name === 'plant') { S.plants = [...main.querySelectorAll('[name=plant]:checked')].map(i => i.value); return refresh(); }
+    if (t.name === 'plant') { S.plants = [...main.querySelectorAll('[name=plant]:checked')].map(i => i.value); const v = document.getElementById('f-plants-v'); if (v) v.textContent = plantText(); return refresh(); }
     const map = { 'f-name': 'name', 'f-desc': 'desc', 'f-supplier': 'supplier', 'f-owner': 'owner', 'f-cur': 'currency', 'f-terms': 'terms', 'f-inco': 'inco', 'f-start': 'start', 'f-end': 'end' };
     if (t.id === 'f-contract') { S.contract = v; const c = CAT.ctr(v); if (c) { S.terms = c.terms; S.inco = c.inco; S.start = c.start < CAT.TODAY ? c.start : c.start; S.end = c.end; S.currency = 'INR'; if (!S.name) S.name = c.title.split(' · ')[1] + ' Catalog'; } render(); return; }
     if (t.id === 'f-org') { S.org = v; S.plants = [...CAT.ORGS[v].plants]; render(); return; }
@@ -121,6 +125,8 @@
   });
   render();
 }
+document.addEventListener('click', e => { const dd = document.getElementById('f-plants-dd'); if (dd && dd.open && !dd.contains(e.target)) dd.open = false; });
+document.addEventListener('keydown', e => { const dd = document.getElementById('f-plants-dd'); if (e.key === 'Escape' && dd && dd.open) { dd.open = false; dd.querySelector('summary').focus(); } });
 </script>
 <script type="module" src="/src/main.js"></script>
 </body>
