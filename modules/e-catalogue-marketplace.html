@@ -135,12 +135,8 @@
   const inr = n => '₹' + n.toLocaleString('en-IN');
 
   /* Approved catalogs (from Catalog management). Items reference a catalog where Figma names one for that category. */
-  const CATALOGS = {
-    dell: { id: 'CAT2600001', name: 'IT Equipment Catalog', supplier: 'Dell Technologies', type: 'Contract', validTo: '31 Mar 2027' },
-    staples: { id: 'CAT2600002', name: 'Office Supplies Catalog', supplier: 'Staples', type: 'Internal', validTo: '14 Mar 2027' },
-    grainger: { id: 'CAT2600003', name: 'Industrial MRO Catalog', supplier: 'Grainger', type: 'Contract', validTo: '31 Dec 2026' },
-    m3: { id: 'CAT2600005', name: 'Safety Equipment Catalog', supplier: '3M India', type: 'Internal', validTo: '09 Feb 2027' },
-  };
+  const CATALOGS = Object.fromEntries(Object.entries(CAT.SHOP_CATALOG).map(([k, id]) => { const c = CAT.get(id);
+    return [k, { id, name: c.name, supplier: CAT.supName(c.supplier).replace(/ India$/, ''), type: c.type === 'contract' ? 'Contract' : 'Internal', validTo: CAT.d(c.end) }]; }));
   /* item data lives in cat.js so the E-Catalog grid view and this page show the same items and share one cart */
   const CATS = CAT.SHOP_CATS, ITEMS = CAT.SHOP_ITEMS;
   const leadText = d => d === 0 ? 'Instant' : `${d} day${d === 1 ? '' : 's'}`;
