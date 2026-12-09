@@ -79,7 +79,7 @@
   const ITEMS = ITEM0.map(([code, desc, part, uom, price, moq, lead, status]) => ({ code, desc, part, uom, price, moq, lead, status }));
 
   /* change requests (PS-325 update/extend, PS-326 block/unblock/retire) */
-  const REQ0 = [{ id: 'IR-CAT-0042', cat: 'CAT2600003', kind: 'Update', what: 'Price revision for 18 items', by: 'Priya Nair', at: '2026-11-12', status: 'approved' }];
+  const REQ0 = [{ id: 'CR26000042', cat: 'CAT2600003', kind: 'Update', what: 'Price revision for 18 items', by: 'Priya Nair', at: '2026-11-12', status: 'approved' }];
 
   /* items buyers can order (shared by the E-Catalog grid view and Catalog Items) */
   const SHOP_CATS = { IT: ['IT Hardware', 'laptop_mac'], SW: ['Software Licenses', 'apps'], OS: ['Office Supplies', 'inventory_2'], MRO: ['MRO', 'construction'], PS: ['Professional Services', 'support_agent'], FAC: ['Facility', 'cleaning_services'] };
@@ -111,7 +111,8 @@
 
   const get = id => db.catalogs.find(c => c.id === id);
   const nextId = () => { const yy = TODAY.slice(2, 4); const n = db.catalogs.filter(c => c.id.startsWith('CAT' + yy)).map(c => +c.id.slice(5)).reduce((a, b) => Math.max(a, b), 0) + 1; return `CAT${yy}${String(n).padStart(5, '0')}`; };
-  const nextReq = () => 'IR-CAT-' + String(43 + db.requests.length - 1).padStart(4, '0');
+  /* catalog request number: CR + YY + 6 digits (PS-325) */
+  const nextReq = () => 'CR' + TODAY.slice(2, 4) + String(42 + db.requests.length).padStart(6, '0');
   const pending = id => db.requests.filter(r => r.cat === id && r.status === 'pending');
   const eligibleContracts = () => CONTRACTS.filter(c => c.status === 'executed' && !db.catalogs.some(k => k.contract === c.id));
   const TYPE = { contract: 'Contract', internal: 'Internal' };
