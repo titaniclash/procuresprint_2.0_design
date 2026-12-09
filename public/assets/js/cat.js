@@ -121,11 +121,20 @@
   const typeChip = t => chip(t === 'contract' ? 'info' : '', TYPE[t]);
   const supName = id => sup(id)?.name || '—';
   const catName = k => CATEGORIES.find(c => c[0] === k)?.[1] || k;
+  /* Product photos live in /assets/img/marketplace/<item-id>.jpg. List an id here once its photo is in the folder;
+     anything not listed falls back to its category icon, so the folder can fill up gradually. */
+  const IMG_DIR = '/assets/img/marketplace/';
+  const PHOTOS = { 'IT-001': 'it-001.jpg', 'IT-004': 'it-004.jpg' };
+  /* a catalog card borrows the photo of a representative item */
+  const CATALOG_PHOTO = { CAT2600001: 'IT-001', CAT2600002: 'OS-001', CAT2600003: 'MRO-002', CAT2600005: 'MRO-001' };
+  const photo = id => PHOTOS[id] ? IMG_DIR + PHOTOS[id] : '';
+  const art = (id, icon, alt = '') => photo(id) ? `<img class="ps-photo" src="${photo(id)}" alt="${esc(alt)}" loading="lazy" decoding="async">` : `<span class="ms" aria-hidden="true">${icon}</span>`;
+  const catalogArt = c => art(CATALOG_PHOTO[c.id], catIcon(c.cat));
   const catIcon = k => CATEGORIES.find(c => c[0] === k)?.[2] || 'inventory_2';
   /* one horizontal progress for creating a catalog: details → items → approval → active */
   const journey = at => { const order = ['details', 'items', 'approval', 'active']; const k = order.indexOf(at);
     return [['Catalog details', 'Header, supplier, validity'], ['Add items', 'Items and prices'], ['Approval', 'Approver checks it'], ['Active', 'Buyers can order']].map(([label, sub], i) => ({ label, sub, state: i < k ? 'done' : i === k ? 'now' : '' })); };
   const left = c => days(TODAY, c.end);
 
-  window.CAT = { journey, SHOP_CATS, SHOP_ITEMS, SHOP_CATALOG, cartLoad, cartSave, TODAY, MAX_MONTHS, esc, d, inr, days, addMonths, SUPPLIERS, sup, supName, CONTRACTS, ctr, ORGS, OWNERS, CATEGORIES, catName, catIcon, ITEMS, db, persist, reset, get, nextId, nextReq, pending, eligibleContracts, TYPE, STATUS, chip, status, typeChip, left };
+  window.CAT = { journey, PHOTOS, photo, art, catalogArt, SHOP_CATS, SHOP_ITEMS, SHOP_CATALOG, cartLoad, cartSave, TODAY, MAX_MONTHS, esc, d, inr, days, addMonths, SUPPLIERS, sup, supName, CONTRACTS, ctr, ORGS, OWNERS, CATEGORIES, catName, catIcon, ITEMS, db, persist, reset, get, nextId, nextReq, pending, eligibleContracts, TYPE, STATUS, chip, status, typeChip, left };
 }
