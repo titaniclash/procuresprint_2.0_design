@@ -13,24 +13,33 @@
   const DESIG = ['Procurement Lead', 'Category Manager', 'Buyer', 'Approver', 'AP Specialist', 'Finance Controller', 'Business User', 'MDM Analyst', 'Quality Lead', 'Legal Counsel', 'IT Administrator'];
   // id, first, last, empId, designation, dept, manager, phone, status, lastLogin, roles, groups, created
   const U0 = [
-    ['USR-1001', 'John', 'Doe', 'MSD-00412', 'Procurement Lead', 'Procurement', 'USR-1006', '+91 98450 12345', 'active', '2026-12-02T09:12', ['Procurement Admin', 'Buyer'], ['GRP-01', 'GRP-05'], '2024-04-01'],
-    ['USR-1002', 'Ananya', 'Rao', 'MSD-00518', 'Category Manager', 'Sourcing', 'USR-1001', '+91 99001 23456', 'active', '2026-12-02T08:40', ['Sourcing Manager'], ['GRP-02'], '2024-06-17'],
-    ['USR-1003', 'Rohan', 'Shah', 'MSD-00733', 'Buyer', 'Procurement', 'USR-1001', '+91 98860 34567', 'active', '2026-12-01T17:05', ['Buyer'], ['GRP-01'], '2025-01-06'],
-    ['USR-1004', 'Meera', 'Iyer', 'MSD-00291', 'Approver', 'IT Operations', 'USR-1011', '+91 97400 45678', 'active', '2026-12-01T11:22', ['Approver'], ['GRP-04'], '2023-11-20'],
-    ['USR-1005', 'Priya', 'Nair', 'MSD-00655', 'MDM Analyst', 'Procurement', 'USR-1001', '+91 96110 56789', 'active', '2026-11-30T16:48', ['MDM Analyst'], ['GRP-06'], '2024-09-02'],
-    ['USR-1006', 'Vikram', 'Sen', 'MSD-00104', 'Finance Controller', 'Finance', '', '+91 98440 67890', 'active', '2026-11-28T10:03', ['Finance Approver', 'Approver'], ['GRP-03', 'GRP-04'], '2023-04-03'],
-    ['USR-1007', 'Neha', 'Patel', 'MSD-00921', 'Business User', 'Marketing', 'USR-1009', '+91 90080 78901', 'inactive', '', ['Requester'], ['GRP-07'], '2026-11-29'],
-    ['USR-1008', 'Amit', 'Das', 'MSD-00577', 'Business User', 'Admin', 'USR-1004', '+91 99860 89012', 'suspended', '2026-11-10T09:41', ['Requester'], ['GRP-07'], '2025-03-12'],
-    ['USR-1009', 'Sara', 'Khan', 'MSD-00388', 'Category Manager', 'Marketing', 'USR-1002', '+91 98800 90123', 'active', '2026-12-02T07:58', ['Sourcing Manager', 'Approver'], ['GRP-02', 'GRP-04'], '2024-02-14'],
-    ['USR-1010', 'Karthik', 'Menon', 'MSD-00810', 'AP Specialist', 'Finance', 'USR-1006', '+91 97310 01234', 'active', '2026-11-27T14:30', ['AP Specialist'], ['GRP-03'], '2025-05-19'],
-    ['USR-1011', 'Deepa', 'Krishnan', 'MSD-00150', 'IT Administrator', 'IT', '', '+91 98450 11223', 'active', '2026-12-02T08:05', ['System Administrator'], ['GRP-08'], '2023-01-09'],
-    ['USR-1012', 'Farhan', 'Ali', 'MSD-00966', 'Quality Lead', 'Quality', 'USR-1001', '+91 90190 22334', 'active', '2026-11-26T12:12', ['Reviewer'], ['GRP-06'], '2025-08-25'],
-    ['USR-1013', 'Lakshmi', 'Pillai', 'MSD-00702', 'Legal Counsel', 'Legal', 'USR-1006', '+91 99450 33445', 'suspended', '2026-10-31T18:20', ['Contract Reviewer'], ['GRP-09'], '2024-12-01'],
-    ['USR-1014', 'Arjun', 'Bose', 'MSD-00984', 'Buyer', 'Procurement', 'USR-1001', '+91 96200 44556', 'inactive', '', ['Buyer'], ['GRP-01'], '2026-12-01'],
+    ['USR-1001', 'John', 'Doe', 'MSD-00412', 'Procurement Lead', 'Procurement', 'USR-1006', '+91 98450 12345', 'active', '2026-12-02T09:12', ['buyer'], ['PRO-M', 'PRTOPO-All'], '2024-04-01'],
+    ['USR-1002', 'Ananya', 'Rao', 'MSD-00518', 'Category Manager', 'Sourcing', 'USR-1001', '+91 99001 23456', 'active', '2026-12-02T08:40', ['buyer'], ['PRO-OFF', 'EVAL-COM'], '2024-06-17'],
+    ['USR-1003', 'Rohan', 'Shah', 'MSD-00733', 'Buyer', 'Procurement', 'USR-1001', '+91 98860 34567', 'active', '2026-12-01T17:05', ['buyer'], ['PRO-OFF'], '2025-01-06'],
+    ['USR-1004', 'Meera', 'Iyer', 'MSD-00291', 'Approver', 'IT Operations', 'USR-1011', '+91 97400 45678', 'active', '2026-12-01T11:22', ['approver'], ['APP-AU'], '2023-11-20'],
+    ['USR-1005', 'Priya', 'Nair', 'MSD-00655', 'MDM Analyst', 'Procurement', 'USR-1001', '+91 96110 56789', 'active', '2026-11-30T16:48', ['mdm_analyst'], ['PRO-A'], '2024-09-02'],
+    ['USR-1006', 'Vikram', 'Sen', 'MSD-00104', 'Finance Controller', 'Finance', '', '+91 98440 67890', 'active', '2026-11-28T10:03', ['approver'], ['APP-AU', 'H-PRO'], '2023-04-03'],
+    ['USR-1007', 'Neha', 'Patel', 'MSD-00921', 'Business User', 'Marketing', 'USR-1009', '+91 90080 78901', 'inactive', '', ['requester'], ['REQ'], '2026-11-29'],
+    ['USR-1008', 'Amit', 'Das', 'MSD-00577', 'Business User', 'Admin', 'USR-1004', '+91 99860 89012', 'suspended', '2026-11-10T09:41', ['requester'], ['REQ'], '2025-03-12'],
+    ['USR-1009', 'Sara', 'Khan', 'MSD-00388', 'Category Manager', 'Marketing', 'USR-1002', '+91 98800 90123', 'active', '2026-12-02T07:58', ['buyer', 'approver'], ['EVAL-COM', 'OP-COM'], '2024-02-14'],
+    ['USR-1010', 'Karthik', 'Menon', 'MSD-00810', 'AP Specialist', 'Finance', 'USR-1006', '+91 97310 01234', 'active', '2026-11-27T14:30', ['asn_approver'], ['PRTOPO-All'], '2025-05-19'],
+    ['USR-1011', 'Deepa', 'Krishnan', 'MSD-00150', 'IT Administrator', 'IT', '', '+91 98450 11223', 'active', '2026-12-02T08:05', ['admin'], ['DA'], '2023-01-09'],
+    ['USR-1012', 'Farhan', 'Ali', 'MSD-00966', 'Quality Lead', 'Quality', 'USR-1001', '+91 90190 22334', 'active', '2026-11-26T12:12', ['evaluator'], ['EVAL-COM'], '2025-08-25'],
+    ['USR-1013', 'Lakshmi', 'Pillai', 'MSD-00702', 'Legal Counsel', 'Legal', 'USR-1006', '+91 99450 33445', 'suspended', '2026-10-31T18:20', ['contract_manager'], ['Contract'], '2024-12-01'],
+    ['USR-1014', 'Arjun', 'Bose', 'MSD-00984', 'Buyer', 'Procurement', 'USR-1001', '+91 96200 44556', 'inactive', '', ['buyer'], ['PRO-OFF'], '2026-12-01'],
   ];
-  const USERS = U0.map(([id, first, last, empId, desig, dept, mgr, phone, status, last_, roles, groups, created]) => ({
-    id, first, last, name: `${first} ${last}`, email: `${first}.${last}@mindsprint.com`.toLowerCase(), empId, desig, dept, mgr, phone, status, lastLogin: last_, roles, groups, created,
-    mfa: !['USR-1007', 'USR-1014'].includes(id), company: id === 'USR-1009' ? 'Corporate Services · IN02' : 'Mindsprint Digital · IN01',
+  /* supplier-portal users (Vendors KPI); they sign in through the supplier portal and get the vendor role only */
+  const V0 = [
+    ['USR-2001', 'Suresh', 'Iyengar', 'SUP-00107', 'Key Account Manager', 'Grainger India', '', '+91 98450 55001', 'active', '2026-12-01T15:20', ['vendor'], [], '2025-06-10'],
+    ['USR-2002', 'Kavitha', 'Ramesh', 'SUP-00101', 'Sales Executive', 'Dell Technologies India', '', '+91 99000 55002', 'active', '2026-11-29T10:05', ['vendor'], [], '2025-04-02'],
+    ['USR-2003', 'Mohit', 'Gupta', 'SUP-00218', 'Customer Success', '3M India', '', '+91 98110 55003', 'active', '2026-10-12T09:30', ['vendor'], [], '2025-09-18'],
+  ];
+  /* sign-in status from Keycloak, separate from the account lifecycle: blocked = locked after failed sign-ins */
+  const BLOCKED = ['USR-1012', 'USR-2003'];
+  const USERS = [...U0, ...V0].map(([id, first, last, empId, desig, dept, mgr, phone, status, last_, roles, groups, created]) => ({
+    kind: id.startsWith('USR-2') ? 'vendor' : 'internal', login: BLOCKED.includes(id) ? 'blocked' : 'active',
+    id, first, last, name: `${first} ${last}`, email: id.startsWith('USR-2') ? `${first}.${last}@${dept.split(' ')[0].toLowerCase()}.example.com`.toLowerCase() : `${first}.${last}@mindsprint.com`.toLowerCase(), empId, desig, dept, mgr, phone, status, lastLogin: last_, roles, groups, created,
+    mfa: !['USR-1007', 'USR-1014'].includes(id), company: id.startsWith('USR-2') ? dept : id === 'USR-1009' ? 'Corporate Services · IN02' : 'Mindsprint Digital · IN01',
   }));
 
   // out of office: Scheduled · Active · Completed · Cancelled (PS-128 story 6)
@@ -54,35 +63,62 @@
   ];
 
   // groups (PS-130)
+  /* Group & Scope, as in the live Procuresprint admin (User Activity › Group & Scope):
+     a group has a code and description, a Scope (what it can do per module and sub-process: Read, Write, Delete, Upload,
+     Download, Send) and the Roles it carries. Members get the group's scope and roles. */
+  const SCOPE = [
+    ['Supplier Relationship Management', ['Supplier Profile', 'Supplier Risk', 'Supplier Performance', 'Supplier Scout']],
+    ['User Management', ['Users', 'Group & Scope', 'Roles', 'Delegations', 'Audit Logs']],
+    ['Master', ['Item Master', 'Material Group', 'Plant', 'Vendor Master', 'Catalog']],
+    ['Purchase Request', ['Create PR', 'PR Tracker', 'PR to PO', 'Purchase Order']],
+    ['Request For Quotation', ['RFQ Creation', 'Technical Evaluation', 'Commercial Evaluation', 'Award', 'Reverse Auction']],
+    ['Approval', ['Approval Criteria', 'Approval Inbox']],
+    ['VendorOnboarding', ['Invitation', 'Registration', 'KYC Review']],
+    ['Vendor Response', ['RFQ Response', 'Clarifications', 'ASN']],
+    ['Contract', ['Agreement Architect', 'Contract Repository']],
+  ];
+  const PERMS = [['R', 'Read'], ['W', 'Write'], ['D', 'Delete'], ['U', 'Upload'], ['L', 'Download'], ['S', 'Send']];
+  /* scope helper: { 'Module': 'RL' } gives every sub-process of the module that access; { 'Module › Sub': 'RW' } one sub-process */
+  const scopeOf = spec => { const out = {}; SCOPE.forEach(([mod, subs]) => subs.forEach(sub => { const v = spec[`${mod} › ${sub}`] ?? spec[mod] ?? spec['*'] ?? ''; if (v) out[`${mod} › ${sub}`] = v; })); return out; };
+  const ALLP = 'RWDULS';
   const GROUPS = [
-    { id: 'GRP-01', name: 'Procurement Team · IN01', desc: 'Buyers and leads who raise and convert purchase requests.', dept: 'Procurement', parent: '', roles: ['Buyer'], status: 'active', updated: '2026-11-28' },
-    { id: 'GRP-02', name: 'Category Managers', desc: 'Own sourcing events and supplier strategy per category.', dept: 'Sourcing', parent: '', roles: ['Sourcing Manager'], status: 'active', updated: '2026-11-21' },
-    { id: 'GRP-03', name: 'Finance Approvers', desc: 'Approve POs and invoices above the finance threshold.', dept: 'Finance', parent: '', roles: ['Finance Approver'], status: 'active', updated: '2026-11-12' },
-    { id: 'GRP-04', name: 'Approval Committee L2', desc: 'Second-level approvers across PR, PO and contracts.', dept: 'Cross-functional', parent: 'GRP-03', roles: ['Approver'], status: 'active', updated: '2026-11-30' },
-    { id: 'GRP-05', name: 'Procurement Admins', desc: 'Configure procurement workflows and master data.', dept: 'Procurement', parent: 'GRP-01', roles: ['Procurement Admin'], status: 'active', updated: '2026-10-04' },
-    { id: 'GRP-06', name: 'Item Master Reviewers', desc: 'MDM analysts and quality reviewers for item requests.', dept: 'Procurement', parent: '', roles: ['MDM Analyst', 'Reviewer'], status: 'active', updated: '2026-11-27' },
-    { id: 'GRP-07', name: 'Business Requesters', desc: 'Employees who raise purchase requests.', dept: 'All', parent: '', roles: ['Requester'], status: 'active', updated: '2026-11-29' },
-    { id: 'GRP-08', name: 'IT Administrators', desc: 'Manage identity, security policies and integrations.', dept: 'IT', parent: '', roles: ['System Administrator'], status: 'active', updated: '2026-09-15' },
-    { id: 'GRP-09', name: 'Legal Review', desc: 'Review contract clauses and deviations.', dept: 'Legal', parent: '', roles: ['Contract Reviewer'], status: 'active', updated: '2026-08-02' },
-    { id: 'GRP-10', name: 'Sourcing Pilot 2025', desc: 'Pilot group for reverse auctions. No longer used.', dept: 'Sourcing', parent: 'GRP-02', roles: ['Sourcing Manager'], status: 'inactive', updated: '2026-03-31' },
-  ];
+    ['EVAL-COM', 'Evaluation Committee', { 'Request For Quotation': 'R' }, ['evaluator', 'bid_evaluator']],
+    ['OP-OFF', 'Opening Officer', { 'Request For Quotation': 'R', 'Request For Quotation › RFQ Creation': 'RL', 'Vendor Response': 'RL' }, ['opening_officer']],
+    ['OP-COM', 'Opening Committee', { 'Request For Quotation': 'R', 'Vendor Response': 'R' }, ['opening_officer', 'bid_observer']],
+    ['PRO-A', 'Procurement Admin', { Master: ALLP, 'Purchase Request': 'RWDL', 'Request For Quotation': 'RWDL', Approval: 'RW', Contract: 'RL' }, ['approval_criteria', 'mdm_analyst']],
+    ['DA', 'Digital Admin', { '*': ALLP }, ['admin']],
+    ['APP-AU', 'Approving Authority', { Approval: 'RWS', 'Purchase Request': 'RL', 'Request For Quotation': 'RL', Contract: 'RL', 'Vendor Response › ASN': 'R' }, ['approver', 'asn_approver', 'bid_approver']],
+    ['H-PRO', 'Head of Procurement', { 'Purchase Request': 'RWL', 'Request For Quotation': 'RWLS', Approval: 'RWS', Contract: 'RWL', 'Supplier Relationship Management': 'RL' }, ['approver', 'awarder', 'bid_awarder']],
+    ['PRO-M', 'Procurement Manager', { 'Purchase Request': 'RWDULS', 'Request For Quotation': 'RWDULS', Approval: 'RW', 'Supplier Relationship Management': 'RL', Contract: 'RWL' }, ['buyer', 'awarder', 'approver']],
+    ['PRO-OFF', 'Procurement Officer', { 'Purchase Request': 'RWULS', 'Request For Quotation': 'RWULS', 'Vendor Response': 'R', 'Master › Catalog': 'R' }, ['buyer', 'asn_creator']],
+    ['REQ', 'Requestor', { 'Purchase Request › Create PR': 'RWU', 'Purchase Request › PR Tracker': 'R', 'Master › Catalog': 'R' }, ['requester']],
+    ['PRO_HEAD', 'Procuresprint head', { '*': 'RL', Approval: 'RWS' }, ['admin', 'approver']],
+    ['PRTOPO-All', 'PR to PO All', { 'Purchase Request': ALLP, Approval: 'RW', 'Vendor Response › ASN': 'RW' }, ['buyer', 'requester', 'approver']],
+    ['Contract', 'Contract', { Contract: ALLP, 'Request For Quotation › Award': 'R' }, ['contract_manager']],
+    ['SRM-Admin', 'SRM Admin', { 'Supplier Relationship Management': ALLP, VendorOnboarding: ALLP }, ['srm_admin']],
+    ['RA-PILOT', 'Reverse Auction Pilot', { 'Request For Quotation › Reverse Auction': 'RW' }, ['bid_observer'], 'inactive'],
+  ].map(([code, desc, spec, roles, status = 'active']) => ({ id: code, code, name: desc, desc, scope: scopeOf(spec), roles, status, updated: '2026-11-28' }));
 
-  // roles and permissions (PS-212). Permission levels per module: V view · C create · E edit · A approve · M manage/configure
-  const MODS = ['Purchase Request', 'E-Catalog', 'RFx & Sourcing', 'Contracts', 'Supplier Management', 'Invoicing', 'Item Master', 'Reports & Analytics', 'User Management', 'Administration'];
-  const ACTS = [['V', 'View'], ['C', 'Create'], ['E', 'Edit'], ['A', 'Approve'], ['M', 'Configure']];
-  const ROLES = [
-    { id: 'ROL-01', name: 'System Administrator', desc: 'Full access to administration, identity and security settings.', type: 'System', priv: true, perms: Object.fromEntries(MODS.map(m => [m, 'VCEAM'])) },
-    { id: 'ROL-02', name: 'Procurement Admin', desc: 'Configures procurement modules and master data. No identity settings.', type: 'System', priv: true, perms: { 'Purchase Request': 'VCEAM', 'E-Catalog': 'VCEAM', 'RFx & Sourcing': 'VCEM', Contracts: 'VCE', 'Supplier Management': 'VCEM', Invoicing: 'V', 'Item Master': 'VCEAM', 'Reports & Analytics': 'VM', 'User Management': 'V', Administration: 'VE' } },
-    { id: 'ROL-03', name: 'Buyer', desc: 'Raises PRs, converts to POs and runs simple sourcing events.', type: 'System', perms: { 'Purchase Request': 'VCE', 'E-Catalog': 'VC', 'RFx & Sourcing': 'VCE', Contracts: 'V', 'Supplier Management': 'V', Invoicing: 'V', 'Item Master': 'VC', 'Reports & Analytics': 'V' } },
-    { id: 'ROL-04', name: 'Sourcing Manager', desc: 'Owns RFx events, evaluation and award recommendations.', type: 'Custom', perms: { 'Purchase Request': 'V', 'E-Catalog': 'VCE', 'RFx & Sourcing': 'VCEA', Contracts: 'VC', 'Supplier Management': 'VCE', 'Reports & Analytics': 'V', 'Item Master': 'V' } },
-    { id: 'ROL-05', name: 'Approver', desc: 'Approves documents routed to them by the approval matrix.', type: 'System', perms: { 'Purchase Request': 'VA', 'RFx & Sourcing': 'VA', Contracts: 'VA', 'Supplier Management': 'VA', Invoicing: 'VA' } },
-    { id: 'ROL-06', name: 'Finance Approver', desc: 'Approves POs and invoices above the finance threshold.', type: 'Custom', perms: { 'Purchase Request': 'V', Contracts: 'V', Invoicing: 'VEA', 'Reports & Analytics': 'V', 'Item Master': 'VA' } },
-    { id: 'ROL-07', name: 'AP Specialist', desc: 'Processes and matches supplier invoices.', type: 'Custom', perms: { Invoicing: 'VCE', 'Supplier Management': 'V', 'Reports & Analytics': 'V' } },
-    { id: 'ROL-08', name: 'MDM Analyst', desc: 'Reviews and completes item master requests.', type: 'Custom', perms: { 'Item Master': 'VCEA', 'Supplier Management': 'V' } },
-    { id: 'ROL-09', name: 'Reviewer', desc: 'Quality review step for item requests.', type: 'Custom', perms: { 'Item Master': 'VA' } },
-    { id: 'ROL-10', name: 'Requester', desc: 'Raises purchase and item requests for their department.', type: 'System', perms: { 'Purchase Request': 'VC', 'E-Catalog': 'V', 'Item Master': 'VC' } },
-    { id: 'ROL-11', name: 'Contract Reviewer', desc: 'Reviews contract drafts and clause deviations.', type: 'Custom', perms: { Contracts: 'VEA' } },
+  /* roles, as in the live admin (User Activity › Roles): a name, a description and the sub-processes the role covers */
+  const R0 = [
+    ['admin', 'admin', ['*'], true], ['approval_criteria', 'Approval Criteria', ['Approval › Approval Criteria']], ['approver', 'Approver', ['Approval › Approval Inbox', 'Purchase Request › PR Tracker']],
+    ['asn_approver', 'ASN Approver', ['Vendor Response › ASN', 'Approval › Approval Inbox']], ['asn_creator', 'ASN Creator', ['Vendor Response › ASN']],
+    ['awarder', 'Awarder', ['Request For Quotation › Award']], ['bid_approver', 'Reverse Bidding Event Approver', ['Request For Quotation › Reverse Auction', 'Approval › Approval Inbox']],
+    ['bid_awarder', 'Reverse Bidding Event Awarder', ['Request For Quotation › Reverse Auction', 'Request For Quotation › Award']],
+    ['bid_evaluator', 'Reverse Bidding Event Evaluator', ['Request For Quotation › Reverse Auction', 'Request For Quotation › Commercial Evaluation']],
+    ['bid_observer', 'Reverse Bidding Event Observer', ['Request For Quotation › Reverse Auction']],
+    ['buyer', 'Buyer', ['Purchase Request › Create PR', 'Purchase Request › PR Tracker', 'Purchase Request › PR to PO', 'Purchase Request › Purchase Order', 'Request For Quotation › RFQ Creation', 'Master › Catalog']],
+    ['contract_manager', 'Contract Manager', ['Contract › Agreement Architect', 'Contract › Contract Repository']],
+    ['evaluator', 'Evaluator', ['Request For Quotation › Technical Evaluation', 'Request For Quotation › Commercial Evaluation']],
+    ['mdm_analyst', 'MDM Analyst', ['Master › Item Master', 'Master › Material Group', 'Master › Vendor Master']],
+    ['opening_officer', 'Opening Officer', ['Request For Quotation › RFQ Creation', 'Vendor Response › RFQ Response']],
+    ['requester', 'Requester', ['Purchase Request › Create PR', 'Purchase Request › PR Tracker']],
+    ['srm_admin', 'SRM Admin', ['Supplier Relationship Management › Supplier Profile', 'Supplier Relationship Management › Supplier Risk', 'Supplier Relationship Management › Supplier Performance', 'VendorOnboarding › Invitation', 'VendorOnboarding › KYC Review']],
+    ['vendor', 'Vendor', ['Vendor Response › RFQ Response', 'Vendor Response › Clarifications', 'Vendor Response › ASN', 'VendorOnboarding › Registration']],
   ];
+  const ALLSUBS = SCOPE.flatMap(([m, subs]) => subs.map(x => `${m} › ${x}`));
+  const ROLES = R0.map(([name, desc, subs, priv], i) => ({ id: 'ROL-' + String(i + 1).padStart(2, '0'), name, desc, subs: subs[0] === '*' ? [...ALLSUBS] : subs, priv: !!priv }));
+  const roleLabel = n => ROLES.find(r => r.name === n)?.desc || n;
 
   // sessions (PS-212 FR4). Revoking is an admin action and is audited.
   const SESS = [
@@ -99,18 +135,18 @@
   // audit (PS-129): user, role, group, permission, delegation, OOO, session and settings changes with before / after
   const AUDIT = [
     ['2026-12-02T12:05', 'USR-1011', 'Session revoked', 'Session', 'USR-1013', 'Session SES-9e70', 'Active', 'Revoked', 'Portal', 'Account suspended'],
-    ['2026-12-02T11:42', 'USR-1011', 'Role assigned', 'User', 'USR-1009', 'Roles', 'Sourcing Manager', 'Sourcing Manager, Approver', 'Portal', 'Cover for L2 approvals'],
+    ['2026-12-02T11:42', 'USR-1011', 'Role assigned', 'User', 'USR-1009', 'Roles', 'buyer', 'buyer, approver', 'Portal', 'Cover for approvals'],
     ['2026-12-02T10:15', 'System', 'Bulk upload', 'User', 'USR-1014', 'Account', '—', 'Created · Inactive', 'Bulk upload BU-0012', ''],
     ['2026-12-01T18:30', 'USR-1001', 'Delegation created', 'Delegation', 'DLG-0045', 'Delegate', '—', 'Rohan Shah · 22 Dec – 2 Jan', 'Portal', 'Annual leave'],
     ['2026-12-01T18:28', 'USR-1001', 'Out of office scheduled', 'User', 'USR-1001', 'Out of office', 'Off', '22 Dec – 2 Jan', 'Portal', ''],
     ['2026-12-01T09:00', 'System', 'Delegation activated', 'Delegation', 'DLG-0042', 'Status', 'Scheduled', 'Active', 'Scheduler', ''],
-    ['2026-11-30T16:20', 'USR-1011', 'Group membership changed', 'Group', 'GRP-04', 'Members', '4 members', '5 members · + Sara Khan', 'Portal', ''],
+    ['2026-11-30T16:20', 'USR-1011', 'Group membership changed', 'Group', 'OP-COM', 'Members', '1 member', '2 members · + Sara Khan', 'Portal', ''],
     ['2026-11-30T09:14', 'USR-1011', 'Account suspended', 'User', 'USR-1013', 'Account status', 'Active', 'Suspended', 'Portal', 'Pending HR investigation'],
-    ['2026-11-28T14:02', 'USR-1011', 'Permission changed', 'Role', 'ROL-04', 'Contracts', 'View', 'View, Create', 'Portal', 'Category managers draft contracts'],
+    ['2026-11-28T14:02', 'USR-1011', 'Scope changed', 'Group', 'EVAL-COM', 'Request For Quotation', 'None', 'Read', 'Portal', 'Evaluators read RFQs only'],
     ['2026-11-28T11:47', 'USR-1001', 'Profile updated', 'User', 'USR-1003', 'Phone number', '+91 98860 30000', '+91 98860 34567', 'Portal', ''],
-    ['2026-11-27T19:00', 'Keycloak sync', 'Sync failed', 'User', 'USR-1012', 'Group assignment', 'Item Master Reviewers', '—', 'Keycloak', 'Group not found in realm · retried 09:00, succeeded'],
+    ['2026-11-27T19:00', 'Keycloak sync', 'Sync failed', 'User', 'USR-1012', 'Group assignment', 'EVAL-COM', '—', 'Keycloak', 'Group not found in realm · retried 09:00, succeeded'],
     ['2026-11-26T10:33', 'USR-1011', 'Security setting changed', 'Settings', 'Password policy', 'Minimum length', '10', '12', 'Portal', 'ISO audit finding'],
-    ['2026-11-21T15:10', 'USR-1011', 'Group updated', 'Group', 'GRP-02', 'Description', 'Sourcing leads', 'Own sourcing events and supplier strategy per category.', 'Portal', ''],
+    ['2026-11-21T15:10', 'USR-1011', 'Group updated', 'Group', 'PRO-OFF', 'Description', 'Proc Officer', 'Procurement Officer', 'Portal', ''],
     ['2026-11-10T09:45', 'System', 'Account locked', 'User', 'USR-1008', 'Account status', 'Active', 'Suspended', 'Keycloak', '5 failed sign-ins'],
   ].map(([at, actor, action, type, target, field, before, after, via, reason], i) => ({ id: 'AUD-' + (5310 - i), at, actor, action, type, target, field, before, after, via, reason }));
 
@@ -124,7 +160,7 @@
   ];
 
   /* ---------- session store so the prototype remembers clicks ---------- */
-  const KEY = 'um-v1:';
+  const KEY = 'um-v2:';   /* v2: Group & Scope model from the live admin */
   const load = (k, seed) => { try { const v = localStorage.getItem(KEY + k); return v ? JSON.parse(v) : seed; } catch { return seed; } };
   const save = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch { /* storage unavailable */ } };
   const reset = () => { try { Object.keys(localStorage).filter(k => k.startsWith(KEY)).forEach(k => localStorage.removeItem(k)); } catch { /* ignore */ } };
@@ -193,5 +229,5 @@
     main.innerHTML = (head ? head.outerHTML : '') + body;
     main.querySelectorAll('.ps-pagehead__actions button, .ps-pagehead__actions a').forEach(b => { if (s !== 'empty') b.setAttribute('aria-disabled', 'true'); });
     return true; };
-  window.UM = { states, TODAY, esc, d, dt, ago, db, persist, log, reset, user, name, group, members, oooOf, oooNow, chip, status, ST, DST, GST, UST, avatar, lastLogin, LIFE, lifecycle, sec, tbl, sel, sw, pagehead, DEPTS, DESIG, TYPES, MODS, ACTS };
+  window.UM = { states, SCOPE, PERMS, ALLP, roleLabel, TODAY, esc, d, dt, ago, db, persist, log, reset, user, name, group, members, oooOf, oooNow, chip, status, ST, DST, GST, UST, avatar, lastLogin, LIFE, lifecycle, sec, tbl, sel, sw, pagehead, DEPTS, DESIG, TYPES };
 }

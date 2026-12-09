@@ -18,37 +18,46 @@
 <script src="/assets/js/um.js"></script>
 <script>
 {
-  const { db, esc, name, oooNow, ST } = UM;
-  const rows = db.users.map(u => ({ ...u, tags: [u.status, oooNow(u.id) ? 'ooo' : '', u.mfa ? '' : 'nomfa'].filter(Boolean).join(' ') }));
-  const count = s => rows.filter(r => r.status === s).length;
+  const { db, esc, name, oooNow, ST, roleLabel } = UM;
+  /* columns, KPIs and toolbar as in the live admin (User Activity › User) */
+  const daysSince = iso => iso ? Math.max(0, Math.round((new Date(`${UM.TODAY}T12:00`) - new Date(iso)) / 864e5)) : null;
+  const rows = db.users.map(u => { const dd = daysSince(u.lastLogin);
+    return { ...u, days: dd, tags: [u.status, u.kind, u.login === 'blocked' ? 'blocked' : '', oooNow(u.id) ? 'ooo' : '', dd === null || dd > 30 ? 'idle30' : ''].filter(Boolean).join(' ') }; });
+  const LOGIN = { active: ['success', 'Active', 'check_circle'], blocked: ['danger', 'Blocked', 'lock'] };
   const LIFE = { active: ['Suspend', 'block', 'suspend'], suspended: ['Reactivate', 'restart_alt', 'reactivate'], inactive: ['Activate', 'check_circle', 'activate'] };
   window.PAGE = {
     title: 'User Management',
-    meta: () => 'Profiles, account status and access for everyone who signs in to Procuresprint. Identity is managed in Keycloak; changes here sync straight away.',
+    meta: () => 'Everyone who signs in to Procuresprint, internal users and vendors. Identity is managed in Keycloak; changes here sync straight away.',
     statuses: ST,
     kpis: [
-      { label: 'Total users', value: String(rows.length), sub: `${db.users.filter(u => u.lastLogin && u.lastLogin >= '2026-11-25').length} signed in this week`, icon: 'group', tone: 'info' },
-      { label: 'Active', match: 'active', icon: 'check_circle', tone: 'success', meta: m => 'Can sign in' },
-      { label: 'Suspended', match: 'suspended', icon: 'block', tone: 'danger', meta: m => 'Access blocked' },
-      { label: 'Inactive', match: 'inactive', icon: 'pending', tone: 'brand', meta: m => 'Not yet activated' },
-      { label: 'Out of office today', match: 'ooo', icon: 'flight_takeoff', tone: 'warning', meta: m => 'Approvals go to delegates' },
+      { label: 'Internal Users', match: 'internal', icon: 'badge', tone: 'info', meta: () => 'Employees' },
+      { label: 'Vendors', match: 'vendor', icon: 'storefront', tone: 'warning', meta: () => 'Supplier portal users' },
+      { label: 'Active Users', match: 'active', icon: 'check_circle', tone: 'brand', meta: () => 'Account active' },
+      { label: 'Inactive Users > 30 Days', match: 'idle30', icon: 'schedule', tone: 'warning', meta: () => 'No sign-in for 30 days' },
+      { label: 'Blocked Users', match: 'blocked', icon: 'lock', tone: 'success', meta: () => 'Locked after failed sign-ins' },
     ],
-    tableTitle: 'User Directory', search: 'Name, email, employee ID or designation…',
-    create: [{ label: 'Add User', icon: 'person_add', href: 'user.html?new=1' }],
-    gridActions: [{ label: 'Bulk Upload', icon: 'upload_file', href: 'user-bulk.html' }],
-    views: [{ label: 'All', match: '' }, { label: 'Active', match: 'active' }, { label: 'Suspended', match: 'suspended' }, { label: 'Inactive', match: 'inactive' }, { label: 'Out of Office', match: 'ooo' }, { label: 'No MFA', match: 'nomfa' }],
+    tableTitle: 'User Directory', search: 'User ID, name, employee ID or manager…',
+    create: [{ label: 'Create New', icon: 'edit', href: 'user.html?new=1' }],
+    gridActions: [
+      { label: 'Upload History', icon: 'history', href: 'user-bulk.html?view=history' },
+      { label: 'Download Template', icon: 'download', toast: 'procuresprint-user-template.xlsx downloaded' },
+      { label: 'Upload Users', icon: 'upload', href: 'user-bulk.html' },
+    ],
+    views: [{ label: 'All', match: '' }, { label: 'Internal', match: 'internal' }, { label: 'Vendors', match: 'vendor' }, { label: 'Active', match: 'active' }, { label: 'Suspended', match: 'suspended' }, { label: 'Inactive', match: 'inactive' }, { label: 'Blocked', match: 'blocked' }, { label: 'Out of Office', match: 'ooo' }],
     columns: [
-      { key: 'id', label: 'User', sticky: true, sort: true, sortVal: r => r.name, render: r => `<a class="cell-id" href="user.html?id=${esc(r.id)}">${esc(r.name)}</a><br><small class="t-body-sm ink-3">${esc(r.email)}</small>` },
-      { key: 'empId', label: 'Employee ID', sort: true },
-      { key: 'desig', label: 'Designation', sort: true },
-      { key: 'dept', label: 'Department', sort: true },
-      { opt: true, key: 'mgr', label: 'Reporting Manager', render: r => H.dash(r.mgr ? name(r.mgr) : '') },
-      { key: 'status', label: 'Account Status', render: r => H.status(r) + (oooNow(r.id) ? ' ' + H.chip('warning', 'Out of office', 'flight_takeoff') : '') },
-      { key: 'lastLogin', label: 'Last Login', sort: true, sortVal: r => r.lastLogin || '0', render: r => r.lastLogin ? esc(UM.dt(r.lastLogin)) : '<span class="ink-3">Never</span>' },
+      { key: 'email', label: 'User ID', sticky: true, sort: true, render: r => `<a class="cell-id" href="user.html?id=${esc(r.id)}">${esc(r.email)}</a>` },
+      { key: 'name', label: 'User Name', sort: true, render: r => esc(r.name) + (r.kind === 'vendor' ? ' ' + H.chip('plain', 'Vendor') : '') },
+      { key: 'empId', label: 'Employee ID', sort: true, render: r => r.kind === 'vendor' ? `<span class="ink-3">${esc(r.empId)}</span>` : esc(r.empId) },
+      { key: 'mgr', label: 'Reporting Manager', render: r => H.dash(r.mgr ? name(r.mgr) : '') },
+      { key: 'role', label: 'Role', sortVal: r => roleLabel(r.roles[0] || ''), render: r => esc(r.roles.map(roleLabel).join(', ') || '—') },
+      { key: 'lastLogin', label: 'Last Login Date', sort: true, sortVal: r => r.lastLogin || '0', render: r => r.lastLogin ? esc(UM.d(r.lastLogin)) : '<span class="ink-3">---</span>' },
+      { key: 'days', label: 'Last Login (Days)', num: true, sort: true, sortVal: r => r.days ?? 9999, render: r => r.days === null ? '<span class="ink-3">Never</span>' : String(r.days) },
+      { key: 'login', label: 'Status', render: r => H.chip(...LOGIN[r.login]) },
+      { key: 'status', label: 'Account Status', render: r => esc(ST[r.status][1]) + (oooNow(r.id) ? ' ' + H.chip('warning', 'Out of office', 'flight_takeoff') : '') },
     ],
     bulk: ['Activate', 'Suspend', 'Add to Group', 'Reset Password'],
     rows,
-    rowAction: r => `<a class="ps-iconbtn ps-iconbtn--sm" href="user.html?id=${esc(r.id)}" aria-label="Open ${esc(r.name)}"><span class="ms" aria-hidden="true">visibility</span></a>`,
+    rowAction: r => `<a class="ps-iconbtn ps-iconbtn--sm" href="user.html?id=${esc(r.id)}&edit=1" aria-label="Edit ${esc(r.name)}"><span class="ms" aria-hidden="true">edit_square</span></a>`,
     rowMenu: r => [
       { label: 'View Profile', icon: 'person', href: `user.html?id=${r.id}` },
       { label: 'Edit Profile', icon: 'edit', href: `user.html?id=${r.id}&edit=1` },
@@ -57,12 +66,12 @@
       '-',
       { label: LIFE[r.status][0], icon: LIFE[r.status][1], href: `user.html?id=${r.id}&do=${LIFE[r.status][2]}`, danger: r.status === 'active' },
     ],
-    note: 'Sample data. Last login is stored in UTC and shown in your local time (IST).',
+    note: 'Sample data. Status is whether the person can sign in (Keycloak); Account Status is the account lifecycle. Last login is stored in UTC and shown in IST.',
   };
 }
 </script>
 <script src="/assets/js/workbench.js"></script>
-<script>UM.states({ noun: 'users', kpis: 4, empty: { icon: 'group_add', title: 'No users yet', text: 'Add people one by one or upload many at once from the template. They sign in once their account is activated.', actions: [['Bulk Upload', 'user-bulk.html', 'upload_file', 'secondary'], ['Add User', 'user.html?new=1', 'person_add']] } });</script>
+<script>UM.states({ noun: 'users', kpis: 5, empty: { icon: 'group_add', title: 'No users yet', text: 'Add people one by one or upload many at once from the template. They sign in once their account is activated.', actions: [['Bulk Upload', 'user-bulk.html', 'upload_file', 'secondary'], ['Add User', 'user.html?new=1', 'person_add']] } });</script>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

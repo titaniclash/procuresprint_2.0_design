@@ -24,17 +24,17 @@
   const COLS = [['First Name', 1, 'Ananya'], ['Last Name', 1, 'Rao'], ['Email ID', 1, 'ananya.rao@mindsprint.com'], ['Employee ID', 1, 'MSD-00518'], ['Designation', 1, 'Category Manager'], ['Phone Number', 0, '+91 99001 23456'], ['Department', 1, 'Sourcing'], ['Reporting Manager', 1, 'john.doe@mindsprint.com'], ['User Role / Persona', 1, 'Sourcing Manager'], ['User Group', 0, 'Category Managers'], ['Account Status', 1, 'Inactive']];
   /* validation preview for the sample file: 48 rows, 41 ready, 5 errors, 2 duplicates (rows shown are the first of each kind) */
   const PREV = [
-    [2, 'Kavya Reddy', 'kavya.reddy@mindsprint.com', 'MSD-01021', 'Buyer', 'Procurement Team · IN01', 'ok', ''],
-    [3, 'Siddharth Jain', 'siddharth.jain@mindsprint.com', 'MSD-01022', 'Requester', 'Business Requesters', 'ok', ''],
+    [2, 'Kavya Reddy', 'kavya.reddy@mindsprint.com', 'MSD-01021', 'buyer', 'PRO-OFF', 'ok', ''],
+    [3, 'Siddharth Jain', 'siddharth.jain@mindsprint.com', 'MSD-01022', 'requester', 'REQ', 'ok', ''],
     [4, 'Nisha Thomas', 'nisha.thomas@mindsprint', 'MSD-01023', 'AP Specialist', 'Finance Approvers', 'err', 'Email ID: not a valid format. Add the domain, for example .com.'],
-    [5, 'Rahul Verma', 'rahul.verma@mindsprint.com', 'MSD-01024', 'Buyer', 'Procurement Team · IN01', 'ok', ''],
-    [6, 'Ananya Rao', 'ananya.rao@mindsprint.com', 'MSD-01025', 'Sourcing Manager', 'Category Managers', 'dup', 'Duplicate: this email already belongs to Ananya Rao (USR-1002). The row is skipped.'],
-    [7, 'Pooja Shetty', 'pooja.shetty@mindsprint.com', 'MSD-01026', 'Category Lead', 'Category Managers', 'err', 'User Role / Persona: "Category Lead" is not a role. Use one of the roles in the template list.'],
-    [8, 'Manoj Kumar', 'manoj.kumar@mindsprint.com', '', 'Requester', 'Business Requesters', 'err', 'Employee ID: required.'],
-    [9, 'Divya Rao', 'divya.rao@mindsprint.com', 'MSD-01028', 'Requester', 'Sourcing Pilot 2025', 'err', 'User Group: "Sourcing Pilot 2025" is inactive and cannot take new members.'],
-    [10, 'Imran Shaikh', 'imran.shaikh@mindsprint.com', 'MSD-01029', 'Buyer', 'Procurement Team · IN01', 'err', 'Reporting Manager: lakshmi.pillai@mindsprint.com is suspended. Use an active user.'],
-    [11, 'Rohan Shah', 'rohan.s@mindsprint.com', 'MSD-00733', 'Buyer', 'Procurement Team · IN01', 'dup', 'Duplicate: Employee ID MSD-00733 already belongs to Rohan Shah (USR-1003). The row is skipped.'],
-    [12, 'Tanvi Desai', 'tanvi.desai@mindsprint.com', 'MSD-01031', 'Approver', 'Approval Committee L2', 'ok', ''],
+    [5, 'Rahul Verma', 'rahul.verma@mindsprint.com', 'MSD-01024', 'buyer', 'PRO-OFF', 'ok', ''],
+    [6, 'Ananya Rao', 'ananya.rao@mindsprint.com', 'MSD-01025', 'buyer', 'EVAL-COM', 'dup', 'Duplicate: this email already belongs to Ananya Rao (USR-1002). The row is skipped.'],
+    [7, 'Pooja Shetty', 'pooja.shetty@mindsprint.com', 'MSD-01026', 'Category Lead', 'EVAL-COM', 'err', 'User Role / Persona: "Category Lead" is not a role. Use one of the roles in the template list.'],
+    [8, 'Manoj Kumar', 'manoj.kumar@mindsprint.com', '', 'requester', 'REQ', 'err', 'Employee ID: required.'],
+    [9, 'Divya Rao', 'divya.rao@mindsprint.com', 'MSD-01028', 'requester', 'RA-PILOT', 'err', 'User Group: "RA-PILOT" is inactive and cannot take new members.'],
+    [10, 'Imran Shaikh', 'imran.shaikh@mindsprint.com', 'MSD-01029', 'buyer', 'PRO-OFF', 'err', 'Reporting Manager: lakshmi.pillai@mindsprint.com is suspended. Use an active user.'],
+    [11, 'Rohan Shah', 'rohan.s@mindsprint.com', 'MSD-00733', 'buyer', 'PRO-OFF', 'dup', 'Duplicate: Employee ID MSD-00733 already belongs to Rohan Shah (USR-1003). The row is skipped.'],
+    [12, 'Tanvi Desai', 'tanvi.desai@mindsprint.com', 'MSD-01031', 'approver', 'APP-AU', 'ok', ''],
   ];
   const RES = { ok: ['success', 'Ready'], err: ['danger', 'Error'], dup: ['warning', 'Duplicate'] };
   let view = qs.get('view') === 'history' ? 'history' : 'new', step = qs.get('id') ? 3 : 1, filter = '', fileName = '', correcting = '';
