@@ -41,6 +41,7 @@
 <main id="main"><p class="t-body-md ink-3" aria-busy="true">Loading…</p></main>
 <script src="/assets/js/ps.js"></script>
 <script src="/assets/js/item-ui.js"></script>
+<script src="/assets/img/marketplace/photos.js"></script>
 <script src="/assets/js/cat.js"></script>
 <script>
 {
@@ -59,13 +60,14 @@
     <a class="ps-btn ps-btn--secondary" href="${explore(c)}">View catalog</a></div></article>`;
   const drawResults = () => { const l = list();
     main.querySelector('#cm-meta').textContent = `${l.length} of ${ALL.length} catalogs`; main.querySelector('#cm-clearbar').hidden = !(st.q || st.type || st.sup || st.cats.length);
-    main.querySelector('#cm-grid').innerHTML = l.length ? l.map(card).join('') : `<div class="ps-state" style="grid-column:1/-1"><div class="ps-state__art"><span class="ms" aria-hidden="true">search_off</span></div><div class="ps-state__title">No catalogs match</div><p class="ps-state__text">Try another category or supplier, or ask procurement to add a catalog.</p><div class="ps-state__actions"><button class="ps-btn ps-btn--secondary" type="button" id="cm-clear">Clear filters</button></div></div>`;
+    main.querySelector('#cm-grid').innerHTML = l.length ? l.map(card).join('') : `<div class="ps-state" style="grid-column:1/-1"><div class="ps-state__art"><span class="ms" aria-hidden="true">search_off</span></div><div class="ps-state__title">No catalogs match</div><p class="ps-state__text">${st.q ? `No catalog or supplier is called that. Press Search to look for it among catalog items.` : `Try another category or supplier, or ask procurement to add a catalog.`}</p><div class="ps-state__actions"><button class="ps-btn ps-btn--secondary" type="button" id="cm-clear">Clear filters</button></div></div>`;
     main.querySelectorAll('.cm-cat').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat ? st.cats[0] === b.dataset.cat : !st.cats.length));
   };
   const sups = [...new Set(ALL.map(c => c.supplier))];
+  const cartN = Object.values(CAT.cartLoad()).reduce((a, n) => a + n, 0);
   const opt = (v, l) => `<option value="${esc(v)}">${esc(l)}</option>`;
   main.innerHTML = `<div class="ps-pagehead"><div class="ps-pagehead__text"><h1 class="t-headline">Catalog Marketplace</h1><p class="ps-pagehead__meta">Approved catalogs you can order from. Items you add become purchase request lines at catalog prices.</p></div>
-    <div class="ps-pagehead__actions"><a class="ps-btn ps-btn--secondary" href="e-catalogue-marketplace.html"><span class="ms" aria-hidden="true">shopping_cart</span>All Items and Cart</a></div></div>
+    <div class="ps-pagehead__actions"><a class="ps-btn ps-btn--secondary" href="e-catalogue-marketplace.html"><span class="ms" aria-hidden="true">category</span>Browse all items</a><a class="ps-btn ps-btn--secondary" href="e-catalogue-marketplace.html?cart=1"><span class="ms" aria-hidden="true">shopping_cart</span>Cart <span class="ps-count" id="cm-cartn">${cartN}</span></a></div></div>
     <section class="ps-card ps-stack" style="gap:16px;padding:20px" aria-label="Find a catalog">
       <form class="cm-search" role="search" id="cm-form"><div class="ps-inputwrap"><span class="ms" aria-hidden="true">search</span><label class="sr-only" for="cm-q">Search catalogs, items or suppliers</label><input class="ps-input" id="cm-q" type="search" placeholder="Search catalogs, items or suppliers…"></div><button class="ps-btn ps-btn--primary" type="submit">Search</button></form>
       <div class="cm-cats" role="group" aria-label="Category"><button type="button" class="cm-cat" data-cat="" aria-pressed="true"><span class="ms" aria-hidden="true">apps</span>All categories</button>${CATEGORIES.slice(0, 8).map(([k, l, i]) => `<button type="button" class="cm-cat" data-cat="${k}" aria-pressed="false"><span class="ms" aria-hidden="true">${i}</span>${esc(l)}</button>`).join('')}</div>
@@ -77,7 +79,10 @@
     </section>
     <section aria-labelledby="cm-a-t" class="ps-stack" style="gap:12px"><h2 class="sr-only" id="cm-a-t">Catalogs</h2><div class="cm-grid" id="cm-grid"></div></section>`;
   
-  main.addEventListener('submit', e => { e.preventDefault(); st.q = main.querySelector('#cm-q').value.trim().toLowerCase(); drawResults(); });
+  /* one search bar, two destinations (PS-232, 1 Dec): a catalog or supplier name stays here; an item search goes to item results */
+  main.addEventListener('submit', e => { e.preventDefault(); const raw = main.querySelector('#cm-q').value.trim(); st.q = raw.toLowerCase(); drawResults();
+    const itemHit = raw && CAT.SHOP_ITEMS.some(x => [x.id, x.name, x.spec].join(' ').toLowerCase().includes(st.q));
+    if (itemHit && !list().length) location.href = `e-catalogue-marketplace.html?q=${encodeURIComponent(raw)}`; });
   main.addEventListener('input', e => { if (e.target.id === 'cm-q') { st.q = e.target.value.trim().toLowerCase(); drawResults(); } });
   main.addEventListener('change', e => { const t = e.target; if (t.name === 'type') st.type = t.value; if (t.name === 'sup') st.sup = t.value; if (t.id === 'cm-sort') st.sort = t.value; drawResults(); });
   main.addEventListener('click', e => { const b = e.target.closest('.cm-cat'); if (b) { st.cats = b.dataset.cat && st.cats[0] !== b.dataset.cat ? [b.dataset.cat] : []; drawResults(); }

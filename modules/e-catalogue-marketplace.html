@@ -126,6 +126,7 @@
 
 </main>
 <script src="/assets/js/ps.js"></script>
+<script src="/assets/img/marketplace/photos.js"></script>
 <script src="/assets/js/cat.js"></script>
 <script>
 {
@@ -226,6 +227,13 @@
   const want = new URLSearchParams(location.search).get('catalog');
   const key = want && Object.keys(CATALOGS).find(k => CATALOGS[k].id === want);
   if (key) { const box_ = document.querySelector(`[name="catalog"][value="${key}"]`); if (box_) box_.checked = true; readForm(); const c = CATALOGS[key]; $('mk-sub').textContent = `${c.name} · ${c.supplier} · ${c.type} catalog · valid to ${c.validTo}. Items you add become purchase request lines at contract prices.`; }
+  /* ?q=… : item search routed from the Marketplace search bar */
+  const wantQ = new URLSearchParams(location.search).get('q');
+  if (wantQ) { $('mk-q').value = wantQ; state.q = wantQ.trim().toLowerCase(); }
+  /* storefront of one catalog (PS-233): breadcrumb Marketplace > Catalog Name */
+  if (key) { const c = CATALOGS[key]; (document.querySelector('.ps-topbar__h1') || document.querySelector('.ps-pagehead h1')).textContent = c.name; document.title = `${c.name} · Marketplace`;
+    document.body.dataset.crumbs = `Procurement|Marketplace|${c.name}`;
+    const last = document.querySelector('li[aria-current="page"]'); if (last) last.textContent = c.name; }
   drawCart();
   load();
   if (new URLSearchParams(location.search).get('cart') === '1') $('mk-cart').showModal();

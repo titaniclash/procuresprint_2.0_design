@@ -1,19 +1,14 @@
 # Marketplace product photos
 
-Photos for the catalog marketplace prototype. One file per item, named by item id in lower case (`it-001.jpg` for IT-001).
+Photos for the catalog marketplace prototype, listed in `photos.js` by item id.
 
-To add a photo:
+- `local: true`: the file is in this folder.
+- `local: false`: the photo loads from Pexels (free licence, no attribution needed; credits kept in `photos.js`).
 
-1. Drop a landscape JPEG (about 800 × 600, 4:3) in this folder.
-2. Add its id to `PHOTOS` in `public/assets/js/cat.js`.
+Run `npm run photos` to download every remote photo into this folder and mark it local, so the prototype no longer depends on Pexels.
 
-Items without a listed photo show their category icon, so the folder can be filled gradually. Catalog cards on the Marketplace borrow the photo of one representative item (`CATALOG_PHOTO` in the same file).
+Items without a photo, or whose photo fails to load, show their category icon. Catalog cards borrow the photo of one representative item (`CATALOG_PHOTO` in `public/assets/js/cat.js`).
 
-Use generic, unbranded product shots: no real logos or brand marks.
+To add a photo, put a landscape JPEG (about 800 × 600) here named by item id in lower case (`mro-002.jpg`), and add an entry with `local: true`. Use generic shots with no visible brand marks.
 
-| File | Item | Used on |
-| --- | --- | --- |
-| it-001.jpg | IT-001 business laptop | Catalog Items, E-Catalog grid, IT Equipment Catalog card |
-| it-004.jpg | IT-004 aluminium laptop | Catalog Items, E-Catalog grid |
-
-Still to add: it-002, it-003, sw-001, sw-002, os-001, os-002, mro-001, mro-002, ps-001, fac-001.
+Still without a photo: MRO-002 (bearing set).

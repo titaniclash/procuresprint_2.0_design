@@ -15,6 +15,7 @@
 <main id="main"><p class="t-body-md ink-3">Loading…</p></main>
 <script src="/assets/js/ps.js"></script>
 <script src="/assets/js/item-ui.js"></script>
+<script src="/assets/img/marketplace/photos.js"></script>
 <script src="/assets/js/cat.js"></script>
 <script>
 {
@@ -73,38 +74,45 @@
 <script src="/assets/js/workbench.js"></script>
 <script>
 (() => {
-  /* Grid view (Figma "E-Catalogue · Grid view"): a List / Grid toggle on the table. Grid shows the catalog items buyers can order,
-     with a category rail and Add buttons; the cart is shared with Catalog Items (e-catalogue-marketplace.html). */
-  const { esc, SHOP_CATS: CATS, SHOP_ITEMS: ITEMS } = CAT;
+  /* Grid view (Figma "E-Catalogue · Grid view"): a List / Grid toggle on the table. Same rail + card layout as the Figma frame,
+     but the content is the table's: one card per catalog, the rail filters by the same views as the tabs, search is shared.
+     Buyers browse and order items on Marketplace → Catalog Items; this page only manages catalogs. */
+  const { esc, d, db, left } = CAT;
   const card = document.querySelector('.ps-tablecard'); if (!card) return;
   const tb = card.querySelector('.ps-toolbar__group'), q = card.querySelector('#wb-q');
   const listParts = [card.querySelector('.ps-tabs'), card.querySelector('.ps-bulkbar'), card.querySelector('.ps-table-scroll'), card.querySelector('.ps-pager')].filter(Boolean);
   const listOnly = [...tb.querySelectorAll('.ps-btn--tb')].filter(b => !b.classList.contains('ps-btn--primary'));
-  const inr = n => '₹' + n.toLocaleString('en-IN');
-  const cart = CAT.cartLoad(); const count = () => Object.values(cart).reduce((a, n) => a + n, 0);
+  const VIEWS = [['', 'All catalogs'], ['active', 'Active'], ['draft', 'Draft'], ['expired', 'Expired'], ['contract', 'Contract'], ['internal', 'Internal']];
+  const inView = (c, v) => !v || c.status === v || c.type === v;
   const seg = document.createElement('div'); seg.className = 'ps-seg'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Layout');
   seg.innerHTML = '<button type="button" aria-pressed="true" data-layout="list"><span class="ms" aria-hidden="true">table_rows</span>List</button><button type="button" aria-pressed="false" data-layout="grid"><span class="ms" aria-hidden="true">grid_view</span>Grid</button>';
   tb.insertBefore(seg, tb.firstChild);
-  const cartBtn = document.createElement('a'); cartBtn.className = 'ps-btn ps-btn--secondary ps-btn--tb'; cartBtn.href = 'e-catalogue-marketplace.html?cart=1'; cartBtn.hidden = true;
-  const drawCartBtn = () => { cartBtn.innerHTML = `<span class="ms" aria-hidden="true">shopping_cart</span><span class="ps-btn__label">Cart</span> <span class="ps-count">${count()}</span>`; };
-  tb.insertBefore(cartBtn, seg.nextSibling); drawCartBtn();
   const box = document.createElement('div'); box.id = 'ec-grid'; box.hidden = true; box.className = 'ec-grid';
   card.appendChild(box);
-  let cat = '';
+  let view = '';
+  const actions = c => c.status === 'draft'
+    ? `<a class="ps-btn ps-btn--primary ps-btn--sm" href="catalog-create.html?id=${esc(c.id)}"><span class="ms" aria-hidden="true">edit</span>Continue editing</a>`
+    : `<a class="ps-btn ps-btn--secondary ps-btn--sm" href="catalog.html?id=${esc(c.id)}">View catalog</a>`;
+  const tile = c => `<article class="ec-item ec-cat"><a class="ec-item__art" href="catalog.html?id=${esc(c.id)}" tabindex="-1" aria-hidden="true">${CAT.catalogArt(c)}</a>
+    <div class="ec-item__body"><div class="ec-item__top"><a class="cell-id" href="catalog.html?id=${esc(c.id)}">${esc(c.id)}</a>${CAT.status(c.status)}</div>
+      <h3 class="t-title-sm"><a href="catalog.html?id=${esc(c.id)}">${esc(c.name)}</a></h3>
+      <span class="t-body-sm ink-2">${esc(CAT.supName(c.supplier))}</span>
+      <dl class="ec-cat__dl"><div><dt>Type</dt><dd>${CAT.typeChip(c.type)}</dd></div><div><dt>Contract</dt><dd>${esc(c.contract || '—')}</dd></div>
+        <div><dt>Start</dt><dd>${esc(d(c.start))}</dd></div><div><dt>End</dt><dd>${esc(d(c.end))}${c.status === 'active' && left(c) <= 30 ? ` <span class="ps-chip ps-chip--warning">${left(c)} days left</span>` : ''}</dd></div></dl>
+      <small class="ink-3">${c.type === 'contract' ? 'End date limited by contract ' + esc(c.contract) : 'End date set on the catalog'}</small></div>
+    <div class="ec-item__foot"><span class="t-body-sm ink-3">${c.items} items</span>${actions(c)}</div></article>`;
   const draw = () => { const v = (q.value || '').trim().toLowerCase();
-    const list = ITEMS.filter(x => (!cat || x.cat === cat) && (!v || (x.id + x.name + x.spec).toLowerCase().includes(v)));
-    const rail = `<nav class="ec-rail" aria-label="Categories"><span class="ec-rail__h">Categories</span><button type="button" aria-current="${!cat}" data-cat="">All categories <span class="ps-count">${ITEMS.length}</span></button>${Object.entries(CATS).map(([k, [l]]) => `<button type="button" aria-current="${cat === k}" data-cat="${k}">${esc(l)} <span class="ps-count">${ITEMS.filter(x => x.cat === k).length}</span></button>`).join('')}</nav>`;
-    const cards = list.length ? list.map(x => { const n = cart[x.id] || 0; return `<article class="ec-item"><div class="ec-item__art">${CAT.art(x.id, CATS[x.cat][1])}</div><div class="ec-item__body"><div class="ec-item__top"><span class="t-body-sm ink-3">${esc(x.id)}</span><span class="ps-chip ps-chip--${x.stock === 'Low stock' ? 'warning' : 'success'}">${esc(x.stock)}</span></div><h3 class="t-title-sm">${esc(x.name)}</h3><p class="t-body-sm ink-3">${esc(x.spec)}</p><span class="t-body-sm"><span class="ms" aria-hidden="true" style="font-size:16px;vertical-align:-3px;color:var(--ps-warning-solid)">star</span> ${x.rating.toFixed(1)}</span></div><div class="ec-item__foot"><span><strong>${inr(x.price)}</strong><br><small class="ink-3">per ${esc(x.unit)} · ${x.lead ? x.lead + ' days' : 'Instant'}</small></span><button type="button" class="ps-btn ps-btn--${n ? 'secondary' : 'primary'} ps-btn--sm" data-add="${esc(x.id)}"><span class="ms" aria-hidden="true">${n ? 'check' : 'add'}</span>${n ? `In cart (${n})` : 'Add'}</button></div></article>`; }).join('')
-      : `<div class="ps-state" style="grid-column:1/-1"><div class="ps-state__art"><span class="ms" aria-hidden="true">search_off</span></div><div class="ps-state__title">No items match</div></div>`;
-    box.innerHTML = `${rail}<div><p class="t-body-sm ink-3" role="status" style="margin-bottom:12px">${list.length} items</p><div class="ec-items">${cards}</div></div>`; };
+    const all = db.catalogs.filter(c => !v || [c.id, c.name, CAT.supName(c.supplier)].join(' ').toLowerCase().includes(v));
+    const list = all.filter(c => inView(c, view));
+    const rail = `<nav class="ec-rail" aria-label="Filter catalogs"><span class="ec-rail__h">Catalogs</span>${VIEWS.map(([k, l], i) => `${i === 4 ? '<span class="ec-rail__h" style="margin-top:12px">Type</span>' : ''}<button type="button" aria-current="${view === k}" data-view="${k}">${esc(l)} <span class="ps-count">${all.filter(c => inView(c, k)).length}</span></button>`).join('')}</nav>`;
+    const cards = list.length ? list.map(tile).join('') : `<div class="ps-state" style="grid-column:1/-1"><div class="ps-state__art"><span class="ms" aria-hidden="true">search_off</span></div><div class="ps-state__title">No catalogs match</div></div>`;
+    box.innerHTML = `${rail}<div><p class="t-body-sm ink-3" role="status" style="margin-bottom:12px">${list.length} of ${db.catalogs.length} catalogs</p><div class="ec-items">${cards}</div></div>`; };
   const setLayout = g => { seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.layout === 'grid') === g)));
-    listParts.forEach(el => { el.hidden = g; }); listOnly.forEach(b => { b.hidden = g; }); cartBtn.hidden = !g; box.hidden = !g;
-    q.placeholder = g ? 'Search catalog items…' : 'Search by catalog name, number or supplier…'; card.querySelector('#wb-title').textContent = g ? 'Catalog items' : 'All catalogs';
+    listParts.forEach(el => { el.hidden = g; }); listOnly.forEach(b => { b.hidden = g; }); box.hidden = !g;
     if (g) draw(); try { localStorage.setItem('cat-v1:layout', g ? 'grid' : 'list'); } catch { /* ignore */ }
     if (!g) q.dispatchEvent(new Event('input')); };
   seg.addEventListener('click', e => { const b = e.target.closest('[data-layout]'); if (b) setLayout(b.dataset.layout === 'grid'); });
-  box.addEventListener('click', e => { const c = e.target.closest('[data-cat]'); if (c) { cat = c.dataset.cat; draw(); return; }
-    const a = e.target.closest('[data-add]'); if (a) { const x = ITEMS.find(i => i.id === a.dataset.add); cart[x.id] = (cart[x.id] || 0) + 1; CAT.cartSave(cart); drawCartBtn(); draw(); PS.toast(`${x.name} added to cart`); } });
+  box.addEventListener('click', e => { const c = e.target.closest('[data-view]'); if (c) { view = c.dataset.view; draw(); } });
   q.addEventListener('input', () => { if (!box.hidden) draw(); });
   let saved = 'list'; try { saved = localStorage.getItem('cat-v1:layout') || 'list'; } catch { /* ignore */ }
   if (saved === 'grid' || new URLSearchParams(location.search).get('view') === 'grid') setLayout(true);

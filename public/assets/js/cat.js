@@ -121,14 +121,16 @@
   const typeChip = t => chip(t === 'contract' ? 'info' : '', TYPE[t]);
   const supName = id => sup(id)?.name || '—';
   const catName = k => CATEGORIES.find(c => c[0] === k)?.[1] || k;
-  /* Product photos live in /assets/img/marketplace/<item-id>.jpg. List an id here once its photo is in the folder;
-     anything not listed falls back to its category icon, so the folder can fill up gradually. */
+  /* Product photos: manifest in /assets/img/marketplace/photos.js (window.CAT_PHOTOS), local files or Pexels URLs.
+     A missing or broken photo falls back to the category icon, so the folder can fill up gradually. */
   const IMG_DIR = '/assets/img/marketplace/';
-  const PHOTOS = { 'IT-001': 'it-001.jpg', 'IT-004': 'it-004.jpg' };
+  const PHOTOS = window.CAT_PHOTOS || {};
   /* a catalog card borrows the photo of a representative item */
-  const CATALOG_PHOTO = { CAT2600001: 'IT-001', CAT2600002: 'OS-001', CAT2600003: 'MRO-002', CAT2600005: 'MRO-001' };
-  const photo = id => PHOTOS[id] ? IMG_DIR + PHOTOS[id] : '';
-  const art = (id, icon, alt = '') => photo(id) ? `<img class="ps-photo" src="${photo(id)}" alt="${esc(alt)}" loading="lazy" decoding="async">` : `<span class="ms" aria-hidden="true">${icon}</span>`;
+  const CATALOG_PHOTO = { CAT2600001: 'IT-001', CAT2600002: 'OS-001', CAT2600003: 'PS-001', CAT2600005: 'MRO-001', CAT2600007: 'FAC-001', CAT2600008: 'OS-002', CAT2400001: 'FAC-001' };
+  const photo = id => { const p = PHOTOS[id]; return !p ? '' : p.local ? IMG_DIR + p.file : p.url || ''; };
+  const art = (id, icon, alt = '') => photo(id)
+    ? `<img class="ps-photo" src="${photo(id)}" alt="${esc(alt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ms',textContent:'${icon}'}))">`
+    : `<span class="ms" aria-hidden="true">${icon}</span>`;
   const catalogArt = c => art(CATALOG_PHOTO[c.id], catIcon(c.cat));
   const catIcon = k => CATEGORIES.find(c => c[0] === k)?.[2] || 'inventory_2';
   /* one horizontal progress for creating a catalog: details → items → approval → active */

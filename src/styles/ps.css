@@ -910,3 +910,8 @@ button.ps-kpi[aria-pressed="true"] { border-color: var(--ps-brand); background: 
 .ps-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .mk-item__art, .ec-item__art, .cm-art { position: relative; overflow: hidden; }
 .mk-item__art:has(.ps-photo) .mk-item__code, .mk-item__art:has(.ps-photo) .mk-item__stock { z-index: 1; }
+.ec-cat .ec-item__art { text-decoration: none; }
+.ec-cat__dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 8px 0 4px; }
+.ec-cat__dl dt { font: var(--ps-body-sm); color: var(--ps-ink-3); }
+.ec-cat__dl dd { margin: 0; font: var(--ps-body-sm); color: var(--ps-ink); }
+.ec-cat .ec-item__foot { align-items: center; border-top: 1px solid var(--ps-line); padding-top: 12px; }
