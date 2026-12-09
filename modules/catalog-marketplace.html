@@ -24,6 +24,8 @@
 .cm .cm-cat { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 12px; min-height: 124px; padding: 16px 8px; text-align: center; background: var(--ps-surface); border: 1px solid var(--ps-line); border-radius: var(--ps-r-sm); font: var(--ps-body-sm); color: var(--ps-ink); cursor: pointer; }
 .cm .cm-cat:hover { border-color: var(--ps-line-strong); }
 .cm .cm-cat[aria-pressed="true"] { border-color: var(--ps-brand); background: var(--ps-brand-tint); }
+.cm .cm-cat__n { font: var(--ps-body-sm); color: var(--ps-ink-3); margin-top: -6px; }
+.cm .cm-sort { display: flex; align-items: center; gap: 8px; }
 .cm .cm-cat .ms { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--ps-surface-3); font-size: 22px; }
 .cm .cm-feat { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .cm .cm-featcard { display: grid; grid-template-columns: 176px minmax(0, 1fr); min-height: 196px; background: var(--ps-surface); border: 1px solid var(--ps-line); border-radius: var(--ps-r-sm); overflow: hidden; }
@@ -67,12 +69,23 @@
   const ALL = db.catalogs.filter(c => c.status === 'active' && c.mkt && CAT.left(c) >= 0);
   const FEATURED = ['CAT2600001', 'CAT2600002'];
   const TILES = [...CATEGORIES.slice(0, 9), ['other', 'Others', 'more_horiz']];
-  const st = { q: '', type: '', sup: '', cats: [], sort: 'relevance' };
+  const TILE_KEYS = TILES.slice(0, 9).map(t => t[0]);
+  const catOf = c => TILE_KEYS.includes(c.cat) ? c.cat : 'other';   /* Others = any category without its own tile (Laboratory today) */
+  const st = { q: '', type: '', sup: '', cats: [], sort: 'recommended' };
   const typeChip = t => t === 'contract' ? CAT.chip('ai', 'Contract') : CAT.chip('info', 'Internal');
   const explore = c => `e-catalogue-marketplace.html?catalog=${encodeURIComponent(c.id)}`;
-  const list = () => ALL.filter(c => (!st.type || c.type === st.type) && (!st.sup || c.supplier === st.sup) && (!st.cats.length || st.cats.includes(c.cat))
+  /* sort options in plain words; Best match only while searching (how well the name, supplier or category matches) */
+  const score = c => !st.q ? 0 : (c.name.toLowerCase().includes(st.q) ? 3 : 0) + (CAT.supName(c.supplier).toLowerCase().includes(st.q) ? 2 : 0) + (CAT.catName(c.cat).toLowerCase().includes(st.q) ? 1 : 0);
+  const SORTS = {
+    match: (a, b) => score(b) - score(a) || b.orders - a.orders,
+    recommended: (a, b) => (FEATURED.includes(b.id) - FEATURED.includes(a.id)) || b.orders - a.orders,
+    name: (a, b) => a.name.localeCompare(b.name),
+    items: (a, b) => b.items - a.items,
+    ending: (a, b) => a.end.localeCompare(b.end) };
+  const sortOpts = () => [...(st.q ? [['match', 'Best match']] : []), ['recommended', 'Recommended'], ['name', 'Catalog name (A–Z)'], ['items', 'Number of items (most first)'], ['ending', 'Valid until (earliest first)']];
+  const list = () => ALL.filter(c => (!st.type || c.type === st.type) && (!st.sup || c.supplier === st.sup) && (!st.cats.length || st.cats.includes(catOf(c)))
       && (!st.q || [c.name, CAT.supName(c.supplier), CAT.catName(c.cat), c.desc].join(' ').toLowerCase().includes(st.q)))
-    .sort({ relevance: () => 0, name: (a, b) => a.name.localeCompare(b.name), items: (a, b) => b.items - a.items, ending: (a, b) => a.end.localeCompare(b.end) }[st.sort]);
+    .sort(SORTS[st.sort] || SORTS.recommended);
 
   const card = c => `<article class="cm-card" aria-labelledby="cm-${c.id}"><div class="cm-art">${typeChip(c.type)}${CAT.catalogArt(c)}</div>
     <div class="cm-card__body"><span class="cm-kicker">${esc(CAT.catName(c.cat))}</span><h3 class="t-title-md" id="cm-${c.id}">${esc(c.name)}</h3><span class="t-body-md ink-2">${esc(CAT.supName(c.supplier))}</span>
@@ -85,7 +98,10 @@
   const radio = (name, v, label) => `<label><input type="radio" name="${name}" value="${esc(v)}"${v === '' ? ' checked' : ''}><span>${esc(label)}</span></label>`;
   const sups = [...new Set(ALL.map(c => c.supplier))];
 
-  const draw = () => { const l = list();
+  const draw = () => { if (st.q && !st.sortTouched) st.sort = 'match'; if (!st.q && st.sort === 'match') st.sort = 'recommended';
+    main.querySelector('#cm-sort').innerHTML = sortOpts().map(([v, l]) => `<option value="${v}"${v === st.sort ? ' selected' : ''}>${esc(l)}</option>`).join('');
+    main.querySelectorAll('.cm-cat').forEach(b => { const n = ALL.filter(c => catOf(c) === b.dataset.cat).length; b.querySelector('.cm-cat__n').textContent = `${n} catalog${n === 1 ? '' : 's'}`; });
+    const l = list();
     main.querySelector('#cm-meta').textContent = `${l.length} accessible catalog${l.length === 1 ? '' : 's'}`;
     main.querySelector('#cm-grid').innerHTML = l.length ? l.map(card).join('') : `<div class="ps-state" style="grid-column:1/-1"><div class="ps-state__art"><span class="ms" aria-hidden="true">search_off</span></div><div class="ps-state__title">No catalogs match</div><p class="ps-state__text">Try another category or supplier, or clear the filters.</p><div class="ps-state__actions"><button class="ps-btn ps-btn--secondary" type="button" data-clear>Clear filters</button></div></div>`;
     main.querySelectorAll('.cm-cat').forEach(b => b.setAttribute('aria-pressed', String(st.cats.length === 1 && st.cats[0] === b.dataset.cat)));
@@ -95,17 +111,17 @@
   main.innerHTML = `<h1 class="t-headline">Catalog Marketplace</h1>
     <div class="cm ps-stack" style="gap:40px">
     <section class="cm-sec" aria-labelledby="cm-c-t"><div class="cm-sechead"><h2 class="t-title-lg" id="cm-c-t">Browse by category</h2><button class="ps-btn ps-btn--text ps-btn--sm" type="button" data-clear>View all</button></div>
-      <div class="cm-cats">${TILES.map(([k, l, i]) => `<button type="button" class="cm-cat" data-cat="${k}" aria-pressed="false"><span class="ms" aria-hidden="true">${i}</span>${esc(l)}</button>`).join('')}</div></section>
+      <div class="cm-cats">${TILES.map(([k, l, i]) => `<button type="button" class="cm-cat" data-cat="${k}" aria-pressed="false"><span class="ms" aria-hidden="true">${i}</span><span>${esc(l)}</span><span class="cm-cat__n"></span></button>`).join('')}</div></section>
     <section class="cm-sec" aria-labelledby="cm-f-t"><div class="cm-sechead"><h2 class="t-title-lg" id="cm-f-t">Featured catalogs</h2><span class="t-body-sm ink-3">Curated from preferred suppliers</span></div>
       <div class="cm-feat">${FEATURED.map(CAT.get).filter(c => c && ALL.includes(c)).map(featured).join('')}</div></section>
     <div class="cm-main">
       <div class="ps-card"><form class="cm-rail" id="cm-rail" aria-label="Filter catalogs">
         <fieldset><legend>Catalog type</legend>${radio('type', '', 'All catalogs')}${radio('type', 'contract', 'Contract catalog')}${radio('type', 'internal', 'Internal catalog')}</fieldset>
         <fieldset><legend>Supplier</legend>${radio('sup', '', 'All suppliers')}${sups.map(v => radio('sup', v, CAT.supName(v))).join('')}</fieldset>
-        <fieldset><legend>Category</legend>${CATEGORIES.slice(0, 8).map(([k, l]) => `<label><input type="checkbox" name="cat" value="${k}"><span>${esc(l)}</span></label>`).join('')}</fieldset>
+        <fieldset><legend>Category</legend>${TILES.map(([k, l]) => `<label><input type="checkbox" name="cat" value="${k}"><span>${esc(l)}</span></label>`).join('')}</fieldset>
       </form></div>
       <section class="cm-sec" aria-labelledby="cm-a-t"><div class="cm-sechead" style="align-items:flex-start"><div><h2 class="t-title-lg" id="cm-a-t">All approved catalogs</h2><p class="t-body-sm ink-3" id="cm-meta" role="status"></p></div>
-        <label class="sr-only" for="cm-sort">Sort catalogs</label><select class="ps-select" id="cm-sort" style="width:156px"><option value="relevance">Relevance</option><option value="name">Name, A to Z</option><option value="items">Most products</option><option value="ending">Ending soonest</option></select></div>
+        <div class="cm-sort"><label class="t-body-sm ink-3" for="cm-sort">Sort by</label><select class="ps-select" id="cm-sort" style="width:236px"></select></div></div>
         <div class="cm-grid" id="cm-grid"></div></section>
     </div></div>`;
 
@@ -119,9 +135,9 @@
   form.addEventListener('submit', e => { e.preventDefault(); const raw = form.querySelector('#cm-q').value.trim(); st.q = raw.toLowerCase(); draw();
     if (raw && !list().length && CAT.SHOP_ITEMS.some(x => [x.id, x.name, x.spec].join(' ').toLowerCase().includes(st.q))) location.href = `e-catalogue-marketplace.html?q=${encodeURIComponent(raw)}`;
     else main.querySelector('#cm-a-t').scrollIntoView({ behavior: 'smooth' }); });
-  form.addEventListener('input', e => { st.q = e.target.value.trim().toLowerCase(); draw(); });
+  form.addEventListener('input', e => { st.q = e.target.value.trim().toLowerCase(); if (!st.q) st.sortTouched = false; draw(); });
   main.addEventListener('change', e => { const t = e.target;
-    if (t.id === 'cm-sort') st.sort = t.value; else if (t.name === 'type') st.type = t.value; else if (t.name === 'sup') st.sup = t.value;
+    if (t.id === 'cm-sort') { st.sort = t.value; st.sortTouched = true; } else if (t.name === 'type') st.type = t.value; else if (t.name === 'sup') st.sup = t.value;
     else if (t.name === 'cat') st.cats = [...main.querySelectorAll('[name=cat]:checked')].map(i => i.value); draw(); });
   main.addEventListener('click', e => {
     const b = e.target.closest('.cm-cat'); if (b) { st.cats = st.cats.length === 1 && st.cats[0] === b.dataset.cat ? [] : [b.dataset.cat]; draw(); main.querySelector('#cm-a-t').scrollIntoView({ behavior: 'smooth' }); return; }

@@ -21,6 +21,7 @@
     ['SUP-00240', 'Johnson Controls', 'active'], ['SUP-00255', 'Godrej Interio', 'active'], ['SUP-00261', 'Siemens', 'active'],
     ['SUP-00270', 'Diversey India', 'active'], ['SUP-00412', 'Avery Dennison India', 'active'], ['SUP-00433', 'Bosch Industrial', 'blocked'],
     ['SUP-00450', 'Kores Office', 'inactive'],
+    ['SUP-00275', 'Schneider Electric India', 'active'], ['SUP-00290', 'NetCore IT Services', 'active'], ['SUP-00295', 'Merck Life Science India', 'active'],
   ].map(([id, name, status]) => ({ id, name, status }));
   const sup = id => SUPPLIERS.find(s => s.id === id);
 
@@ -35,6 +36,9 @@
     ['CTR-2010', 'Avery Dennison · Labels and Packaging', 'SUP-00412', 'executed', '2026-01-01', '2027-12-31', 12000000, 'Net 45', 'DAP'],
     ['CTR-2011', 'Kores · Stationery', 'SUP-00450', 'executed', '2026-03-01', '2027-02-28', 900000, 'Net 30', 'EXW'],
     ['CTR-2012', 'Bosch Industrial · Power Tools', 'SUP-00433', 'executed', '2026-06-01', '2027-05-31', 3600000, 'Net 45', 'DAP'],
+    ['CTR-2014', 'Schneider Electric · Electrical & Lighting', 'SUP-00275', 'executed', '2026-04-01', '2027-09-30', 6800000, 'Net 45', 'DAP'],
+    ['CTR-2015', 'NetCore · IT Support Services', 'SUP-00290', 'executed', '2026-06-01', '2027-05-31', 5200000, 'Net 30', 'DAP'],
+    ['CTR-2016', 'Merck · Lab Consumables', 'SUP-00295', 'executed', '2026-03-01', '2027-02-28', 3100000, 'Net 45', 'DAP'],
     ['CTR-2013', 'Grainger · Hand Tools (draft)', 'SUP-00107', 'draft', '2027-01-01', '2027-12-31', 2500000, 'Net 45', 'DAP'],
   ].map(([id, title, supplier, status, start, end, value, terms, inco]) => ({ id, title, supplier, status, start, end, value, terms, inco }));
   const ctr = id => CONTRACTS.find(c => c.id === id);
@@ -48,20 +52,25 @@
     ['CAT2600001', 'IT Equipment Catalog', 'contract', 'SUP-00101', 'CTR-2001', '2026-04-01', '2027-03-31', 'active', '2026-03-12', 'it', 248, 'mkt'],
     ['CAT2600002', 'Office Supplies Catalog', 'internal', 'SUP-00104', '', '2026-03-15', '2027-03-14', 'active', '2026-03-12', 'office', 631, 'mkt'],
     ['CAT2600003', 'Industrial MRO Catalog', 'contract', 'SUP-00107', 'CTR-2002', '2026-01-01', '2026-12-31', 'active', '2026-03-12', 'mro', 248, 'mkt'],
-    ['CAT2600004', 'Packaging Materials Catalog', 'contract', 'SUP-00112', 'CTR-2003', '2026-02-01', '2027-01-31', 'active', '2026-03-18', 'packaging', 186, ''],
+    ['CAT2600004', 'Packaging Materials Catalog', 'contract', 'SUP-00112', 'CTR-2003', '2026-02-01', '2027-01-31', 'active', '2026-03-18', 'packaging', 186, 'mkt'],
     ['CAT2600005', 'Safety Equipment Catalog', 'internal', 'SUP-00218', '', '2026-02-10', '2027-02-09', 'active', '2026-03-20', 'safety', 156, 'mkt'],
     ['CAT2600006', 'Laboratory Supplies Catalog', 'contract', 'SUP-00231', 'CTR-2004', '2026-05-01', '2027-04-30', 'draft', '2026-03-25', 'lab', 0, ''],
     ['CAT2600007', 'Facility Maintenance Catalog', 'internal', 'SUP-00240', '', '2026-06-01', '2027-05-31', 'draft', '2026-04-02', 'facilities', 42, ''],
     ['CAT2600008', 'Furniture & Fixtures Catalog', 'contract', 'SUP-00255', 'CTR-2005', '2026-07-01', '2027-06-30', 'draft', '2026-04-08', 'furniture', 0, ''],
+    ['CAT2600009', 'Electrical & Lighting Catalog', 'contract', 'SUP-00275', 'CTR-2014', '2026-04-01', '2027-09-30', 'active', '2026-04-10', 'electrical', 164, 'mkt'],
+    ['CAT2600010', 'Office Furniture Catalog', 'internal', 'SUP-00255', '', '2026-05-01', '2027-04-30', 'active', '2026-04-22', 'furniture', 58, 'mkt'],
+    ['CAT2600011', 'IT Support Services Catalog', 'contract', 'SUP-00290', 'CTR-2015', '2026-06-01', '2027-05-31', 'active', '2026-05-14', 'services', 12, 'mkt'],
+    ['CAT2600012', 'Housekeeping & Cleaning Catalog', 'internal', 'SUP-00270', '', '2026-01-15', '2027-01-14', 'active', '2026-01-08', 'facilities', 88, 'mkt'],
+    ['CAT2600013', 'Lab & Testing Consumables Catalog', 'contract', 'SUP-00295', 'CTR-2016', '2026-03-01', '2027-02-28', 'active', '2026-02-20', 'lab', 132, 'mkt'],
     ['CAT2400002', 'Electrical Components Catalog', 'contract', 'SUP-00261', 'CTR-2006', '2025-01-01', '2025-12-31', 'expired', '2024-12-15', 'electrical', 310, ''],
     ['CAT2400001', 'Cleaning Supplies Catalog', 'internal', 'SUP-00270', '', '2024-11-01', '2025-10-31', 'expired', '2024-11-05', 'facilities', 74, ''],
   ];
   const CATALOGS = C0.map(([id, name, type, supplier, contract, start, end, status, created, cat, items, mkt]) => {
     const c = contract && ctr(contract);
     return { id, name, type, supplier, contract, start, end, status, created, cat, items, mkt: !!mkt, owner: 'Rahul Verma · Category Buyer', org: 'PO-IN01', plants: ['Chennai', 'Pune'], currency: 'INR', terms: c ? c.terms : 'Net 30', inco: c ? c.inco : 'DAP', version: id === 'CAT2600003' ? 2 : 1,
-      desc: { mro: 'Bearings, fasteners, hand tools and lubricants for plant maintenance.', it: 'Laptops, monitors and accessories at contract prices.', office: 'Stationery, paper and desk supplies for all offices.', safety: 'Gloves, masks, ear plugs and first-aid refills.' }[cat] || '',
+      desc: { mro: 'Bearings, fasteners, hand tools and lubricants for plant maintenance.', it: 'Laptops, monitors and accessories at contract prices.', office: 'Stationery, paper and desk supplies for all offices.', safety: 'Gloves, masks, ear plugs and first-aid refills.', electrical: 'LED lighting, switchgear, cables and wiring accessories.', furniture: 'Desks, chairs and storage for offices and plants.', packaging: 'Cartons, tapes and stretch film for dispatch.', services: 'Helpdesk, device setup and network support at rate-card prices.', facilities: 'Cleaning chemicals, hygiene kits and housekeeping services.', lab: 'Gloves, pipette tips and glassware for QC labs.' }[cat] || '',
       files: id === 'CAT2600003' ? ['CTR-2002_price-list.xlsx', 'MRO-spec-sheets.pdf'] : [], modified: id === 'CAT2600003' ? ['2026-11-18', 'Priya Nair', 'update IR-CAT-0042 approved'] : [created, 'Rahul Verma', 'created'],
-      spend: { CAT2600001: 21400000, CAT2600002: 1860000, CAT2600003: 3840000, CAT2600004: 2950000, CAT2600005: 1120000 }[id] || 0, orders: { CAT2600001: 96, CAT2600002: 1240, CAT2600003: 412, CAT2600004: 188, CAT2600005: 302 }[id] || 0,
+      spend: { CAT2600001: 21400000, CAT2600002: 1860000, CAT2600003: 3840000, CAT2600004: 2950000, CAT2600005: 1120000, CAT2600009: 1640000, CAT2600010: 980000, CAT2600011: 2100000, CAT2600012: 760000, CAT2600013: 540000 }[id] || 0, orders: { CAT2600001: 96, CAT2600002: 1240, CAT2600003: 412, CAT2600004: 188, CAT2600005: 302, CAT2600009: 146, CAT2600010: 64, CAT2600011: 38, CAT2600012: 210, CAT2600013: 97 }[id] || 0,
       blocked: id === 'CAT2600003' ? 7 : 0 };
   });
 
@@ -82,7 +91,7 @@
   const REQ0 = [{ id: 'CR26000042', cat: 'CAT2600003', kind: 'Update', what: 'Price revision for 18 items', by: 'Priya Nair', at: '2026-11-12', status: 'approved' }];
 
   /* items buyers can order (shared by the E-Catalog grid view and Catalog Items) */
-  const SHOP_CATS = { IT: ['IT Hardware', 'laptop_mac'], SW: ['Software Licenses', 'apps'], OS: ['Office Supplies', 'inventory_2'], MRO: ['MRO', 'construction'], PS: ['Professional Services', 'support_agent'], FAC: ['Facility', 'cleaning_services'] };
+  const SHOP_CATS = { IT: ['IT Hardware', 'laptop_mac'], SW: ['Software Licenses', 'apps'], OS: ['Office Supplies', 'inventory_2'], MRO: ['MRO', 'construction'], PS: ['Professional Services', 'support_agent'], FAC: ['Facility', 'cleaning_services'], EL: ['Electrical', 'electrical_services'], FUR: ['Furniture', 'chair'], PKG: ['Packaging', 'inventory_2'], LAB: ['Laboratory', 'science'] };
   const SHOP_ITEMS = [
     { id: 'IT-001', cat: 'IT', stock: 'In stock', name: 'Dell Latitude 7450', spec: '14" Business laptop, Intel Core Ultra 7, 16GB RAM, 512GB SSD', rating: 4.5, price: 124000, unit: 'EA', lead: 7, catalog: 'dell' },
     { id: 'IT-002', cat: 'IT', stock: 'In stock', name: 'HP EliteBook 840 G10', spec: '14" Business laptop, Intel Core i7, 16GB RAM, 256GB SSD', rating: 4.3, price: 98500, unit: 'EA', lead: 5, catalog: 'dell' },
@@ -94,16 +103,34 @@
     { id: 'OS-002', cat: 'OS', stock: 'Low stock', name: 'Ergonomic Office Chair', spec: 'Mesh back with adjustable lumbar support and armrests', rating: 4.5, price: 8750, unit: 'EA', lead: 6, catalog: 'staples' },
     { id: 'MRO-001', cat: 'MRO', stock: 'In stock', name: 'Industrial Safety Gloves', spec: 'Cut-resistant nitrile coated gloves, pack of 12 pairs', rating: 4.2, price: 1980, unit: 'PACK', lead: 3, catalog: 'm3' },
     { id: 'MRO-002', cat: 'MRO', stock: 'In stock', name: 'Bearing Set 6204-2RS', spec: 'Sealed deep groove ball bearings, pack of 10', rating: 4.3, price: 3420, unit: 'PACK', lead: 4, catalog: 'grainger' },
-    { id: 'PS-001', cat: 'PS', stock: 'Available', name: 'Annual IT Support Retainer', spec: 'Managed helpdesk and on-site support, 40 hours per month', rating: 4.6, price: 480000, unit: 'YEAR', lead: 0 },
-    { id: 'FAC-001', cat: 'FAC', stock: 'Available', name: 'Housekeeping Services (Monthly)', spec: 'Daily cleaning and consumables for up to 10,000 sq ft', rating: 4.1, price: 62000, unit: 'MONTH', lead: 7 },
+    { id: 'PS-001', cat: 'PS', stock: 'Available', name: 'Annual IT Support Retainer', spec: 'Managed helpdesk and on-site support, 40 hours per month', rating: 4.6, price: 480000, unit: 'YEAR', lead: 0, catalog: 'netcore' },
+    { id: 'FAC-001', cat: 'FAC', stock: 'Available', name: 'Housekeeping Services (Monthly)', spec: 'Daily cleaning and consumables for up to 10,000 sq ft', rating: 4.1, price: 62000, unit: 'MONTH', lead: 7, catalog: 'diversey' },
+    { id: 'PS-002', cat: 'PS', stock: 'Available', name: 'Laptop Imaging & Setup', spec: 'Standard image, domain join and data transfer, per device', rating: 4.4, price: 1500, unit: 'EA', lead: 2, catalog: 'netcore' },
+    { id: 'PS-003', cat: 'PS', stock: 'Available', name: 'Network Health Check', spec: 'On-site audit of switches, Wi-Fi and firewall with report, per site', rating: 4.5, price: 35000, unit: 'EA', lead: 5, catalog: 'netcore' },
+    { id: 'FAC-002', cat: 'FAC', stock: 'In stock', name: 'Floor Cleaner Concentrate, 5 L', spec: 'pH-neutral, dilutes 1:100, for vinyl and tile floors', rating: 4.3, price: 1350, unit: 'CAN', lead: 3, catalog: 'diversey' },
+    { id: 'FAC-003', cat: 'FAC', stock: 'Available', name: 'Washroom Hygiene Kit (Monthly)', spec: 'Soap, sanitiser, tissue and bin liners for one washroom block', rating: 4.2, price: 4800, unit: 'MONTH', lead: 5, catalog: 'diversey' },
+    { id: 'EL-001', cat: 'EL', stock: 'In stock', name: 'LED Panel Light 2x2, 36 W', spec: 'Recessed, 4000 K neutral white, 3600 lm, with driver', rating: 4.5, price: 1450, unit: 'EA', lead: 4, catalog: 'schneider' },
+    { id: 'EL-002', cat: 'EL', stock: 'In stock', name: 'MCB 32 A, Single Pole, C-curve', spec: '10 kA breaking capacity, DIN-rail mount', rating: 4.6, price: 320, unit: 'EA', lead: 3, catalog: 'schneider' },
+    { id: 'EL-003', cat: 'EL', stock: 'Low stock', name: 'FR Copper Cable 2.5 sq mm, 90 m', spec: 'Flame-retardant PVC insulated, single core, red', rating: 4.4, price: 3950, unit: 'COIL', lead: 6, catalog: 'schneider' },
+    { id: 'FUR-001', cat: 'FUR', stock: 'In stock', name: 'Workstation Desk, 1400 x 700', spec: 'Laminated top, cable tray and modesty panel', rating: 4.3, price: 14500, unit: 'EA', lead: 12, catalog: 'godrej' },
+    { id: 'FUR-002', cat: 'FUR', stock: 'In stock', name: 'Visitor Chair, Fabric', spec: 'Cantilever chrome frame, upholstered seat and back', rating: 4.1, price: 4200, unit: 'EA', lead: 10, catalog: 'godrej' },
+    { id: 'FUR-003', cat: 'FUR', stock: 'Low stock', name: 'Steel Storage Cabinet, 4 Shelf', spec: 'Lockable swing doors, 1980 mm high, powder coated', rating: 4.4, price: 11800, unit: 'EA', lead: 14, catalog: 'godrej' },
+    { id: 'PKG-001', cat: 'PKG', stock: 'In stock', name: 'Corrugated Box, 5-ply, 18x12x12 in', spec: 'Brown kraft, 32 ECT, pack of 25', rating: 4.3, price: 1150, unit: 'PACK', lead: 3, catalog: 'uline' },
+    { id: 'PKG-002', cat: 'PKG', stock: 'In stock', name: 'BOPP Packing Tape, 48 mm', spec: 'Clear, 65 m per roll, pack of 6', rating: 4.2, price: 540, unit: 'PACK', lead: 2, catalog: 'uline' },
+    { id: 'PKG-003', cat: 'PKG', stock: 'In stock', name: 'Stretch Film Roll, 500 mm', spec: '23 micron cast film, 2.5 kg roll', rating: 4.4, price: 890, unit: 'ROLL', lead: 3, catalog: 'uline' },
+    { id: 'LAB-001', cat: 'LAB', stock: 'In stock', name: 'Nitrile Exam Gloves, Medium', spec: 'Powder-free, 240 mm, box of 100', rating: 4.5, price: 650, unit: 'BOX', lead: 3, catalog: 'merck' },
+    { id: 'LAB-002', cat: 'LAB', stock: 'In stock', name: 'Pipette Tips 200 µL', spec: 'Sterile, filtered, racked, pack of 960', rating: 4.6, price: 2100, unit: 'PACK', lead: 5, catalog: 'merck' },
+    { id: 'LAB-003', cat: 'LAB', stock: 'Low stock', name: 'Glass Beaker Set, 50–1000 mL', spec: 'Borosilicate 3.3, low form, set of 6', rating: 4.4, price: 2850, unit: 'SET', lead: 7, catalog: 'merck' },
   ];
-  const SHOP_CATALOG = { dell: 'CAT2600001', staples: 'CAT2600002', grainger: 'CAT2600003', m3: 'CAT2600005' };
+  const SHOP_CATALOG = { dell: 'CAT2600001', staples: 'CAT2600002', grainger: 'CAT2600003', m3: 'CAT2600005', uline: 'CAT2600004', schneider: 'CAT2600009', godrej: 'CAT2600010', netcore: 'CAT2600011', diversey: 'CAT2600012', merck: 'CAT2600013' };
 
   /* store */
   const KEY = 'cat-v1:';
   const load = (k, seed) => { try { const v = localStorage.getItem(KEY + k); return v ? JSON.parse(v) : seed; } catch { return seed; } };
   const save = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch { /* storage unavailable */ } };
   const db = { catalogs: load('catalogs', CATALOGS), requests: load('requests', REQ0) };
+  /* a browser that saved catalogs before new sample catalogs were added gets them too, and their marketplace flag */
+  CATALOGS.forEach(c => { const x = db.catalogs.find(k => k.id === c.id); if (!x) db.catalogs.push(c); else if (c.mkt && !x.mkt) { x.mkt = true; x.desc = x.desc || c.desc; } });
   const persist = k => save(k, db[k]);
   const cartLoad = () => load('cart', {});
   const cartSave = v => save('cart', v);
@@ -127,7 +154,7 @@
   const IMG_DIR = '/assets/img/marketplace/';
   const PHOTOS = window.CAT_PHOTOS || {};
   /* a catalog card borrows the photo of a representative item */
-  const CATALOG_PHOTO = { CAT2600001: 'IT-001', CAT2600002: 'OS-001', CAT2600003: 'PS-001', CAT2600005: 'MRO-001', CAT2600007: 'FAC-001', CAT2600008: 'OS-002', CAT2400001: 'FAC-001' };
+  const CATALOG_PHOTO = { CAT2600001: 'IT-001', CAT2600002: 'OS-001', CAT2600003: 'MRO-002', CAT2600005: 'MRO-001', CAT2600007: 'FAC-001', CAT2600008: 'OS-002', CAT2400001: 'FAC-001', CAT2600010: 'OS-002', CAT2600011: 'PS-001', CAT2600012: 'FAC-001' };
   const photo = id => { const p = PHOTOS[id]; return !p ? '' : p.local ? IMG_DIR + p.file : p.url || ''; };
   const art = (id, icon, alt = '') => photo(id)
     ? `<img class="ps-photo" src="${photo(id)}" alt="${esc(alt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ms',textContent:'${icon}'}))">`
