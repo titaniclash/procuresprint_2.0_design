@@ -896,7 +896,7 @@ button.ps-kpi[aria-pressed="true"] { border-color: var(--ps-brand); background: 
 .ec-rail button[aria-current="true"] { background: var(--ps-brand-tint); color: var(--ps-brand); font-weight: 600; box-shadow: inset 3px 0 0 var(--ps-brand); }
 .ec-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 16px; }
 .ec-item { display: flex; flex-direction: column; border: 1px solid var(--ps-line); border-radius: var(--ps-r-sm); background: var(--ps-surface); overflow: hidden; }
-.ec-item__art { display: grid; place-items: center; height: 112px; background: var(--ps-surface-3); color: var(--ps-ink-2); }
+.ec-item__art { display: grid; place-items: center; height: 140px; background: var(--ps-surface-3); color: var(--ps-ink-2); }
 .ec-item__art .ms { font-size: 28px; }
 .ec-item__body { display: flex; flex-direction: column; gap: 6px; padding: 12px 16px; flex: 1; }
 .ec-item__top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -905,3 +905,13 @@ button.ps-kpi[aria-pressed="true"] { border-color: var(--ps-brand); background: 
 
 /* floating action bar sits at the bottom of the screen even when the page is short (Teams review, 9 Dec) */
 .ps-page > .ps-actionbar { margin-top: auto; }
+
+/* Marketplace product photos (assets/img/marketplace): fill the art box; the icon stays as the fallback */
+.ps-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mk-item__art, .ec-item__art, .cm-art { position: relative; overflow: hidden; }
+.mk-item__art:has(.ps-photo) .mk-item__code, .mk-item__art:has(.ps-photo) .mk-item__stock { z-index: 1; }
+.ec-cat .ec-item__art { text-decoration: none; }
+.ec-cat__dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 8px 0 4px; }
+.ec-cat__dl dt { font: var(--ps-body-sm); color: var(--ps-ink-3); }
+.ec-cat__dl dd { margin: 0; font: var(--ps-body-sm); color: var(--ps-ink); }
+.ec-cat .ec-item__foot { align-items: center; border-top: 1px solid var(--ps-line); padding-top: 12px; }
