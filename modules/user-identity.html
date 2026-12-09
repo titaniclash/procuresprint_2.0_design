@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Identity configuration</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400,0..1,0&display=swap">
+<link rel="stylesheet" href="/src/styles/tokens.css">
+<link rel="stylesheet" href="/src/styles/ps.css">
+</head>
+<!-- User Management · Identity Configuration (PS-212 FR5, FR6): Keycloak realm and client, sync status and errors. Separate menu item per PS-212's admin navigation. -->
+<body data-shell="buyer" data-root=".." data-group="users" data-module="user-identity" data-crumbs="User Management|Identity Configuration">
+<main id="main"><p class="t-body-md ink-3" aria-busy="true">Loading…</p></main>
+<script src="/assets/js/ps.js"></script>
+<script src="/assets/js/item-ui.js"></script>
+<script src="/assets/js/um.js"></script>
+<script>
+{
+  const { esc, sec, tbl, sel, sw, chip, dt, name, db } = UM;
+  const main = document.getElementById('main'), F = IMUI.field;
+  const fails = db.audit.filter(a => a.action === 'Sync failed');
+  main.innerHTML = `<div class="ps-pagehead"><div class="ps-pagehead__text"><h1 class="t-headline">Identity Configuration</h1><p class="ps-pagehead__meta">How Procuresprint connects to Keycloak. Users, roles and groups sync both ways; secrets and tokens are never shown here.</p></div><div class="ps-pagehead__actions"><button type="button" class="ps-btn ps-btn--secondary" id="test"><span class="ms" aria-hidden="true">network_check</span>Test Connection</button></div></div>
+  <section class="ps-kpis" aria-label="Connection status">${[['Keycloak', 'Connected', 'Realm procuresprint-prod', 'link', 'success'], ['Last Sync', '12:40', 'Today · every 5 min', 'sync', 'info'], ['Sync Errors', String(fails.length), '7 days · all retried', 'sync_problem', fails.length ? 'warning' : 'success']].map(([l, v, sub, i, t]) => `<div class="ps-kpi ps-kpi--${t}"><span class="ps-kpi__label"><span class="ps-kpi__icon" aria-hidden="true"><span class="ms">${i}</span></span><span>${l}</span></span><span class="ps-kpi__value">${v}</span><span class="ps-kpi__sub">${sub}</span></div>`).join('')}</section>
+  <div class="ps-stack" style="gap:16px">
+    ${sec('s6', 'Keycloak Connection', 'Read only here. Changes to the realm and client are made by IT through change control.', `<dl class="ps-dl">${[['Realm', 'procuresprint-prod'], ['Client', 'procuresprint-web'], ['Admin Credentials', 'Stored in the vault · not shown'], ['Sync', 'Users, roles and groups · every 5 min and on every change'], ['Source of Truth', 'Procuresprint for roles and groups · identity provider for names and emails'], ['Status', chip('success', 'Connected')]].map(([k, v]) => `<div><dt>${k}</dt><dd>${k === 'Status' ? v : esc(v)}</dd></div>`).join('')}</dl>`, '<button type="button" class="ps-btn ps-btn--secondary" id="test"><span class="ms" aria-hidden="true">network_check</span>Test Connection</button>')}
+    ${sec('s6b', 'Sync Errors', 'Failed changes are retried every 15 minutes, 6 times, then an admin is alerted.', tbl('Sync errors', ['When', 'Change', 'Error', 'Result', ''], fails.map(a => [esc(dt(a.at)), `${esc(a.field)} · ${esc(name(a.target))}`, 'Group not found in realm', chip('success', 'Retried · succeeded'), ''])), '<button type="button" class="ps-btn ps-btn--secondary" id="retry"><span class="ms" aria-hidden="true">refresh</span>Retry All Failed</button>')}
+  </div>`;
+  main.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return;
+    if (t.id === 'test') PS.toast('Connected to Keycloak in 182 ms.');
+    if (t.id === 'retry') PS.toast('Nothing to retry. All changes are in sync.'); });
+  UM.states({ noun: 'identity configuration', kpis: 0, rows: 4, empty: { icon: 'link_off', title: 'Keycloak isn\u2019t connected', text: 'IT connects the realm and client through change control. Until then, users and roles can\u2019t sync.', actions: [['Authentication & Security', 'user-security.html', 'shield', 'secondary']] } });
+}
+</script>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

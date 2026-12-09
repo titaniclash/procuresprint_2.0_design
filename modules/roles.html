@@ -68,6 +68,7 @@
   main.addEventListener('input', e => { if (e.target.id === 'rq') { q = e.target.value.toLowerCase(); const pos = e.target.selectionStart; render(); const i = main.querySelector('#rq'); i.focus(); i.setSelectionRange(pos, pos); } });
   main.addEventListener('change', e => { const i = e.target; if (i.dataset.k && i.dataset.k !== 'V' && i.checked) { const v = main.querySelector(`[data-m="${CSS.escape(i.dataset.m)}"][data-k="V"]`); if (v && !v.checked) { v.checked = true; PS.toast('View was turned on too: every other permission needs it.'); } } if (i.dataset.k === 'V' && !i.checked) main.querySelectorAll(`[data-m="${CSS.escape(i.dataset.m)}"]`).forEach(x => { x.checked = false; }); });
   render();
+  UM.states({ noun: 'roles and permissions', rows: 8, empty: { icon: 'admin_panel_settings', title: 'No custom roles yet', text: 'System roles come with Procuresprint. Duplicate one to make a role for your organisation.', actions: [['New Role', 'roles.html', 'add']] } });
 }
 </script>
 <script type="module" src="/src/main.js"></script>

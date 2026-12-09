@@ -175,5 +175,23 @@
   const pagehead = (title, meta, back = ['administration.html', 'Administration'], actions = '') => `<div class="ps-pagehead"><div class="ps-pagehead__text"><a class="ps-back" href="${back[0]}"><span class="ms" aria-hidden="true">arrow_back</span>${esc(back[1])}</a><h1 class="t-headline">${title}</h1>${meta ? `<p class="ps-pagehead__meta">${meta}</p>` : ''}</div>${actions ? `<div class="ps-pagehead__actions" role="group" aria-label="Page actions">${actions}</div>` : ''}</div>`;
   document.addEventListener('change', e => { if (e.target.matches('.ps-switch input[role="switch"]')) e.target.nextElementSibling.textContent = e.target.checked ? 'On' : 'Off'; });
 
-  window.UM = { TODAY, esc, d, dt, ago, db, persist, log, reset, user, name, group, members, oooOf, oooNow, chip, status, ST, DST, GST, UST, avatar, lastLogin, LIFE, lifecycle, sec, tbl, sel, sw, pagehead, DEPTS, DESIG, TYPES, MODS, ACTS };
+
+  /* Empty, loading and error states for every User Management screen (PS-361). Each page calls UM.states({...}) after it
+     renders; with ?state=loading | empty | error in the address it swaps the content below the page header for that state. */
+  const states = o => { const s = new URLSearchParams(location.search).get('state'); if (!['loading', 'empty', 'error'].includes(s)) return false;
+    const main = document.getElementById('main'); const head = main.querySelector('.ps-pagehead');
+    const clean = () => { const u = new URL(location.href); u.searchParams.delete('state'); return u.pathname + u.search; };
+    const kpis = o.kpis ? `<section class="ps-kpis" aria-hidden="true">${Array.from({ length: o.kpis }, () => '<div class="ps-kpi"><span class="ps-skel" style="height:14px;width:55%"></span><span class="ps-skel" style="height:28px;width:35%;margin-top:10px"></span><span class="ps-skel" style="height:12px;width:70%;margin-top:8px"></span></div>').join('')}</section>` : '';
+    const rows = Array.from({ length: o.rows || 6 }, (_, i) => `<div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:16px;padding:14px 0;border-top:${i ? '1px solid var(--ps-line)' : '0'}"><span class="ps-skel" style="height:14px"></span><span class="ps-skel" style="height:14px"></span><span class="ps-skel" style="height:14px"></span><span class="ps-skel" style="height:14px;width:60%"></span></div>`).join('');
+    const box = (art, tone, title, text, acts) => `<section class="ps-card" style="padding:0"><div class="ps-state"><div class="ps-state__art${tone}"><span class="ms" aria-hidden="true">${art}</span></div><div class="ps-state__title">${title}</div><p class="ps-state__text">${text}</p>${acts ? `<div class="ps-state__actions">${acts}</div>` : ''}</div></section>`;
+    const e = o.empty || {};
+    const body = s === 'loading'
+      ? `${kpis}<section class="ps-card" style="padding:20px 24px" aria-busy="true" aria-live="polite"><span class="sr-only">Loading ${esc(o.noun)}…</span><span class="ps-skel" style="height:20px;width:220px;margin-bottom:16px"></span>${rows}</section>`
+      : s === 'empty'
+        ? box(e.icon || 'inbox', ' ps-state__art--brand', esc(e.title || `No ${o.noun} yet`), esc(e.text || ''), (e.actions || []).map(([l, href, icon, kind]) => `<a class="ps-btn ps-btn--${kind || 'primary'}" href="${href}">${icon ? `<span class="ms" aria-hidden="true">${icon}</span>` : ''}${esc(l)}</a>`).join(''))
+        : box('cloud_off', ' ps-state__art--danger', `Couldn't load ${esc(o.noun)}`, esc(o.error || 'Procuresprint could not reach the identity service (Keycloak). Nothing was changed. Try again in a moment; if it keeps failing, IT is alerted automatically.'), `<a class="ps-btn ps-btn--primary" href="${clean()}"><span class="ms" aria-hidden="true">refresh</span>Retry</a><a class="ps-btn ps-btn--secondary" href="user-security.html">Check Keycloak Status</a>`);
+    main.innerHTML = (head ? head.outerHTML : '') + body;
+    main.querySelectorAll('.ps-pagehead__actions button, .ps-pagehead__actions a').forEach(b => { if (s !== 'empty') b.setAttribute('aria-disabled', 'true'); });
+    return true; };
+  window.UM = { states, TODAY, esc, d, dt, ago, db, persist, log, reset, user, name, group, members, oooOf, oooNow, chip, status, ST, DST, GST, UST, avatar, lastLogin, LIFE, lifecycle, sec, tbl, sel, sw, pagehead, DEPTS, DESIG, TYPES, MODS, ACTS };
 }

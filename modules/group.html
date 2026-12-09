@@ -107,6 +107,7 @@
   if (qs.get('created') === '1') PS.toast(`${g.name} created. Add members next.`);
   if (qs.get('do') === 'deactivate' && g.status === 'active') setTimeout(toggle, 50);
   if (qs.get('do') === 'activate' && g.status !== 'active') setTimeout(toggle, 50);
+  UM.states({ noun: 'this group', rows: 5, empty: { icon: 'group_off', title: 'This group has no members', text: 'Add people so they get the group\u2019s roles. Inactive groups can\u2019t take new members.', actions: [['Add Members', 'group.html?tab=members', 'person_add']] } });
 }
 </script>
 <script type="module" src="/src/main.js"></script>
