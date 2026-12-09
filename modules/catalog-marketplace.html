@@ -10,30 +10,42 @@
 <link rel="stylesheet" href="/src/styles/tokens.css">
 <link rel="stylesheet" href="/src/styles/ps.css">
 <style>
-/* One column system: search, category strip, filter bar and results all span the same width, so edges line up. */
-.cm-search { display: flex; gap: 8px; }
+/* Layout: search bar spans the page; below it a filter rail and the results share one row, so every edge lines up. */
+.cm-search { display: flex; flex-direction: row; align-items: center; gap: 8px; }
 .cm-search .ps-inputwrap { flex: 1; }
 .cm-search .ps-input { height: 48px; }
 .cm-search .ps-btn { height: 48px; padding-inline: 24px; }
-.cm-cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
-.cm-cat { display: inline-flex; align-items: center; gap: 8px; flex: none; height: 36px; padding: 0 14px 0 10px; border: 1px solid var(--ps-line); border-radius: 999px; background: var(--ps-surface); font: var(--ps-label-md); color: var(--ps-ink-2); cursor: pointer; }
-.cm-cat .ms { font-size: 18px; }
-.cm-cat:hover { border-color: var(--ps-line-strong); color: var(--ps-ink); }
-.cm-cat[aria-pressed="true"] { border-color: var(--ps-brand); background: var(--ps-brand-tint); color: var(--ps-brand); }
-.cm-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 16px; border-top: 1px solid var(--ps-line); }
-.cm-bar .ps-select { width: auto; min-width: 180px; }
-.cm-bar__count { margin-right: auto; font: var(--ps-body-md); color: var(--ps-ink-3); }
-.cm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 248px), 1fr)); gap: 16px; }
+.cm-main { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 16px; align-items: start; }
+.cm-rail { position: sticky; top: 16px; padding: 0; }
+.cm-rail__head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--ps-line); font: var(--ps-label-lg); }
+.cm-rail fieldset { border: 0; margin: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; }
+.cm-rail fieldset + fieldset { border-top: 1px solid var(--ps-line); }
+.cm-rail legend { float: left; width: 100%; margin-bottom: 6px; font: var(--ps-label-md); color: var(--ps-ink-3); text-transform: uppercase; letter-spacing: .04em; }
+.cm-rail label { display: flex; align-items: center; gap: 10px; min-height: 32px; font: var(--ps-body-md); cursor: pointer; }
+.cm-rail label input { width: 18px; height: 18px; margin: 0; accent-color: var(--ps-brand); flex: none; }
+.cm-rail label span:first-of-type { flex: 1; min-width: 0; }
+.cm-results { padding: 0; overflow: hidden; }
+.cm-results__bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 0 16px; border-bottom: 1px solid var(--ps-line); }
+.cm-results__bar .ps-tabs { border-bottom: 0; margin-right: auto; }
+.cm-results__bar .ps-select { width: auto; min-width: 200px; margin: 8px 0; }
+.cm-results__meta { padding: 12px 16px 0; font: var(--ps-body-sm); color: var(--ps-ink-3); }
+.cm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 16px; padding: 12px 16px 16px; }
 .cm-card { display: flex; flex-direction: column; background: var(--ps-surface); border: 1px solid var(--ps-line); border-radius: var(--ps-r-sm); overflow: hidden; transition: border-color .15s, box-shadow .15s; }
-.cm-card:hover { border-color: var(--ps-line-strong); box-shadow: var(--ps-shadow-1, 0 2px 8px rgb(0 0 0 / .06)); }
-.cm-art { display: grid; place-items: center; height: 152px; background: var(--ps-surface-3); color: var(--ps-ink-2); border-bottom: 1px solid var(--ps-line); }
+.cm-card:hover { border-color: var(--ps-line-strong); box-shadow: 0 2px 8px rgb(0 0 0 / .06); }
+.cm-art { display: grid; place-items: center; height: 132px; background: var(--ps-surface-3); color: var(--ps-ink-2); border-bottom: 1px solid var(--ps-line); }
 .cm-art > .ms { font-size: 32px; }
-.cm-card__body { display: flex; flex-direction: column; gap: 4px; padding: 16px; flex: 1; }
-.cm-card__tags { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font: var(--ps-body-sm); color: var(--ps-ink-3); }
-.cm-card__meta { display: flex; align-items: center; gap: 6px; font: var(--ps-body-sm); color: var(--ps-ink-3); }
+.cm-card__body { display: flex; flex-direction: column; gap: 4px; padding: 14px; flex: 1; }
+.cm-card__tags { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; font: var(--ps-body-sm); color: var(--ps-ink-3); }
+.cm-card__meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font: var(--ps-body-sm); color: var(--ps-ink-3); }
 .cm-card__meta .ms { font-size: 16px; }
-.cm-card__metas { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 16px; }
-.cm-card .ps-btn { margin-top: auto; justify-content: center; }
+.cm-card__metas { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 14px; }
+.cm-card__foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: auto; }
+.cm-card__price { font: var(--ps-title-sm); }
+.cm-card__price small { display: block; font: var(--ps-body-sm); color: var(--ps-ink-3); }
+.cm-card > .cm-card__body > .ps-btn { margin-top: auto; justify-content: center; }
+.cm-grid.is-catalogs { grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); }
+.cm-card__tags { flex-wrap: wrap; }
+@media (max-width: 904px) { .cm-main { grid-template-columns: minmax(0, 1fr); } .cm-rail { position: static; } }
 </style>
 </head>
 <!-- E-Catalog · Catalog Marketplace (buyer). Browse approved catalogs by category, type and supplier; Explore catalog opens its items (e-catalogue-marketplace.html?catalog=…) where items go to the cart and become PR lines. -->
@@ -47,47 +59,101 @@
 {
   const { esc, d, db, CATEGORIES } = CAT;
   const main = document.getElementById('main');
+  const inr = n => '₹' + n.toLocaleString('en-IN');
   /* buyers see active catalogs whose plants include theirs; in the sample these are the four marked for the marketplace */
   const ALL = db.catalogs.filter(c => c.status === 'active' && c.mkt);
-  const st = { q: '', type: '', sup: '', cats: [], sort: 'relevance' };
+  const ITEMS = CAT.SHOP_ITEMS, ICATS = CAT.SHOP_CATS;
+  const itemCatalog = x => x.catalog && CAT.get(CAT.SHOP_CATALOG[x.catalog]);
+  const cart = CAT.cartLoad(); const cartN = () => Object.values(cart).reduce((a, n) => a + n, 0);
+  const params = new URLSearchParams(location.search);
+  const st = { view: params.get('view') === 'items' ? 'items' : 'catalogs', q: '', type: '', sup: '', cats: [], icats: [], icatalogs: [], stock: [], sort: 'relevance' };
+
+  /* ---------- filtering: one rail, its sections follow the view ---------- */
+  const catalogMatch = c => (!st.type || c.type === st.type) && (!st.sup || c.supplier === st.sup) && (!st.cats.length || st.cats.includes(c.cat))
+    && (!st.q || [c.id, c.name, CAT.supName(c.supplier), CAT.catName(c.cat), c.desc].join(' ').toLowerCase().includes(st.q));
+  const itemMatch = x => { const c = itemCatalog(x);
+    return (!st.icats.length || st.icats.includes(x.cat)) && (!st.icatalogs.length || (c && st.icatalogs.includes(c.id))) && (!st.stock.length || st.stock.includes(x.stock))
+      && (!st.type || (c && c.type === st.type))
+      && (!st.q || [x.id, x.name, x.spec, ICATS[x.cat][0], c && c.name, c && CAT.supName(c.supplier)].filter(Boolean).join(' ').toLowerCase().includes(st.q)); };
+  const SORTS = {
+    catalogs: [['relevance', 'Sort: Relevance', () => 0], ['name', 'Catalog name, A to Z', (a, b) => a.name.localeCompare(b.name)], ['items', 'Most items in the catalog', (a, b) => b.items - a.items], ['ending', 'Validity ending soonest', (a, b) => a.end.localeCompare(b.end)]],
+    items: [['relevance', 'Sort: Relevance', () => 0], ['price-asc', 'Price, low to high', (a, b) => a.price - b.price], ['price-desc', 'Price, high to low', (a, b) => b.price - a.price], ['lead', 'Shortest lead time', (a, b) => a.lead - b.lead], ['rating', 'Highest rated', (a, b) => b.rating - a.rating]],
+  };
+  const sorter = () => (SORTS[st.view].find(s => s[0] === st.sort) || SORTS[st.view][0])[2];
+  const catalogs = () => ALL.filter(catalogMatch).sort(sorter());
+  const items = () => ITEMS.filter(itemMatch).sort(sorter());
+  const active = () => !!(st.q || st.type || st.sup || st.cats.length || st.icats.length || st.icatalogs.length || st.stock.length);
+
+  /* ---------- cards ---------- */
   const explore = c => `e-catalogue-marketplace.html?catalog=${encodeURIComponent(c.id)}`;
-  const list = () => ALL.filter(c => (!st.type || c.type === st.type) && (!st.sup || c.supplier === st.sup) && (!st.cats.length || st.cats.includes(c.cat))
-    && (!st.q || [c.name, CAT.supName(c.supplier), CAT.catName(c.cat), c.desc].join(' ').toLowerCase().includes(st.q)))
-    .sort({ relevance: () => 0, name: (a, b) => a.name.localeCompare(b.name), items: (a, b) => b.items - a.items, ending: (a, b) => a.end.localeCompare(b.end) }[st.sort]);
-  const card = c => `<article class="cm-card" aria-labelledby="cm-${c.id}"><div class="cm-art">${CAT.catalogArt(c)}</div>
-    <div class="cm-card__body"><span class="cm-card__tags">${CAT.typeChip(c.type)}${esc(CAT.catName(c.cat))}</span><h3 class="t-title-md" id="cm-${c.id}">${esc(c.name)}</h3><span class="t-body-md ink-2">${esc(CAT.supName(c.supplier))}</span>
+  const catalogCard = c => `<article class="cm-card" aria-labelledby="cm-${c.id}"><div class="cm-art">${CAT.catalogArt(c)}</div>
+    <div class="cm-card__body"><span class="cm-card__tags">${CAT.typeChip(c.type)}</span><span class="t-body-sm ink-3">${esc(CAT.catName(c.cat))}</span><h3 class="t-title-md" id="cm-${c.id}">${esc(c.name)}</h3><span class="t-body-md ink-2">${esc(CAT.supName(c.supplier))}</span>
     <span class="cm-card__metas"><span class="cm-card__meta"><span class="ms" aria-hidden="true">inventory_2</span>${c.items} items · ${esc(c.currency || 'INR')}</span><span class="cm-card__meta"><span class="ms" aria-hidden="true">event</span>Valid to ${esc(d(c.end))}${CAT.left(c) <= 30 ? ' ' + CAT.chip('warning', 'Ends soon') : ''}</span></span>
     <a class="ps-btn ps-btn--secondary" href="${explore(c)}">View catalog</a></div></article>`;
-  const drawResults = () => { const l = list();
-    main.querySelector('#cm-meta').textContent = `${l.length} of ${ALL.length} catalogs`; main.querySelector('#cm-clearbar').hidden = !(st.q || st.type || st.sup || st.cats.length);
-    main.querySelector('#cm-grid').innerHTML = l.length ? l.map(card).join('') : `<div class="ps-state" style="grid-column:1/-1"><div class="ps-state__art"><span class="ms" aria-hidden="true">search_off</span></div><div class="ps-state__title">No catalogs match</div><p class="ps-state__text">${st.q ? `No catalog or supplier is called that. Press Search to look for it among catalog items.` : `Try another category or supplier, or ask procurement to add a catalog.`}</p><div class="ps-state__actions"><button class="ps-btn ps-btn--secondary" type="button" id="cm-clear">Clear filters</button></div></div>`;
-    main.querySelectorAll('.cm-cat').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat ? st.cats[0] === b.dataset.cat : !st.cats.length));
-  };
+  const itemCard = x => { const c = itemCatalog(x), n = cart[x.id] || 0;
+    return `<article class="cm-card" aria-labelledby="cm-i-${esc(x.id)}"><div class="cm-art">${CAT.art(x.id, ICATS[x.cat][1])}</div>
+    <div class="cm-card__body"><span class="cm-card__tags"><span>${esc(x.id)}</span>${CAT.chip(x.stock === 'Low stock' ? 'warning' : 'success', x.stock)}</span><h3 class="t-title-sm" id="cm-i-${esc(x.id)}">${esc(x.name)}</h3><span class="t-body-sm ink-3">${esc(x.spec)}</span>
+    <span class="cm-card__metas"><span class="cm-card__meta"><span class="ms" aria-hidden="true">storefront</span>${c ? `<a href="${explore(c)}">${esc(c.name)}</a>` : 'Internal catalog'}</span></span>
+    <div class="cm-card__foot"><span class="cm-card__price">${inr(x.price)}<small>per ${esc(x.unit)} · ${x.lead ? x.lead + ' days' : 'Instant'}</small></span>
+    <button type="button" class="ps-btn ps-btn--${n ? 'secondary' : 'primary'} ps-btn--sm" data-add="${esc(x.id)}"><span class="ms" aria-hidden="true">${n ? 'check' : 'add'}</span>${n ? `In cart (${n})` : 'Add'}</button></div></div></article>`; };
+
+  /* ---------- rail ---------- */
+  const count = (arr, f) => arr.filter(f).length;
+  const box = (name, v, label, on, n, type = 'checkbox') => `<label><input type="${type}" name="${name}" value="${esc(v)}"${on ? ' checked' : ''}><span>${esc(label)}</span>${n == null ? '' : `<span class="ps-count">${n}</span>`}</label>`;
   const sups = [...new Set(ALL.map(c => c.supplier))];
-  const cartN = Object.values(CAT.cartLoad()).reduce((a, n) => a + n, 0);
-  const opt = (v, l) => `<option value="${esc(v)}">${esc(l)}</option>`;
+  const drawRail = () => {
+    const type = `<fieldset><legend>Catalog type</legend>${box('type', '', 'All types', !st.type, null, 'radio')}${box('type', 'contract', 'Contract catalog', st.type === 'contract', null, 'radio')}${box('type', 'internal', 'Internal catalog', st.type === 'internal', null, 'radio')}</fieldset>`;
+    const body = st.view === 'catalogs'
+      ? `${type}<fieldset><legend>Supplier</legend>${box('sup', '', 'All suppliers', !st.sup, null, 'radio')}${sups.map(v => box('sup', v, CAT.supName(v), st.sup === v, null, 'radio')).join('')}</fieldset>
+         <fieldset><legend>Category</legend>${CATEGORIES.slice(0, 8).map(([k, l]) => box('cat', k, l, st.cats.includes(k), count(ALL, c => c.cat === k))).join('')}</fieldset>`
+      : `<fieldset><legend>Category</legend>${Object.entries(ICATS).map(([k, [l]]) => box('icat', k, l, st.icats.includes(k), count(ITEMS, x => x.cat === k))).join('')}</fieldset>
+         <fieldset><legend>Catalog</legend>${ALL.map(c => box('icatalog', c.id, c.name, st.icatalogs.includes(c.id), count(ITEMS, x => itemCatalog(x)?.id === c.id))).join('')}</fieldset>
+         ${type}<fieldset><legend>Availability</legend>${['In stock', 'Low stock', 'Available'].map(v => box('stock', v, v, st.stock.includes(v), count(ITEMS, x => x.stock === v))).join('')}</fieldset>`;
+    main.querySelector('#cm-rail').innerHTML = `<div class="cm-rail__head">Filters<button class="ps-btn ps-btn--text ps-btn--sm" type="button" data-clear${active() ? '' : ' hidden'}>Clear filters</button></div>${body}`;
+  };
+
+  /* ---------- results ---------- */
+  const empty = () => `<div class="ps-state" style="grid-column:1/-1"><div class="ps-state__art"><span class="ms" aria-hidden="true">search_off</span></div><div class="ps-state__title">No ${st.view === 'items' ? 'items' : 'catalogs'} match</div><p class="ps-state__text">${st.view === 'catalogs' && st.q && items().length ? 'Nothing is called that, but some catalog items match.' : 'Try another category or supplier, or clear the filters.'}</p><div class="ps-state__actions">${st.view === 'catalogs' && st.q && items().length ? '<button class="ps-btn ps-btn--primary" type="button" data-view="items">Show matching items</button>' : ''}<button class="ps-btn ps-btn--secondary" type="button" data-clear>Clear filters</button></div></div>`;
+  const draw = () => {
+    const cl = st.view === 'catalogs' ? catalogs() : null, il = st.view === 'items' ? items() : null;
+    main.querySelectorAll('[role=tab]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.view === st.view)));
+    main.querySelector('#cm-tab-c .ps-count').textContent = ALL.filter(catalogMatch).length;
+    main.querySelector('#cm-tab-i .ps-count').textContent = ITEMS.filter(itemMatch).length;
+    main.querySelector('#cm-sort').innerHTML = SORTS[st.view].map(([v, l]) => `<option value="${v}"${v === st.sort ? ' selected' : ''}>${esc(l)}</option>`).join('');
+    main.querySelector('#cm-meta').textContent = cl ? `${cl.length} of ${ALL.length} catalogs` : `${il.length} of ${ITEMS.length} items across approved catalogs`;
+    const list = cl || il; main.querySelector('#cm-grid').classList.toggle('is-catalogs', !!cl); main.querySelector('#cm-grid').innerHTML = list.length ? list.map(cl ? catalogCard : itemCard).join('') : empty();
+    main.querySelector('#cm-cartn').textContent = cartN();
+    drawRail();
+    const u = new URL(location.href); if (st.view === 'items') u.searchParams.set('view', 'items'); else u.searchParams.delete('view'); history.replaceState(null, '', u);
+  };
+
   main.innerHTML = `<div class="ps-pagehead"><div class="ps-pagehead__text"><h1 class="t-headline">Catalog Marketplace</h1><p class="ps-pagehead__meta">Approved catalogs you can order from. Items you add become purchase request lines at catalog prices.</p></div>
-    <div class="ps-pagehead__actions"><a class="ps-btn ps-btn--secondary" href="e-catalogue-marketplace.html"><span class="ms" aria-hidden="true">category</span>Browse all items</a><a class="ps-btn ps-btn--secondary" href="e-catalogue-marketplace.html?cart=1"><span class="ms" aria-hidden="true">shopping_cart</span>Cart <span class="ps-count" id="cm-cartn">${cartN}</span></a></div></div>
-    <section class="ps-card ps-stack" style="gap:16px;padding:20px" aria-label="Find a catalog">
-      <form class="cm-search" role="search" id="cm-form"><div class="ps-inputwrap"><span class="ms" aria-hidden="true">search</span><label class="sr-only" for="cm-q">Search catalogs, items or suppliers</label><input class="ps-input" id="cm-q" type="search" placeholder="Search catalogs, items or suppliers…"></div><button class="ps-btn ps-btn--primary" type="submit">Search</button></form>
-      <div class="cm-cats" role="group" aria-label="Category"><button type="button" class="cm-cat" data-cat="" aria-pressed="true"><span class="ms" aria-hidden="true">apps</span>All categories</button>${CATEGORIES.slice(0, 8).map(([k, l, i]) => `<button type="button" class="cm-cat" data-cat="${k}" aria-pressed="false"><span class="ms" aria-hidden="true">${i}</span>${esc(l)}</button>`).join('')}</div>
-      <div class="cm-bar"><span class="cm-bar__count" id="cm-meta" role="status"></span>
-        <label class="sr-only" for="cm-type">Catalog type</label><select class="ps-select" id="cm-type" name="type">${opt('', 'All catalog types')}${opt('contract', 'Contract catalog')}${opt('internal', 'Internal catalog')}</select>
-        <label class="sr-only" for="cm-sup">Supplier</label><select class="ps-select" id="cm-sup" name="sup">${opt('', 'All suppliers')}${sups.map(v => opt(v, CAT.supName(v))).join('')}</select>
-        <label class="sr-only" for="cm-sort">Sort catalogs</label><select class="ps-select" id="cm-sort">${opt('relevance', 'Sort: Relevance')}${opt('name', 'Catalog name, A to Z')}${opt('items', 'Most items in the catalog')}${opt('ending', 'Validity ending soonest')}</select>
-        <button class="ps-btn ps-btn--text" type="button" id="cm-clearbar" data-clear hidden>Clear filters</button></div>
-    </section>
-    <section aria-labelledby="cm-a-t" class="ps-stack" style="gap:12px"><h2 class="sr-only" id="cm-a-t">Catalogs</h2><div class="cm-grid" id="cm-grid"></div></section>`;
-  
-  /* one search bar, two destinations (PS-232, 1 Dec): a catalog or supplier name stays here; an item search goes to item results */
-  main.addEventListener('submit', e => { e.preventDefault(); const raw = main.querySelector('#cm-q').value.trim(); st.q = raw.toLowerCase(); drawResults();
-    const itemHit = raw && CAT.SHOP_ITEMS.some(x => [x.id, x.name, x.spec].join(' ').toLowerCase().includes(st.q));
-    if (itemHit && !list().length) location.href = `e-catalogue-marketplace.html?q=${encodeURIComponent(raw)}`; });
-  main.addEventListener('input', e => { if (e.target.id === 'cm-q') { st.q = e.target.value.trim().toLowerCase(); drawResults(); } });
-  main.addEventListener('change', e => { const t = e.target; if (t.name === 'type') st.type = t.value; if (t.name === 'sup') st.sup = t.value; if (t.id === 'cm-sort') st.sort = t.value; drawResults(); });
-  main.addEventListener('click', e => { const b = e.target.closest('.cm-cat'); if (b) { st.cats = b.dataset.cat && st.cats[0] !== b.dataset.cat ? [b.dataset.cat] : []; drawResults(); }
-    if (e.target.closest('#cm-clear, [data-clear]')) { Object.assign(st, { q: '', type: '', sup: '', cats: [] }); ['cm-type', 'cm-sup', 'cm-q'].forEach(id => { main.querySelector('#' + id).value = ''; }); drawResults(); } });
-  drawResults();
+    <div class="ps-pagehead__actions"><a class="ps-btn ps-btn--secondary" href="e-catalogue-marketplace.html?cart=1"><span class="ms" aria-hidden="true">shopping_cart</span>Cart <span class="ps-count" id="cm-cartn">0</span></a></div></div>
+    <form class="ps-card cm-search" role="search" id="cm-form" style="padding:16px"><div class="ps-inputwrap"><span class="ms" aria-hidden="true">search</span><label class="sr-only" for="cm-q">Search catalogs, items or suppliers</label><input class="ps-input" id="cm-q" type="search" placeholder="Search catalogs, items or suppliers…"></div><button class="ps-btn ps-btn--primary" type="submit">Search</button></form>
+    <div class="cm-main"><aside class="ps-card cm-rail" aria-label="Filters"><form id="cm-rail"></form></aside>
+      <section class="ps-card cm-results" aria-label="Results">
+        <div class="cm-results__bar"><div class="ps-tabs" role="tablist" aria-label="Show"><button class="ps-tab" role="tab" type="button" id="cm-tab-c" data-view="catalogs" aria-controls="cm-grid">Catalogs <span class="ps-count">0</span></button><button class="ps-tab" role="tab" type="button" id="cm-tab-i" data-view="items" aria-controls="cm-grid">All items <span class="ps-count">0</span></button></div>
+          <label class="sr-only" for="cm-sort">Sort</label><select class="ps-select" id="cm-sort"></select></div>
+        <p class="cm-results__meta" id="cm-meta" role="status"></p>
+        <div class="cm-grid" id="cm-grid" role="tabpanel"></div></section></div>
+    <p class="t-body-sm ink-3">Sample data. Catalog counts come from the catalogs above, item counts from the sample items, so filters and results agree.</p>`;
+
+  const setView = v => { if (v === st.view) return; st.view = v; st.sort = 'relevance'; draw(); };
+  /* one search bar, two destinations (PS-232, 1 Dec): a catalog or supplier name shows catalogs; an item search shows item results */
+  main.addEventListener('submit', e => { e.preventDefault(); st.q = main.querySelector('#cm-q').value.trim().toLowerCase();
+    if (st.view === 'catalogs' && st.q && !ALL.some(catalogMatch) && ITEMS.some(itemMatch)) st.view = 'items'; draw(); });
+  main.addEventListener('input', e => { if (e.target.id === 'cm-q') { st.q = e.target.value.trim().toLowerCase(); draw(); } });
+  main.addEventListener('change', e => { const t = e.target;
+    if (t.id === 'cm-sort') st.sort = t.value;
+    else if (t.name === 'type') st.type = t.value; else if (t.name === 'sup') st.sup = t.value;
+    else { const k = { cat: 'cats', icat: 'icats', icatalog: 'icatalogs', stock: 'stock' }[t.name]; if (k) st[k] = [...main.querySelectorAll(`[name="${t.name}"]:checked`)].map(i => i.value); }
+    draw(); });
+  main.addEventListener('click', e => {
+    const v = e.target.closest('[data-view]'); if (v) { setView(v.dataset.view); return; }
+    if (e.target.closest('[data-clear]')) { Object.assign(st, { q: '', type: '', sup: '', cats: [], icats: [], icatalogs: [], stock: [] }); main.querySelector('#cm-q').value = ''; draw(); return; }
+    const a = e.target.closest('[data-add]'); if (a) { const x = ITEMS.find(i => i.id === a.dataset.add); cart[x.id] = (cart[x.id] || 0) + 1; CAT.cartSave(cart); draw(); PS.toast(`${x.name} added to cart`); } });
+  main.querySelector('#cm-rail').addEventListener('submit', e => e.preventDefault());
+  draw();
 }
 </script>
 <script type="module" src="/src/main.js"></script>
