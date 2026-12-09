@@ -10,54 +10,170 @@
 <link rel="stylesheet" href="/src/styles/tokens.css">
 <link rel="stylesheet" href="/src/styles/ps.css">
 </head>
-<!-- User Management · User Groups (PS-130): list with members, roles and status. Workbench archetype. -->
+<!-- User Management · User Groups = Group & Scope, as in the live admin (User Activity › Group & Scope) and the Figma frame "Group & Scope":
+     groups by code and description on the left; on the right the selected group's Scope (Read / Write / Delete / Upload / Download / Send
+     per module and sub-process) and its Roles. PS-130 (groups, members, deactivate) and PS-212 (permission mapping). -->
 <body data-shell="buyer" data-root=".." data-group="users" data-module="user-groups" data-crumbs="User Management|User Groups">
 <main id="main"><p class="t-body-md ink-3" aria-busy="true">Loading…</p></main>
 <script src="/assets/js/ps.js"></script>
 <script src="/assets/js/item-ui.js"></script>
 <script src="/assets/js/um.js"></script>
+<style>
+/* scoped under .gs; nothing here sits on a .ps-card element, so the app stylesheet (loaded after this in production) can't override it */
+.gs { display: grid; grid-template-columns: minmax(320px, 5fr) minmax(0, 8fr); gap: 16px; align-items: start; }
+.gs .gs-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; }
+.gs .gs-list table { width: 100%; border-collapse: collapse; }
+.gs .gs-list th { text-align: left; font: var(--ps-label-md); color: var(--ps-ink-3); padding: 10px 12px; border-bottom: 1px solid var(--ps-line); }
+.gs .gs-list td { padding: 0 12px; height: 56px; border-bottom: 1px solid var(--ps-line); font: var(--ps-body-md); }
+.gs .gs-list tbody tr { cursor: pointer; }
+.gs .gs-list tbody tr:hover { background: var(--ps-surface-2); }
+.gs .gs-list tbody tr[aria-selected="true"] { background: var(--ps-brand-tint); box-shadow: inset 3px 0 0 var(--ps-brand); }
+.gs .gs-list td:first-child { font-weight: 600; white-space: nowrap; }
+.gs .gs-list td:last-child { width: 48px; text-align: right; }
+.gs .gs-sortbtn { border: 0; background: none; font: inherit; color: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 0; }
+.gs .gs-sortbtn .ms { font-size: 16px; }
+.gs .gs-scroll { max-height: 640px; overflow: auto; }
+.gs .gs-panel .ps-tabs { padding: 0 20px; }
+.gs .gs-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px 12px; flex-wrap: wrap; }
+.gs .gs-title__btns { display: flex; gap: 8px; align-items: center; }
+.gs .gs-matrix { width: 100%; border-collapse: collapse; }
+.gs .gs-matrix th { font: var(--ps-label-md); color: var(--ps-ink-2); background: var(--ps-surface-2); padding: 12px 8px; text-align: center; border-bottom: 1px solid var(--ps-line); }
+.gs .gs-matrix th:first-child, .gs .gs-matrix td:first-child { text-align: left; padding-left: 20px; }
+.gs .gs-matrix td { padding: 0 8px; height: 52px; text-align: center; border-bottom: 1px solid var(--ps-line); font: var(--ps-body-md); }
+.gs .gs-matrix tr.is-sub td { height: 44px; background: var(--ps-surface-2); font: var(--ps-body-sm); }
+.gs .gs-matrix tr.is-sub td:first-child { padding-left: 56px; color: var(--ps-ink-2); }
+.gs .gs-matrix input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--ps-brand); cursor: pointer; }
+.gs .gs-matrix input:disabled { cursor: not-allowed; }
+.gs .gs-exp { border: 0; background: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; font: inherit; color: var(--ps-ink); padding: 0; text-align: left; }
+.gs .gs-exp .ms { font-size: 20px; color: var(--ps-ink-3); transition: transform .15s; }
+.gs .gs-exp[aria-expanded="true"] .ms { transform: rotate(90deg); }
+.gs .gs-roles { display: flex; flex-direction: column; }
+.gs .gs-roles label { display: grid; grid-template-columns: 24px 200px 1fr auto; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--ps-line); cursor: pointer; font: var(--ps-body-md); }
+.gs .gs-roles code { font: var(--ps-label-md); color: var(--ps-ink); }
+.gs .gs-roles input { width: 18px; height: 18px; accent-color: var(--ps-brand); }
+.gs .gs-note { padding: 12px 20px 16px; font: var(--ps-body-sm); color: var(--ps-ink-3); }
+@media (max-width: 1100px) { .gs { grid-template-columns: minmax(0, 1fr); } }
+</style>
 <script>
 {
-  const { db, esc, members, GST } = UM;
-  const rows = db.groups.map(g => ({ ...g, n: members(g.id).length, tags: g.status }));
-  window.PAGE = {
-    title: 'User Groups',
-    meta: () => 'Groups bundle people by department or responsibility. Members get the group’s roles on top of their own.',
-    statuses: GST,
-    kpis: [
-      { label: 'Groups', value: String(rows.length), sub: `${rows.filter(r => r.status === 'active').length} active`, icon: 'groups', tone: 'info' },
-      { label: 'People in groups', value: String(db.users.filter(u => u.groups.length).length), sub: `of ${db.users.length} users`, icon: 'group', tone: 'success' },
-      { label: 'Without members', value: String(rows.filter(r => !r.n).length), sub: 'Consider deactivating', icon: 'group_off', tone: 'warning' },
-      { label: 'Inactive', match: 'inactive', icon: 'block', tone: 'brand', meta: () => 'No new members' },
-    ],
-    tableTitle: 'User Groups', search: 'Group name, department or role…',
-    create: [{ label: 'Create Group', icon: 'group_add', href: 'group.html?new=1' }],
-    views: [{ label: 'All', match: '' }, { label: 'Active', match: 'active' }, { label: 'Inactive', match: 'inactive' }],
-    columns: [
-      { key: 'name', label: 'Group Name', sticky: true, sort: true, render: r => `<a class="cell-id" href="group.html?id=${esc(r.id)}">${esc(r.name)}</a><br><small class="t-body-sm ink-3">${esc(r.id)}${r.parent ? ' · in ' + esc(UM.group(r.parent).name) : ''}</small>` },
-      { key: 'desc', label: 'Description', wrap: true },
-      { key: 'dept', label: 'Department', sort: true },
-      { key: 'n', label: 'Members', num: true, sort: true },
-      { key: 'roles', label: 'Assigned Roles', render: r => r.roles.map(x => H.chip('plain', x)).join(' ') },
-      { key: 'status', label: 'Status', render: r => H.status(r) },
-      { opt: true, key: 'updated', label: 'Last Changed', render: r => esc(UM.d(r.updated)) },
-    ],
-    bulk: ['Deactivate', 'Export Members'],
-    rows,
-    rowAction: r => `<a class="ps-iconbtn ps-iconbtn--sm" href="group.html?id=${esc(r.id)}" aria-label="Open ${esc(r.name)}"><span class="ms" aria-hidden="true">visibility</span></a>`,
-    rowMenu: r => [
-      { label: 'Edit Group', icon: 'edit', href: `group.html?id=${r.id}&edit=1` },
-      { label: 'Manage Members', icon: 'group_add', href: `group.html?id=${r.id}&tab=members` },
-      { label: 'Membership History', icon: 'history', href: `group.html?id=${r.id}&tab=hist` },
-      '-',
-      r.status === 'active' ? { label: 'Deactivate', icon: 'block', href: `group.html?id=${r.id}&do=deactivate`, danger: true } : { label: 'Activate', icon: 'check_circle', href: `group.html?id=${r.id}&do=activate` },
-    ],
-    note: 'Sample data. A user can belong to more than one group.',
+  const { db, esc, chip, persist, log, members, SCOPE, PERMS, ALLP } = UM;
+  const main = document.getElementById('main'), qs = IMUI.qs, F = IMUI.field;
+  const isActive = g => g.status === 'active';
+  let sel = UM.group(qs.get('id')) ? qs.get('id') : db.groups[0].id;
+  let tab = qs.get('tab') === 'role' ? 'role' : 'scope';
+  let sort = null;                                         /* null = the admin's own order, as in the live list */
+  const open = new Set();                                   /* expanded modules */
+  let draft = null;                                         /* unsaved scope and roles of the selected group */
+  const g = () => UM.group(sel);
+  const fresh = () => { draft = { scope: { ...g().scope }, roles: [...g().roles] }; };
+  const dirty = () => JSON.stringify(draft.scope) !== JSON.stringify(g().scope) || draft.roles.join() !== g().roles.join();
+  fresh();
+
+  /* scope cells: a sub-process cell holds letters R W D U L(download) S; a module cell is on when every sub-process has it */
+  const subsOf = mod => SCOPE.find(x => x[0] === mod)[1].map(s => `${mod} › ${s}`);
+  const has = (k, p) => (draft.scope[k] || '').includes(p);
+  const allHas = (keys, ps) => keys.every(k => ps.split('').every(p => has(k, p)));
+  const someHas = (keys, ps) => keys.some(k => ps.split('').some(p => has(k, p)));
+  const setP = (keys, ps, on) => keys.forEach(k => { let v = draft.scope[k] || ''; ps.split('').forEach(p => { v = on ? (v.includes(p) ? v : v + p) : v.replace(p, ''); });
+    v = ALLP.split('').filter(p => v.includes(p)).join(''); if (v) draft.scope[k] = v; else delete draft.scope[k]; });
+  const box = (keys, ps, label, ro) => { const on = allHas(keys, ps), part = !on && someHas(keys, ps);
+    return `<input type="checkbox" data-keys="${esc(keys.join('|'))}" data-p="${ps}"${on ? ' checked' : ''}${part ? ' data-mixed="1"' : ''}${ro ? ' disabled' : ''} aria-label="${esc(label)}">`; };
+  const cols = [['All', ALLP], ...PERMS.map(([p, l]) => [l, p])];
+  const scopeView = ro => `<div class="ps-table-scroll"><table class="gs-matrix"><caption class="sr-only">Scope of ${esc(g().name)}</caption>
+    <thead><tr><th scope="col">Scope</th>${cols.map(([l]) => `<th scope="col">${l}</th>`).join('')}</tr></thead><tbody>
+    ${SCOPE.map(([mod, subs]) => { const keys = subsOf(mod), ex = open.has(mod);
+      return `<tr><td><button type="button" class="gs-exp" data-exp="${esc(mod)}" aria-expanded="${ex}"><span class="ms" aria-hidden="true">chevron_right</span>${esc(mod)}</button></td>${cols.map(([l, ps]) => `<td>${box(keys, ps, `${l} for ${mod}`, ro)}</td>`).join('')}</tr>`
+        + (ex ? subs.map(sub => { const k = `${mod} › ${sub}`; return `<tr class="is-sub"><td>${esc(sub)}</td>${cols.map(([l, ps]) => `<td>${box([k], ps, `${l} for ${sub}`, ro)}</td>`).join('')}</tr>`; }).join('') : ''); }).join('')}
+    </tbody></table></div><p class="gs-note">Ticking a module gives every sub-process in it; open a module to set its sub-processes one by one. All ticks every action in the row. Members get this scope through the group.</p>`;
+  const roleView = ro => `<div class="gs-roles" role="group" aria-label="Roles of ${esc(g().name)}">${db.roles.map(r => `<label><input type="checkbox" name="grole" value="${esc(r.name)}"${draft.roles.includes(r.name) ? ' checked' : ''}${ro ? ' disabled' : ''}><code>${esc(r.name)}</code><span class="ink-2">${esc(r.desc)}</span>${r.priv ? chip('warning', 'Privileged') : '<span></span>'}</label>`).join('')}</div>
+    <p class="gs-note">Roles decide which steps a member can act on (for example approve, award or evaluate). <a href="roles.html">See the sub-processes each role covers</a>.</p>`;
+
+  const sorted = () => sort ? [...db.groups].sort((a, b) => a[sort[0]].localeCompare(b[sort[0]]) * sort[1]) : db.groups;
+  const menuFor = x => `<div class="ps-menuwrap"><button class="ps-iconbtn ps-iconbtn--sm" type="button" data-menu="gm-${esc(x.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for ${esc(x.code)}"><span class="ms" aria-hidden="true">more_vert</span></button>
+    <div class="ps-menu ps-menu--float" id="gm-${esc(x.id)}" role="menu" aria-label="Actions for ${esc(x.code)}">
+      <button role="menuitem" type="button" data-edit="${esc(x.id)}"><span class="ms" aria-hidden="true">edit</span>Edit</button>
+      <a role="menuitem" href="group.html?id=${encodeURIComponent(x.id)}&tab=members"><span class="ms" aria-hidden="true">group_add</span>Manage Members</a>
+      <a role="menuitem" href="group.html?id=${encodeURIComponent(x.id)}&tab=hist"><span class="ms" aria-hidden="true">history</span>Membership History</a><hr>
+      ${isActive(x) ? `<a role="menuitem" class="is-danger" href="group.html?id=${encodeURIComponent(x.id)}&do=deactivate"><span class="ms" aria-hidden="true">block</span>Deactivate</a>` : `<a role="menuitem" href="group.html?id=${encodeURIComponent(x.id)}&do=activate"><span class="ms" aria-hidden="true">check_circle</span>Activate</a>`}
+    </div></div>`;
+  const sortTh = (k, l) => `<th scope="col" aria-sort="${sort && sort[0] === k ? (sort[1] > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" class="gs-sortbtn" data-sort="${k}">${l}<span class="ms" aria-hidden="true">swap_vert</span></button></th>`;
+
+  const render = () => {
+    document.querySelectorAll('body > .ps-menu--float[id^="gm-"]').forEach(m => m.remove());
+    const x = g(), ro = !isActive(x), n = members(x.id).length, d = dirty();
+    main.innerHTML = `<div class="ps-pagehead"><div class="ps-pagehead__text"><h1 class="t-headline">User Groups</h1><p class="ps-pagehead__meta">Group &amp; Scope: what each group can do in each module, and the roles it carries. Members get both.</p></div></div>
+    <div class="gs">
+      <div class="ps-card" style="padding:0"><div class="gs-list">
+        <div class="gs-head"><h2 class="t-title-lg">Groups</h2><button type="button" class="ps-btn ps-btn--secondary" id="add"><span class="ms" aria-hidden="true">add</span>Add Items</button></div>
+        <div class="gs-scroll"><table><caption class="sr-only">Groups. Select one to see its scope and roles.</caption><thead><tr>${sortTh('code', 'Code')}${sortTh('desc', 'Description')}<th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>${sorted().map(y => `<tr data-g="${esc(y.id)}" aria-selected="${y.id === x.id}" tabindex="0"><td>${esc(y.code)}</td><td>${esc(y.desc)}${isActive(y) ? '' : ' ' + chip('', 'Inactive')}</td><td>${menuFor(y)}</td></tr>`).join('')}</tbody></table></div>
+      </div></div>
+      <div class="ps-card" style="padding:0"><div class="gs-panel">
+        <div class="ps-tabs" role="tablist" aria-label="Group settings"><button class="ps-tab" role="tab" id="t-scope" aria-selected="${tab === 'scope'}" aria-controls="gs-body" data-tab="scope">Scope</button><button class="ps-tab" role="tab" id="t-role" aria-selected="${tab === 'role'}" aria-controls="gs-body" data-tab="role">Role</button></div>
+        <div class="gs-title"><div><h2 class="t-title-lg" id="gs-name">${esc(x.desc)}</h2><p class="t-body-sm ink-3">${esc(x.code)} · <a href="group.html?id=${encodeURIComponent(x.id)}&tab=members">${n} member${n === 1 ? '' : 's'}</a>${ro ? ' · inactive, activate it to make changes' : ''}</p></div>
+          <div class="gs-title__btns">${d ? '<button type="button" class="ps-btn ps-btn--text" id="discard">Discard</button>' : ''}<button type="button" class="ps-btn ps-btn--primary" id="save"${d && !ro ? '' : ' aria-disabled="true"'}><span class="ms" aria-hidden="true">save</span>Save</button></div></div>
+        <div id="gs-body" role="tabpanel" aria-labelledby="t-${tab}">${tab === 'scope' ? scopeView(ro) : roleView(ro)}</div>
+      </div></div>
+    </div>`;
+    main.querySelectorAll('input[data-mixed]').forEach(i => { i.indeterminate = true; });
+    /* the banner adopted the first title; later renders keep only that one */
+    const th = document.querySelector('.ps-topbar__h1'), mh = main.querySelector('.ps-pagehead h1'); if (th && mh && th !== mh) mh.remove();
   };
+
+  const confirmLeave = async () => !dirty() || (await IMUI.confirm({ title: 'Discard unsaved changes?', text: `Your changes to ${g().code} are not saved yet.`, confirm: 'Discard', keep: 'Keep Editing' })).ok;
+  const pick = async id => { if (id === sel) return; if (!(await confirmLeave())) return; sel = id; fresh(); const u = new URL(location.href); u.searchParams.set('id', id); history.replaceState(null, '', u); render(); };
+  const describe = () => { const x = g(); const out = [];
+    const keys = new Set([...Object.keys(x.scope), ...Object.keys(draft.scope)]); let n = 0; keys.forEach(k => { if ((x.scope[k] || '') !== (draft.scope[k] || '')) n++; });
+    if (n) out.push(`${n} sub-process${n === 1 ? '' : 'es'} changed`);
+    const add = draft.roles.filter(r => !x.roles.includes(r)), rem = x.roles.filter(r => !draft.roles.includes(r));
+    if (add.length) out.push('roles added: ' + add.join(', ')); if (rem.length) out.push('roles removed: ' + rem.join(', '));
+    return out.join(' · '); };
+  const save = () => { const x = g(); if (!isActive(x) || !dirty()) return; const what = describe();
+    if (JSON.stringify(draft.scope) !== JSON.stringify(x.scope)) log('Scope changed', 'Group', x.id, 'Scope', '—', what);
+    if (draft.roles.join() !== x.roles.join()) log('Group roles changed', 'Group', x.id, 'Roles', x.roles.join(', ') || '—', draft.roles.join(', ') || '—');
+    x.scope = { ...draft.scope }; x.roles = [...draft.roles]; x.updated = UM.TODAY; persist('groups'); fresh(); render();
+    PS.toast(`${x.code} saved. ${members(x.id).length} members get the new access; it syncs to Keycloak.`); };
+
+  /* add or edit a group: code and description, as in the live admin */
+  const groupDialog = async id => { const x = id ? UM.group(id) : null;
+    const dlg = document.createElement('dialog'); dlg.className = 'ps-dialog'; dlg.setAttribute('aria-labelledby', 'gd-t');
+    dlg.innerHTML = `<div class="ps-dialog__head"><h2 class="ps-dialog__title" id="gd-t">${x ? `Edit ${esc(x.code)}` : 'Add Group'}</h2></div><div class="ps-dialog__body ps-stack" style="gap:12px">
+      ${F('gd-code', 'Code', `<input class="ps-input" id="gd-code" value="${esc(x?.code || '')}"${x ? ' readonly' : ''} autocomplete="off">`, { help: x ? 'The code can’t change once users are mapped to it.' : 'Short and unique, e.g. PRO-OFF. Letters, numbers, - and _.' })}
+      ${F('gd-desc', 'Description', `<input class="ps-input" id="gd-desc" value="${esc(x?.desc || '')}" autocomplete="off">`)}
+      ${x ? '' : '<p class="t-body-sm ink-3">Set its scope and roles after you add it.</p>'}</div>
+      <div class="ps-dialog__foot"><button class="ps-btn ps-btn--text" type="button" data-x>Cancel</button><button class="ps-btn ps-btn--primary" type="button" id="gd-go">${x ? 'Save' : 'Add Group'}</button></div>`;
+    document.body.append(dlg); dlg.showModal(); dlg.addEventListener('close', () => dlg.remove());
+    dlg.addEventListener('click', e => { if (e.target.closest('[data-x]')) { dlg.close(); return; } if (!e.target.closest('#gd-go')) return;
+      const code = dlg.querySelector('#gd-code').value.trim(), desc = dlg.querySelector('#gd-desc').value.trim(); let bad = false;
+      ['gd-code', 'gd-desc'].forEach(k => IMUI.setErr(k, ''));
+      if (!x) { if (!code) { IMUI.setErr('gd-code', 'Enter a code.'); bad = true; } else if (!/^[A-Za-z0-9_-]{2,20}$/.test(code)) { IMUI.setErr('gd-code', 'Use 2 to 20 letters, numbers, - or _.'); bad = true; } else if (db.groups.some(y => y.code.toLowerCase() === code.toLowerCase())) { IMUI.setErr('gd-code', `${code} already exists.`); bad = true; } }
+      if (!desc) { IMUI.setErr('gd-desc', 'Enter a description.'); bad = true; }
+      if (bad) return;
+      if (x) { log('Group updated', 'Group', x.id, 'Description', x.desc, desc); x.desc = x.name = desc; x.updated = UM.TODAY; }
+      else { db.groups.push({ id: code, code, name: desc, desc, scope: {}, roles: [], status: 'active', updated: UM.TODAY }); log('Group created', 'Group', code, 'Group', '—', `${code} · ${desc}`); sel = code; fresh(); }
+      persist('groups'); dlg.close(); render(); PS.toast(x ? 'Group saved.' : `${code} added. Tick its scope, then Save.`); }); };
+
+  main.addEventListener('click', async e => {
+    const exp = e.target.closest('[data-exp]'); if (exp) { const m = exp.dataset.exp; open.has(m) ? open.delete(m) : open.add(m); render(); return; }
+    const st = e.target.closest('[data-sort]'); if (st) { const k = st.dataset.sort; sort = [k, sort && sort[0] === k ? -sort[1] : 1]; render(); return; }
+    const tb = e.target.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; render(); return; }
+    if (e.target.closest('#add')) { if (await confirmLeave()) { fresh(); groupDialog(); } return; }
+    if (e.target.closest('#save')) { save(); return; }
+    if (e.target.closest('#discard')) { fresh(); render(); return; }
+    if (e.target.closest('.ps-menuwrap')) return;
+    const row = e.target.closest('tr[data-g]'); if (row) pick(row.dataset.g);
+  });
+  document.addEventListener('click', e => { const ed = e.target.closest('[data-edit]'); if (ed) groupDialog(ed.dataset.edit); });
+  main.addEventListener('keydown', e => { const row = e.target.closest('tr[data-g]'); if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(row.dataset.g); } });
+  main.addEventListener('change', e => { const t = e.target;
+    if (t.dataset.keys) { setP(t.dataset.keys.split('|'), t.dataset.p, t.checked); render(); return; }
+    if (t.name === 'grole') { draft.roles = db.roles.map(r => r.name).filter(n => n === t.value ? t.checked : draft.roles.includes(n)); render(); } });
+  addEventListener('beforeunload', e => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
+  if (qs.get('open')) open.add(qs.get('open'));
+  render();
+  UM.states({ noun: 'user groups', rows: 8, empty: { icon: 'group_work', title: 'No groups yet', text: 'Groups carry a scope (what members can do in each module) and roles. Add one, tick its scope and save.', actions: [['Add Group', 'user-groups.html', 'add']] } });
 }
 </script>
-<script src="/assets/js/workbench.js"></script>
-<script>UM.states({ noun: 'user groups', kpis: 4, empty: { icon: 'group_work', title: 'No groups yet', text: 'Groups bundle people by department or responsibility, so access is given once to the group instead of person by person.', actions: [['Create Group', 'group.html?new=1', 'group_add']] } });</script>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>
