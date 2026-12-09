@@ -39,7 +39,7 @@
         <div class="ps-field"><label class="ps-field__label" for="prio">Priority</label><select class="ps-select" id="prio"><option>Normal</option><option>Urgent · needs reason</option></select></div>
         <div class="ps-field"><label class="ps-field__label" for="cc">Cost centre</label><select class="ps-select" id="cc" aria-describedby="cc-h cc-e"><option value="">Choose a cost centre</option><option selected>IT-CH-01 · IT Chennai</option><option>IT-PN-01 · IT Pune</option></select><span class="ps-field__help" id="cc-h">₹38.2 L left this year</span><span class="ps-field__error" id="cc-e" hidden><span class="ms" aria-hidden="true">error</span>Choose the cost centre that pays for this.</span></div>
         <div class="ps-field"><label class="ps-field__label" for="proj">Project <span class="ps-field__opt">(optional)</span></label><input class="ps-input" id="proj" placeholder="e.g. PRJ-2025-014"></div>
-        <div class="ps-field span-2"><label class="ps-field__label" for="just">Justification</label><textarea class="ps-textarea" id="just" aria-describedby="just-e" placeholder="Who needs it, what for, and what happens without it"></textarea><span class="ps-field__error" id="just-e" hidden><span class="ms" aria-hidden="true">error</span>Approvers need a reason. Write one or use the suggestion.</span></div>
+        <div class="ps-field span-2"><label class="ps-field__label" for="just">Justification</label><textarea class="ps-textarea" id="just" aria-describedby="just-e" placeholder="Who needs it, what for, and what happens without it"></textarea><span class="ps-field__error" id="just-e" hidden><span class="ms" aria-hidden="true">error</span>Add a justification so approvers know why it is needed. Write one, or use the suggestion.</span></div>
       </div>
       <div class="ps-ai" id="ai">
         <div class="ps-ai__head"><span class="ms" aria-hidden="true">auto_awesome</span>Suggested justification</div>
@@ -114,7 +114,7 @@
     { id: 'KB-110', n: 'Keyboard and mouse set', s: 'Wireless, Indian layout', p: 2350, u: 'Set', ct: 'C-001' },
     { id: 'SW-001', n: 'Microsoft 365 Business', s: 'Annual, per user', p: 12400, u: 'User/yr', ct: 'C-031' },
   ];
-  let lines = [{ id: 'LT-001', n: 'Business laptop, 14"', s: 'LT-001', q: 20, u: 'Each', p: 98500, src: 'Contract C-001' }, { id: 'free1', n: 'Docking station, USB-C', s: 'Free text', q: 20, u: 'Each', p: 14000, src: 'Needs quotes', free: true }];
+  let lines = [{ id: 'LT-001', n: 'Business laptop, 14"', s: 'LT-001', q: 20, u: 'Each', p: 98500, src: 'Contract C-001' }, { id: 'free1', n: 'Docking station, USB-C', s: 'Free text', q: 20, u: 'Each', p: 14000, src: 'Free text · needs quotes', free: true }];
   let step = 1; const done = new Set();
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -124,7 +124,7 @@
 
   const drawStepper = () => { $('stepper').innerHTML = names.map((n, i) => { const k = i + 1, st = k === step ? 'current' : done.has(k) ? 'done' : ''; return `<li class="ps-step${st ? ' ps-step--' + st : ''}"${k === step ? ' aria-current="step"' : ''}><button type="button" class="ps-step__btn" data-go="${k}" ${k > step && !done.has(k - 1) ? 'disabled' : ''}><span class="ps-step__mark">${st === 'done' ? '<span class="ms" aria-hidden="true">check</span>' : k}</span><span class="ps-step__text">${n}</span></button></li>`; }).join(''); };
   const drawLines = () => {
-    $('lines').innerHTML = lines.map((l, i) => `<tr><td data-l="Item">${l.free ? `<label class="sr-only" for="ln${i}">Description</label><input class="ps-input" id="ln${i}" data-i="${i}" data-k="n" value="${esc(l.n)}">` : `<strong>${esc(l.n)}</strong><br><span class="t-body-sm ink-3">${esc(l.s)}</span>`}</td>
+    $('lines').innerHTML = lines.map((l, i) => `<tr><td data-l="Item">${l.free ? `<label class="sr-only" for="ln${i}">Description</label><input class="ps-input" id="ln${i}" data-i="${i}" data-k="n" value="${esc(l.n)}" aria-describedby="ln${i}-h"><span class="t-body-sm ink-3" id="ln${i}-h">Free text · not in a catalogue, so you describe it and buyers get quotes</span>` : `<strong>${esc(l.n)}</strong><br><span class="t-body-sm ink-3"><span class="ms" aria-hidden="true" style="font-size:14px;vertical-align:-2px">lock</span> ${esc(l.s)} · from the catalogue; description and price are fixed by the contract</span>`}</td>
       <td class="num" data-l="Qty"><label class="sr-only" for="q${i}">Quantity</label><input class="ps-input ps-score" id="q${i}" inputmode="numeric" data-i="${i}" data-k="q" value="${l.q}"></td><td data-l="UOM">${esc(l.u)}</td>
       <td class="num" data-l="Unit price">${l.free ? `<label class="sr-only" for="p${i}">Estimated unit price</label><input class="ps-input" style="width:110px;text-align:right" id="p${i}" inputmode="decimal" data-i="${i}" data-k="p" value="${l.p}">` : l.p.toLocaleString('en-IN')}</td>
       <td class="num" data-l="Amount">${((l.q || 0) * (l.p || 0)).toLocaleString('en-IN')}</td>
@@ -145,7 +145,9 @@
     if (k === 4) drawReview();
     drawStepper(); $('errs').hidden = true; window.scrollTo({ top: 0 });
   };
-  const fieldErr = (id, bad) => { $(id).setAttribute('aria-invalid', String(bad)); $(id + '-e').hidden = !bad; return bad ? [id, $(id + '-e').textContent.trim()] : null; };
+  /* message text only: the error span also holds an icon whose ligature text ("error") must not reach the summary */
+  const errText = el => { const c = el.cloneNode(true); c.querySelectorAll('.ms').forEach(x => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); };
+  const fieldErr = (id, bad) => { $(id).setAttribute('aria-invalid', String(bad)); $(id + '-e').hidden = !bad; return bad ? [id, errText($(id + '-e'))] : null; };
   const validate = k => {
     let e = [];
     if (k === 1) e = [fieldErr('title', !$('title').value.trim()), fieldErr('cc', !$('cc').value), fieldErr('just', $('just').value.trim().length < 10)];
@@ -168,7 +170,7 @@
     const o = e.target.closest('[data-pick]'); if (o) { const c = cat.find(x => x.id === o.dataset.pick); lines.push({ id: c.id, n: c.n, s: c.id, q: 1, u: c.u, p: c.p, src: 'Contract ' + c.ct }); $('find').value = ''; $('find-l').hidden = true; $('find').setAttribute('aria-expanded', 'false'); drawLines(); return; }
     if (e.target.id === 'ai-use') { $('just').value = $('ai-text').textContent; $('ai').hidden = true; fieldErr('just', false); PS.toast('Suggestion added. Edit it if needed.'); }
     if (e.target.id === 'ai-hide') $('ai').hidden = true;
-    if (e.target.id === 'add-free') { lines.push({ id: 'free' + Date.now(), n: '', s: 'Free text', q: 1, u: 'Each', p: 0, src: 'Needs quotes', free: true }); drawLines(); $('ln' + (lines.length - 1)).focus(); }
+    if (e.target.id === 'add-free') { lines.push({ id: 'free' + Date.now(), n: '', s: 'Free text', q: 1, u: 'Each', p: 0, src: 'Free text · needs quotes', free: true }); drawLines(); $('ln' + (lines.length - 1)).focus(); }
     if (e.target.id === 'edit-org') { e.preventDefault(); PS.toast('Organisation fields open in Phase 5 detail.'); }
   });
   document.addEventListener('change', e => { const i = e.target.dataset.i; if (i == null) return; const k = e.target.dataset.k; lines[+i][k] = k === 'n' ? e.target.value : Number(String(e.target.value).replace(/,/g, '')); drawLines(); });

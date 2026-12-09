@@ -122,7 +122,10 @@
   const supName = id => sup(id)?.name || '—';
   const catName = k => CATEGORIES.find(c => c[0] === k)?.[1] || k;
   const catIcon = k => CATEGORIES.find(c => c[0] === k)?.[2] || 'inventory_2';
+  /* one horizontal progress for creating a catalog: details → items → approval → active */
+  const journey = at => { const order = ['details', 'items', 'approval', 'active']; const k = order.indexOf(at);
+    return [['Catalog details', 'Header, supplier, validity'], ['Add items', 'Items and prices'], ['Approval', 'Approver checks it'], ['Active', 'Buyers can order']].map(([label, sub], i) => ({ label, sub, state: i < k ? 'done' : i === k ? 'now' : '' })); };
   const left = c => days(TODAY, c.end);
 
-  window.CAT = { SHOP_CATS, SHOP_ITEMS, SHOP_CATALOG, cartLoad, cartSave, TODAY, MAX_MONTHS, esc, d, inr, days, addMonths, SUPPLIERS, sup, supName, CONTRACTS, ctr, ORGS, OWNERS, CATEGORIES, catName, catIcon, ITEMS, db, persist, reset, get, nextId, nextReq, pending, eligibleContracts, TYPE, STATUS, chip, status, typeChip, left };
+  window.CAT = { journey, SHOP_CATS, SHOP_ITEMS, SHOP_CATALOG, cartLoad, cartSave, TODAY, MAX_MONTHS, esc, d, inr, days, addMonths, SUPPLIERS, sup, supName, CONTRACTS, ctr, ORGS, OWNERS, CATEGORIES, catName, catIcon, ITEMS, db, persist, reset, get, nextId, nextReq, pending, eligibleContracts, TYPE, STATUS, chip, status, typeChip, left };
 }

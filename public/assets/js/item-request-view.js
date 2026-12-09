@@ -162,9 +162,10 @@ if (r) {
   main.innerHTML = `<div class="ps-pagehead"><div class="ps-pagehead__text"><a class="ps-back" href="item-requests.html"><span class="ms" aria-hidden="true">arrow_back</span>Item requests</a><h1 class="t-headline">${U.esc(r.id)} · ${U.esc(f.desc)}</h1>
     <p class="ps-pagehead__meta">${U.esc(r.type)} · ${U.esc(r.itemType)} · ${U.esc(plantNames)} · requested by ${U.esc(r.requester)} via ${U.esc(r.channel.toLowerCase())} · ${U.fmtDate(r.created)}</p></div><div>${U.statusChip(r.status)}</div></div>
     ${ROLE !== 'requester' ? `<p class="t-body-sm ink-3" style="margin-top:-8px">Acting as ${U.esc(ACTING[ROLE])}. ${U.esc(TITLE[ROLE])} step.</p>` : ''}
+    ${U.hsteps(steps.map(s => ({ label: s.label, sub: s.state === 'now' ? `Now · ${(s.who || '').split(' · ')[0]}` : (s.who || '').split(' · ')[0], state: s.state })), 'Request progress')}
     <div id="errs" class="ps-alert ps-alert--danger ps-errsum" role="alert" tabindex="-1" hidden></div>
     <div class="ps-split"><div class="ps-stack" style="gap:16px">${body}</div>
-      <aside class="ps-split__aside" aria-label="Request progress"><section class="ps-section"><div class="ps-section__head"><h2 class="ps-section__title">Workflow</h2></div><div class="ps-section__body">${U.timeline(steps)}<p class="t-body-sm ink-3">Raised ${since === 'Today' ? 'today' : since + ' ago'}. Order of steps follows the customer's setup.</p></div></section>
+      <aside class="ps-split__aside" aria-label="Request activity"><p class="t-body-sm ink-3">Raised ${since === 'Today' ? 'today' : since + ' ago'}. Order of steps follows the customer's setup.</p>
       <section class="ps-section"><div class="ps-section__head"><h2 class="ps-section__title">Activity</h2></div><div class="ps-section__body">${U.history(r.hist)}</div></section></aside></div>
     <div class="ps-actionbar"><div class="ps-actionbar__sum"><div><span>Status</span><b>${U.esc(IM.STATUS[r.status]?.[1] || r.status)}</b></div><div><span>State</span><b>${U.esc(IM.stateOf(r.status))}</b></div></div><div class="ps-actionbar__btns">${bar()}</div></div>`;
   document.title = `${TITLE[ROLE]} · ${r.id}`;
