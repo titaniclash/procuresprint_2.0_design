@@ -107,7 +107,7 @@
 
   /* ---------- shared dialogs ---------- */
   const mk = (cls, label) => { const dlg = document.createElement('dialog'); dlg.className = 'ps-dialog' + (cls ? ' ' + cls : ''); dlg.setAttribute('aria-labelledby', label); document.body.append(dlg); dlg.addEventListener('close', () => dlg.remove()); return dlg; };
-  const head = (id, title, sub) => `<div class="ps-dialog__head"><div><h2 class="ps-dialog__title" id="${id}">${title}</h2>${sub ? `<p class="t-body-sm ink-3">${sub}</p>` : ''}</div><button class="ps-iconbtn" type="button" data-x aria-label="Close"><span class="ms" aria-hidden="true">close</span></button></div>`;
+  const head = (id, title, sub) => `<div class="ps-dialog__head"><div style="flex:1"><h2 class="ps-dialog__title" id="${id}">${title}</h2>${sub ? `<p class="t-body-sm ink-3">${sub}</p>` : ''}</div><button class="ps-iconbtn" type="button" data-x aria-label="Close"><span class="ms" aria-hidden="true">close</span></button></div>`;
   /* reason code + note: Promise<{ ok, code, note }> */
   const reasonDialog = o => new Promise(res => { const dlg = mk('', 'rc-t'); let done = false;
     dlg.innerHTML = `${head('rc-t', esc(o.title), esc(o.sub || ''))}<div class="ps-dialog__body"><div class="ps-alert ps-alert--danger" id="rc-e" hidden></div>${o.text ? `<p class="t-body-md" style="margin-bottom:12px">${o.text}</p>` : ''}
@@ -197,5 +197,22 @@
       if (a === 'resubmit') { if (o.onEdit) { dlg.close(); o.onEdit(r); return; } resubmit(r); after(r.status === 'validation' ? `${r.id} has validation errors.` : `${r.id} resubmitted. Approval starts again from level 1.`); } });
     draw(); dlg.showModal(); return dlg; };
 
-  window.CREQ = { STATUS, chip, CHANNELS, channel, KINDS, REASONS, ROLE, route, checks, raise, submit, decide, reply, withdraw, cancel, resubmit, complete, nextReq, task, reasonDialog, docViewer, diff, chain, ME, log, save };
+  /* New catalog: how it comes in (C11). Grouped by where the prices come from, as a short list rather than six equal tiles.
+     Options that aren't available (settings) are hidden. Used as a dialog from every New Catalog button and inline on catalog-create.html. */
+  const HOWS = () => { const s = S(); return [
+    ['You have the prices', [['form', 'edit_note', 'Fill a form', 'Pick item codes and type the prices.', 'catalog-create.html?how=form', true], ['upload', 'upload_file', 'Upload a price list', 'Fill the Excel template from the quote and upload it.', 'catalog-upload.html', true], ['document', 'document_scanner', 'Read a document', 'Upload the signed quote or contract; check what it reads.', 'catalog-create.html?how=document', s.aiOn], ['askme', 'smart_toy', 'Ask Me', 'Describe it in chat and attach the document.', '#askme', s.aiOn]]],
+    ['The prices come from someone else', [['contract', 'handshake', 'From a contract or RFx award', 'Released contract without a catalog; prices are read-only.', 'catalog-create.html?how=contract', true], ['supplier', 'forward_to_inbox', 'Invite the supplier', 'He uploads prices for his registered categories; you review them.', 'catalog-invite.html?new=1', s.supplierUpload]]]]
+    .map(([g, list]) => [g, list.filter(x => x[5])]).filter(([, list]) => list.length); };
+  const howList = () => HOWS().map(([g, list]) => `<section aria-label="${esc(g)}" style="margin-top:4px"><h3 class="t-label-md ink-3" style="text-transform:uppercase;letter-spacing:.04em;margin:12px 0 6px">${esc(g)}</h3><ul style="list-style:none;padding:0;margin:0;border:1px solid var(--ps-line);border-radius:var(--ps-r-sm);overflow:hidden">${list.map(([k, i, t, x, href], n) => `<li${n ? ' style="border-top:1px solid var(--ps-line)"' : ''}><a href="${href}" data-how="${k}" class="ps-row cr-how" style="gap:14px;padding:12px 16px;text-decoration:none;color:inherit;align-items:center"><span class="ms" aria-hidden="true" style="display:grid;place-items:center;width:40px;height:40px;border-radius:var(--ps-r-sm);background:var(--ps-brand-tint);color:var(--ps-brand);font-size:22px;flex:none">${i}</span><span style="flex:1;min-width:0"><strong class="t-title-sm" style="display:block">${esc(t)}</strong><span class="t-body-sm ink-3">${esc(x)}</span></span><span class="ms ink-3" aria-hidden="true">chevron_right</span></a></li>`).join('')}</ul></section>`).join('')
+    + '<p class="t-body-sm ink-3" style="margin-top:12px">Every way runs the same checks and approval, and needs a price document.</p>';
+  const askMe = () => { document.querySelector('.ps-topbar__ask')?.click(); PS.toast('Describe the catalog to Ask Me and attach the price document. It runs the same checks and asks only for what\'s missing.'); };
+  const howDialog = () => { const dlg = mk('', 'hw-t'); dlg.style.maxWidth = '560px';
+    dlg.innerHTML = `${head('hw-t', 'New Catalog', 'How does it come in?')}<div class="ps-dialog__body" style="padding-top:4px">${howList()}</div>`;
+    dlg.addEventListener('click', e => { if (e.target.closest('[data-x]')) return dlg.close(); const a = e.target.closest('[data-how="askme"]'); if (a) { e.preventDefault(); dlg.close(); askMe(); } });
+    dlg.showModal(); dlg.querySelector('.cr-how')?.focus(); };
+  { const st = document.createElement('style'); st.textContent = '.cr-how:hover,.cr-how:focus-visible{background:var(--ps-surface-2)}'; document.head.append(st); }
+  /* every plain "New Catalog" link opens the chooser instead of a separate page */
+  document.addEventListener('click', e => { const a = e.target.closest('a[href="catalog-create.html"]'); if (!a || e.ctrlKey || e.metaKey) return; e.preventDefault(); howDialog(); }, true);
+
+  window.CREQ = { howList, howDialog, askMe, STATUS, chip, CHANNELS, channel, KINDS, REASONS, ROLE, route, checks, raise, submit, decide, reply, withdraw, cancel, resubmit, complete, nextReq, task, reasonDialog, docViewer, diff, chain, ME, log, save };
 }

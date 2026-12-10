@@ -11,13 +11,14 @@
 <link rel="stylesheet" href="/src/styles/ps.css">
 </head>
 <!-- Catalog Management · New Catalog (UI screens C11, C12, C14, C16; BRD v5 FINAL 10 Dec).
-     Step 1 · Choose how (C11): fill a form, upload a price list, read a document (AI on), from a contract / RFx award, invite the supplier, Ask Me (AI on).
+     Step 1 · Choose how (C11), grouped by where the prices come from; the same list opens as a dialog from every New Catalog button (cat-req.js).
        Every way creates the same catalog request with the same checks and approval (BR-C28); options that aren't available are hidden.
      Step 2 · Header: supplier (one catalog per supplier), purchasing org, scope plants, currency, validity, terms (BR-C01 – BR-C04).
        From contract / RFx (C16): released contracts and awarded RFx without a catalog; RFx → contract → catalog shown; what is copied is read-only (BR-C03).
      Price backing (C12): type, reference, validity, document and buyer declaration are mandatory (BR-C30, BR-C31). Read a document: values extracted
        side by side with confidence; below 90% must be confirmed one by one; extraction failed → manual entry flagged 'manually verified' (BR-C32, BR-C39).
-     Compliance panel (C14): every check as Pass / Warn / Block; warnings need a justification; blocks stop the save.
+     Checks (C14) show where they belong: blocks as inline field errors and in the error summary; warnings in one block at the end of the form with
+       the justification the approver sees (10 Dec review: no informational side panel).
      ?how=form|document|contract · ?id=CAT… continues a draft · ?req=CR… resubmits a returned request. -->
 <body data-shell="buyer" data-root=".." data-group="procurement" data-module="catalog-create" data-crumbs="Procurement|E-Catalog|New Catalog">
 <main id="main"><p class="t-body-md ink-3" aria-busy="true">Loading…</p></main>
@@ -82,10 +83,8 @@
   const warns = () => rules().filter(x => !x.ok && x.level === 'warn');
 
   /* ---------- step 1: choose how (C11) ---------- */
-  const chooser = () => `<div class="ps-pagehead"><div class="ps-pagehead__text"><a class="ps-back" href="e-catalogue.html"><span class="ms" aria-hidden="true">arrow_back</span>Catalog Management</a><h1 class="t-headline">New Catalog</h1><p class="ps-pagehead__meta">Choose how the catalog comes in. Every way runs the same checks and the same approval.</p></div></div>
-    <section class="ps-section" aria-labelledby="hw-t"><div class="ps-section__head"><div><h2 class="ps-section__title" id="hw-t">How do you want to create it?</h2><p class="ps-section__sub">Price backing is needed for every way: a quote, contract or MSA, or the contract / RFx record in Procuresprint.</p></div></div>
-      <div class="ps-section__body"><div class="ps-formgrid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">${HOWS.filter(h => h[4]).map(([k, i, t, x]) => `<button type="button" class="ps-tile" data-how="${k}" style="align-items:flex-start;text-align:left;gap:8px;min-height:148px"><span class="ms" aria-hidden="true" style="font-size:28px;color:var(--ps-brand)">${i}</span><strong class="t-title-sm">${t}</strong><span class="t-body-sm ink-3">${x}</span></button>`).join('')}</div>
-      ${HOWS.some(h => !h[4]) ? `<p class="t-body-sm ink-3" style="margin-top:12px">${HOWS.filter(h => !h[4]).map(h => h[2]).join(', ')} ${HOWS.filter(h => !h[4]).length === 1 ? 'is' : 'are'} off in catalog settings.</p>` : ''}</div></section>`;
+  const chooser = () => `<div class="ps-pagehead"><div class="ps-pagehead__text"><a class="ps-back" href="e-catalogue.html"><span class="ms" aria-hidden="true">arrow_back</span>Catalog Management</a><h1 class="t-headline">New Catalog</h1><p class="ps-pagehead__meta">How does it come in?</p></div></div>
+    <div class="ps-card" style="max-width:640px;padding:12px 24px 20px">${CREQ.howList()}</div>`;
 
   /* ---------- step 2 sections ---------- */
   const howBlock = () => { const h = HOWS.find(x => x[0] === S.how); return `<div class="ps-alert" role="note"><span class="ms" aria-hidden="true">${h[1]}</span><div style="flex:1"><div class="ps-alert__title">${h[2]}</div><div class="ps-alert__text">${h[3]}</div></div>${draft ? '' : '<div class="ps-alert__actions"><button type="button" class="ps-btn ps-btn--text ps-btn--sm" id="rehow">Change</button></div>'}</div>`; };
@@ -141,14 +140,11 @@
           <p class="t-body-sm ink-3" style="margin-top:8px">Line table found: ${o.lines} lines (${o.lowLines} below ${SET.ocrConfidence}%). They go through matching to item master codes after you continue; you confirm each one.</p>
           <button type="button" class="ps-btn ps-btn--text ps-btn--sm" id="ocr-apply" style="margin-top:4px">Use these values in the header</button></div></div></section>`; };
 
-  /* C14 compliance panel */
-  const aside = () => { const r = rules(); const w = warns();
-    const row = x => { const lv = x.ok ? 'pass' : x.level; const ic = { pass: ['check_circle', 'success'], warn: ['warning', 'warning'], block: ['block', 'danger'] }[lv];
-      return `<li class="ps-row" style="gap:8px;align-items:flex-start"><span class="ms" aria-hidden="true" style="color:var(--ps-${ic[1]}-fg, var(--ps-ink-3));font-size:20px">${ic[0]}</span><span class="t-body-md" style="flex:1">${esc(x.ok ? x.label : x.msg)}${x.cp ? ` <small class="ink-3">${esc(x.cp)}</small>` : ''}</span>${CAT.chip(lv === 'pass' ? 'success' : lv === 'warn' ? 'warning' : 'danger', lv === 'pass' ? 'Pass' : lv === 'warn' ? 'Warn' : 'Block')}</li>`; };
-    const shown = r.filter(x => x.label || !x.ok);
-    return `<div class="ps-stack" style="gap:16px">${sec('k-t', 'Compliance Checks', `${shown.filter(x => x.ok).length} pass · ${w.length} warn · ${blocks().length} block`, `<ul class="ps-stack" style="gap:10px;list-style:none;padding:0;margin:0" id="checks">${shown.map(row).join('')}</ul>
-      ${w.length ? `<div style="margin-top:16px">${F('f-just', 'Justification for Warnings', `<textarea class="ps-textarea" id="f-just" style="min-height:72px">${esc(S.just)}</textarea>`, { help: 'The approver sees it with the warnings.' })}</div>` : ''}
-      <p class="t-body-sm ink-3" style="margin-top:12px">At submit the lines are also checked: item Active and extended to the plants, overlap and duplicates (supplier + SIN, item + plant), price outliers.</p>`)}</div>`; };
+  /* C14: checks show where they belong — blocks as inline field errors and in the error summary on Continue; warnings in one block at the end
+     of the form, with the justification the approver sees. No separate side panel. */
+  const warnBlock = () => { const w = warns(); if (!w.length) return '<div id="w-blk"></div>';
+    return `<div id="w-blk">${sec('w-t', 'Warnings to Justify', 'You can go on, but the approver sees these with your reason.', `<ul class="ps-stack" style="gap:8px;list-style:none;padding:0;margin:0 0 12px">${w.map(x => `<li class="ps-row" style="gap:8px;align-items:flex-start"><span class="ms" aria-hidden="true" style="color:var(--ps-warning-fg, #a15c00);font-size:20px">warning</span><span class="t-body-md">${esc(x.msg)}</span></li>`).join('')}</ul>
+      ${F('f-just', 'Justification', `<textarea class="ps-textarea" id="f-just" style="min-height:72px">${esc(S.just)}</textarea>`)}`)}</div>`; };
   const bar = () => { const bad = blocks(); const w = warns(); const needJust = w.length && !S.just.trim();
     return `<div class="ps-actionbar"><div class="ps-actionbar__sum"><div><span>Catalog</span><b>${esc(S.name || 'New catalog')}</b></div><div><span>Check</span><b class="${bad.length || needJust ? 'ink-danger' : ''}" id="sum">${bad.length ? `${bad.length} ${bad.length === 1 ? 'check blocks' : 'checks block'} it` : needJust ? 'Justify the warnings' : w.length ? `Ready · ${w.length} warning${w.length === 1 ? '' : 's'} justified` : 'All checks pass'}</b></div></div><div class="ps-actionbar__btns"><a class="ps-btn ps-btn--text" href="e-catalogue.html">Cancel</a><button type="button" class="ps-btn ps-btn--secondary" id="draft"><span class="ms" aria-hidden="true">save</span>Save as Draft</button><button type="button" class="ps-btn ps-btn--primary" id="create" aria-disabled="${!!(bad.length || needJust)}"><span class="ms" aria-hidden="true">arrow_forward</span>${resub ? 'Save and Resubmit' : 'Continue to Lines'}</button></div></div>`; };
 
@@ -158,12 +154,13 @@
       ${IMUI.hsteps(CAT.journey('details'), 'Catalog progress')}
       ${resub?.returned ? `<div class="ps-alert ps-alert--warning"><span class="ms" aria-hidden="true">undo</span><div><div class="ps-alert__title">Returned by ${esc(resub.returned.by)} · ${esc(resub.returned.code)}</div><div class="ps-alert__text">${esc(resub.returned.note || '')} Fix it and resubmit; approval starts again from level 1.</div></div></div>` : ''}
       <div class="ps-errsum ps-alert ps-alert--danger" id="errs" tabindex="-1" hidden></div>
-      <div class="ps-grid ps-grid--main-side"><div class="ps-stack" style="gap:16px">${howBlock()}${isC() ? sourceBlock() : ''}${detailsBlock()}${commercialBlock()}${backingBlock()}</div><aside>${aside()}</aside></div>${bar()}`;
+      <div class="ps-stack" style="gap:16px">${howBlock()}${isC() ? sourceBlock() : ''}${detailsBlock()}${commercialBlock()}${backingBlock()}${warnBlock()}</div>${bar()}`;
     if (touched) blocks().forEach(x => { if (document.getElementById(x.id) && !['f-plants', 'bk-file'].includes(x.id)) IMUI.setErr(x.id, x.msg); });
+    if (touched) { const fe = document.getElementById('bk-file-e'); const m = blocks().find(x => x.id === 'bk-file'); if (fe) { fe.hidden = !m; fe.textContent = m ? m.msg : ''; fe.className = 'ps-field__error'; } }
     const th = document.querySelector('.ps-topbar__h1'), mh = main.querySelector('.ps-pagehead h1'); if (th && mh && th !== mh) { th.innerHTML = mh.innerHTML; mh.remove(); }
     scrollTo(0, y); };
   /* light refresh: panel, inline errors and bar only, so typing keeps focus */
-  const refresh = () => { const tmp = document.createElement('div'); tmp.innerHTML = aside(); const a = main.querySelector('aside'); const f = document.activeElement?.id === 'f-just'; if (!f) a.replaceChildren(...tmp.children);
+  const refresh = () => { const f = document.activeElement?.id === 'f-just'; if (!f) { const tmp = document.createElement('div'); tmp.innerHTML = warnBlock(); main.querySelector('#w-blk').replaceWith(tmp.firstElementChild); }
     const b = document.createElement('div'); b.innerHTML = bar(); main.querySelector('.ps-actionbar').replaceWith(b.firstChild);
     ['f-contract', 'f-supplier', 'f-name', 'f-end', 'bk-ref', 'bk-to'].forEach(id => document.getElementById(id) && IMUI.setErr(id, '')); if (touched) { const seen = new Set(); blocks().forEach(x => { if (!seen.has(x.id) && document.getElementById(x.id) && !['f-plants', 'bk-file'].includes(x.id)) { IMUI.setErr(x.id, x.msg); seen.add(x.id); } }); } };
 
@@ -190,11 +187,9 @@
     Object.assign(rec, { name: S.name.trim() || 'Untitled catalog', type: c ? 'contract' : 'internal', contract: c ? c.id : '', supplier: c ? c.supplier : S.supplier, desc: S.desc, owner: S.owner, org: S.org, plants: S.plants, currency: S.currency, terms: S.terms, inco: S.inco, start: S.start, end: S.end, files: S.files, cat: S.cat || 'mro',
       status: 'draft', channel: S.how === 'askme' ? 'askme' : S.how, backing: S.bk.file ? { ...S.bk } : null, justification: S.just, manual: !!S.ocr?.failed, modified: [CAT.TODAY, 'Rahul Verma', draft ? 'draft updated' : 'saved as draft'] });
     if (!draft) CAT.db.catalogs.unshift(rec); CAT.persist('catalogs'); return rec; };
-  main.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return;
-    if (t.dataset.how) { const k = t.dataset.how;
-      if (k === 'upload') { location.href = 'catalog-upload.html'; return; } if (k === 'supplier') { location.href = 'catalog-invite.html?new=1'; return; }
-      if (k === 'askme') { document.querySelector('.ps-topbar__ask')?.click(); PS.toast('Describe the catalog to Ask Me and attach the price document. It runs the same checks and asks for anything missing.'); return; }
-      S.how = k; if (k === 'contract') { S.bk = { type: 'Contract in Procuresprint', ref: '', from: '', to: '', file: '' }; } history.replaceState(null, '', `?how=${k}`); render(); return; }
+  main.addEventListener('click', e => { const h = e.target.closest('a[data-how]'); if (h && ['form', 'document', 'contract', 'askme'].includes(h.dataset.how)) { e.preventDefault(); const k = h.dataset.how;
+      if (k === 'askme') { CREQ.askMe(); return; } S.how = k; if (k === 'contract') S.bk = { type: 'Contract in Procuresprint', ref: '', from: '', to: '', file: '' }; history.replaceState(null, '', `?how=${k}`); render(); return; }
+    const t = e.target.closest('button'); if (!t) return;
     if (t.id === 'rehow') { S.how = ''; history.replaceState(null, '', location.pathname); render(); return; }
     if (t.id === 'bk-rm') { S.bk.file = ''; S.ocr = null; render(); return; }
     if (t.dataset.ocrOk !== undefined) { S.ocr.fields[+t.dataset.ocrOk].ok = true; render(); return; }

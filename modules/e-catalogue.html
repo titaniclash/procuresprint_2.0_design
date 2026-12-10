@@ -121,6 +121,9 @@
   seg.addEventListener('click', e => { const b = e.target.closest('[data-layout]'); if (b) setLayout(b.dataset.layout === 'grid'); });
   box.addEventListener('click', e => { const c = e.target.closest('[data-view]'); if (c) { view = c.dataset.view; draw(); } });
   q.addEventListener('input', () => { if (!box.hidden) draw(); });
+  /* page buttons sit under the summary cards, on the right (10 Dec review) */
+  const acts = document.querySelector('.ps-pagehead__actions'), kp = document.querySelector('.ps-kpis');
+  if (acts && kp) { acts.style.justifyContent = 'flex-end'; kp.after(acts); }
   let saved = 'list'; try { saved = localStorage.getItem('cat-v1:layout') || 'list'; } catch { /* ignore */ }
   if (saved === 'grid' || new URLSearchParams(location.search).get('view') === 'grid') setLayout(true);
 })();
