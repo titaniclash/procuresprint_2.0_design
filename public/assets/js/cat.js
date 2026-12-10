@@ -26,9 +26,13 @@
     ['SUP-00450', 'Kores Office', 'inactive'],
     ['SUP-00275', 'Schneider Electric India', 'active'], ['SUP-00290', 'NetCore IT Services', 'active'], ['SUP-00295', 'Merck Life Science India', 'active'],
     ['SUP-00480', 'Aster Components Ltd', 'active'],
+    ['SUP-00301', 'Lenovo India', 'active'], ['SUP-00305', 'Honeywell Safety India', 'active'], ['SUP-00310', 'Karam Industries', 'active'], ['SUP-00315', 'Havells India', 'active'],
+    ['SUP-00320', 'TCPL Packaging', 'active'], ['SUP-00325', 'Featherlite Furniture', 'active'], ['SUP-00330', 'Sodexo Facilities India', 'active'], ['SUP-00335', 'Avantor Performance Materials', 'active'],
+    ['SUP-00340', 'SKF India', 'active'], ['SUP-00345', 'Crayon Software Experts', 'active'], ['SUP-00350', 'Navneet Office Products', 'active'], ['SUP-00355', 'Tata Consulting Engineers', 'active'],
   ].map(([id, name, status]) => ({ id, name, status }));
   /* supplier → registered material categories (VendorMaterialCategoryMapping) and supplier-portal access; a supplier only ever sees items of these (BR-C43) */
-  const REG = { 'SUP-00480': ['mro', 'safety'], 'SUP-00107': ['mro', 'safety'], 'SUP-00218': ['safety'], 'SUP-00112': ['packaging'], 'SUP-00104': ['office'], 'SUP-00270': ['facilities'], 'SUP-00231': ['lab'], 'SUP-00295': ['lab'], 'SUP-00101': ['it'], 'SUP-00275': ['electrical'], 'SUP-00261': ['electrical'], 'SUP-00255': ['furniture'], 'SUP-00412': ['office', 'packaging'], 'SUP-00433': ['mro'], 'SUP-00450': ['office'], 'SUP-00240': ['facilities'] };
+  const REG = { 'SUP-00480': ['mro', 'safety'], 'SUP-00107': ['mro', 'safety'], 'SUP-00218': ['safety'], 'SUP-00112': ['packaging'], 'SUP-00104': ['office'], 'SUP-00270': ['facilities'], 'SUP-00231': ['lab'], 'SUP-00295': ['lab'], 'SUP-00101': ['it'], 'SUP-00275': ['electrical'], 'SUP-00261': ['electrical'], 'SUP-00255': ['furniture'], 'SUP-00412': ['office', 'packaging'], 'SUP-00433': ['mro'], 'SUP-00450': ['office'], 'SUP-00240': ['facilities'],
+    'SUP-00301': ['it'], 'SUP-00305': ['safety'], 'SUP-00310': ['safety'], 'SUP-00315': ['electrical'], 'SUP-00320': ['packaging'], 'SUP-00325': ['furniture'], 'SUP-00330': ['facilities'], 'SUP-00335': ['lab'], 'SUP-00340': ['mro'], 'SUP-00345': ['it', 'services'], 'SUP-00350': ['office'], 'SUP-00355': ['services'] };
   const PORTAL = id => !['SUP-00240', 'SUP-00450'].includes(id);   /* Johnson Controls and Kores have no supplier-portal user */
   const eligible = (id, cat) => { const s = sup(id); const why = !s ? 'Unknown supplier' : s.status !== 'active' ? (s.status === 'blocked' ? 'Purchase-blocked' : 'Inactive') : !PORTAL(id) ? 'No supplier-portal user' : cat && !(REG[id] || []).includes(cat) ? 'Not registered for this category' : ''; return { ok: !why, why }; };
   const sup = id => SUPPLIERS.find(s => s.id === id);
@@ -47,6 +51,9 @@
     ['CTR-2014', 'Schneider Electric · Electrical & Lighting', 'SUP-00275', 'executed', '2026-04-01', '2027-09-30', 6800000, 'Net 45', 'DAP'],
     ['CTR-2015', 'NetCore · IT Support Services', 'SUP-00290', 'executed', '2026-06-01', '2027-05-31', 5200000, 'Net 30', 'DAP'],
     ['CTR-2016', 'Merck · Lab Consumables', 'SUP-00295', 'executed', '2026-03-01', '2027-02-28', 3100000, 'Net 45', 'DAP'],
+    ['CTR-2017', 'Lenovo · Laptops and Desktops', 'SUP-00301', 'executed', '2026-05-01', '2027-04-30', 18000000, 'Net 45', 'DAP'],
+    ['CTR-2018', 'SKF · Bearings and Power Transmission', 'SUP-00340', 'executed', '2026-03-01', '2027-08-31', 7200000, 'Net 45', 'DAP'],
+    ['CTR-2019', 'Sodexo · Facility Services', 'SUP-00330', 'executed', '2026-04-01', '2027-03-31', 9600000, 'Net 30', 'DAP'],
     ['CTR-2013', 'Grainger · Hand Tools (draft)', 'SUP-00107', 'draft', '2027-01-01', '2027-12-31', 2500000, 'Net 45', 'DAP'],
   ].map(([id, title, supplier, status, start, end, value, terms, inco]) => ({ id, title, supplier, status, start, end, value, terms, inco }));
   const ctr = id => CONTRACTS.find(c => c.id === id);
@@ -72,6 +79,19 @@
     ['CAT2600013', 'Lab & Testing Consumables Catalog', 'contract', 'SUP-00295', 'CTR-2016', '2026-03-01', '2027-02-28', 'active', '2026-02-20', 'lab', 132, 'mkt'],
     ['CAT2400002', 'Electrical Components Catalog', 'contract', 'SUP-00261', 'CTR-2006', '2025-01-01', '2025-12-31', 'expired', '2024-12-15', 'electrical', 310, ''],
     ['CAT2400001', 'Cleaning Supplies Catalog', 'internal', 'SUP-00270', '', '2024-11-01', '2025-10-31', 'expired', '2024-11-05', 'facilities', 74, ''],
+    /* more marketplace catalogs (10 Dec review: more sample data) */
+    ['CAT2600016', 'Laptops & Desktops Catalog', 'contract', 'SUP-00301', 'CTR-2017', '2026-05-01', '2027-04-30', 'active', '2026-04-20', 'it', 86, 'mkt'],
+    ['CAT2600017', 'Software Licences Catalog', 'internal', 'SUP-00345', '', '2026-04-01', '2027-03-31', 'active', '2026-03-28', 'it', 44, 'mkt'],
+    ['CAT2600018', 'Head & Hand Protection Catalog', 'internal', 'SUP-00305', '', '2026-03-01', '2027-02-28', 'active', '2026-02-18', 'safety', 118, 'mkt'],
+    ['CAT2600019', 'Fall Protection Catalog', 'internal', 'SUP-00310', '', '2026-06-01', '2027-05-31', 'active', '2026-05-22', 'safety', 37, 'mkt'],
+    ['CAT2600020', 'Switchgear & Wiring Catalog', 'internal', 'SUP-00315', '', '2026-02-15', '2027-02-14', 'active', '2026-02-05', 'electrical', 212, 'mkt'],
+    ['CAT2600021', 'Cartons & Labels Catalog', 'internal', 'SUP-00320', '', '2026-07-01', '2027-06-30', 'active', '2026-06-18', 'packaging', 74, 'mkt'],
+    ['CAT2600022', 'Seating & Workstations Catalog', 'internal', 'SUP-00325', '', '2026-01-10', '2027-01-09', 'active', '2026-01-02', 'furniture', 96, 'mkt'],
+    ['CAT2600023', 'Facility Services Catalog', 'contract', 'SUP-00330', 'CTR-2019', '2026-04-01', '2027-03-31', 'active', '2026-03-25', 'facilities', 18, 'mkt'],
+    ['CAT2600024', 'Lab Chemicals Catalog', 'internal', 'SUP-00335', '', '2026-05-15', '2027-05-14', 'active', '2026-05-08', 'lab', 265, 'mkt'],
+    ['CAT2600025', 'Bearings & Transmission Catalog', 'contract', 'SUP-00340', 'CTR-2018', '2026-03-01', '2027-08-31', 'active', '2026-02-24', 'mro', 340, 'mkt'],
+    ['CAT2600026', 'Notebooks & Paper Catalog', 'internal', 'SUP-00350', '', '2026-08-01', '2027-07-31', 'active', '2026-07-21', 'office', 152, 'mkt'],
+    ['CAT2600027', 'Engineering Services Catalog', 'internal', 'SUP-00355', '', '2026-06-15', '2027-06-14', 'active', '2026-06-02', 'services', 9, 'mkt'],
     /* v5 lifecycle samples: expired inside the 90-day grace (Extend allowed), blocked automatically because the supplier is purchase-blocked (BR-C24), terminated after a vendor dispute (BR-C52) */
     ['CAT2500014', 'Labels & Printing Catalog', 'internal', 'SUP-00412', '', '2025-11-21', '2026-11-20', 'expired', '2025-11-10', 'office', 96, ''],
     ['CAT2600015', 'Power Tools Catalog', 'contract', 'SUP-00433', 'CTR-2012', '2026-06-01', '2027-05-31', 'blocked', '2026-05-20', 'mro', 64, ''],
@@ -92,6 +112,10 @@
       termReason: id === 'CAT2500007' ? ['Vendor dispute', '2026-02-12', 'John Doe · Procurement manager'] : null };
   });
 
+  const MORE = { CAT2600016: [8600000, 58, ['Chennai', 'Pune', 'Bangalore']], CAT2600017: [3200000, 41, ['Chennai', 'Pune', 'Bangalore']], CAT2600018: [940000, 176, ['Chennai', 'Pune']], CAT2600019: [410000, 22, ['Pune']],
+    CAT2600020: [2280000, 233, ['Chennai', 'Pune']], CAT2600021: [1150000, 129, ['Chennai']], CAT2600022: [1720000, 47, ['Chennai', 'Bangalore']], CAT2600023: [5400000, 12, ['Chennai', 'Pune']],
+    CAT2600024: [880000, 81, ['Chennai', 'Pune']], CAT2600025: [2640000, 268, ['Chennai', 'Pune', 'Bangalore']], CAT2600026: [690000, 355, ['Chennai', 'Pune']], CAT2600027: [1950000, 6, ['Pune', 'Bangalore']] };
+  CATALOGS.forEach(c => { const m = MORE[c.id]; if (m) Object.assign(c, { spend: m[0], orders: m[1], plants: m[2] }); });
   /* catalog items for the detail page (the first 8 are the rows designed in Figma "Catalog Detail") */
   const ITEM0 = [
     ['G-100208', 'BEARING, BALL, 6205-2RS', '6205-2RSH', 'EA', 395, 10, 4, 'active'], ['G-100215', 'BOLT, HEX, M12 X 50, SS304', 'HB-M1250', 'BOX', 1240, 1, 3, 'active'],
