@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalog Settings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400,0..1,0&display=swap">
+<link rel="stylesheet" href="/src/styles/tokens.css">
+<link rel="stylesheet" href="/src/styles/ps.css">
+</head>
+<!-- Catalog Management · Catalog settings (UI screen C08, admin). Every 'configurable' number in the BRD v5 business rules in one place:
+     price increase %, approval matrix defaults, grace days, contract skip, recheck price before PO, expiry alerts, MOQ action, supplier upload,
+     AI document reading, file limits and retention. Saved values drive the request engine (cat-req.js) and the other catalog screens. -->
+<body data-shell="buyer" data-root=".." data-group="procurement" data-module="catalog-settings" data-crumbs="Procurement|E-Catalog|Catalog Settings">
+<main id="main"><p class="t-body-md ink-3" aria-busy="true">Loading…</p></main>
+<script src="/assets/js/ps.js"></script>
+<script src="/assets/js/item-ui.js"></script>
+<script src="/assets/js/cat.js"></script>
+<script src="/assets/js/cat-req.js"></script>
+<script>
+{
+  const { esc, db } = CAT;
+  const main = document.getElementById('main'), F = IMUI.field;
+  let S = { ...db.settings }; let dirty = false;
+  const sec = (id, title, sub, body) => `<section class="ps-section" aria-labelledby="${id}"><div class="ps-section__head"><div><h2 class="ps-section__title" id="${id}">${title}</h2>${sub ? `<p class="ps-section__sub">${sub}</p>` : ''}</div></div><div class="ps-section__body">${body}</div></section>`;
+  const num = (k, label, help, unit, min = 0, max = 9999) => F('s-' + k, label, `<div class="ps-row" style="gap:8px"><input class="ps-input" type="number" id="s-${k}" data-k="${k}" min="${min}" max="${max}" value="${S[k]}" style="max-width:140px"><span class="t-body-md ink-3">${unit}</span></div>`, { help });
+  const tog = (k, label, help) => `<label class="ps-check" style="align-items:flex-start"><input type="checkbox" data-k="${k}"${S[k] ? ' checked' : ''} style="margin-top:3px"><span><strong>${esc(label)}</strong><br><small class="ink-3">${esc(help)}</small></span></label>`;
+  const matrix = () => { const t = S.riseThreshold, v = S.valueThresholdUSD.toLocaleString('en-US');
+    const rows = [['AM-01', `New catalog · value up to USD ${v}`, 'Category buyer lead', '—'], ['AM-02', `New catalog · value above USD ${v}`, 'Category buyer lead', 'Procurement head'], ['AM-03', `Price increase up to ${t}%`, 'Category buyer lead', '—'], ['AM-04', `Price increase above ${t}%`, 'Category manager', '—'], ['AM-05', 'Price decrease', 'Category buyer lead', '—'], ['AM-06', 'Extend validity', 'Category buyer lead', '—'], ['AM-07', 'Block / Unblock', 'Category buyer lead', '—'], ['AM-08', 'MOQ, lead time or charges only', 'Category buyer lead', '—'], ['AM-09', 'Terminate', 'Procurement manager', '—'], ['AM-10', 'Contract catalog · all values match the contract', S.contractSkip ? 'No approval' : 'Category buyer lead', '—'], ['AM-12', 'Quotation-based · price ≠ backing · manually verified', 'Category buyer lead', '—'], ['AM-13', 'No rule matches', S.approvalRequired ? 'Category buyer lead' : 'No approval', '—']];
+    return `<div class="ps-table-scroll"><table class="ps-table ps-table--stack"><thead><tr><th>Rule</th><th>What is happening</th><th>Approver</th><th>Then</th></tr></thead><tbody>${rows.map(r => `<tr><td data-l="Rule">${r[0]}</td><td data-l="What">${esc(r[1])}</td><td data-l="Approver">${esc(r[2])}</td><td data-l="Then">${esc(r[3])}</td></tr>`).join('')}</tbody></table></div><p class="t-body-sm ink-3" style="margin-top:8px">The creator never approves their own request, and the approver must open the backing document before Approve is enabled. People for each role come from the approval engine.</p>`; };
+  const render = () => { main.innerHTML = `<div class="ps-pagehead"><div class="ps-pagehead__text"><a class="ps-back" href="e-catalogue.html"><span class="ms" aria-hidden="true">arrow_back</span>Catalog Management</a><h1 class="t-headline">Catalog Settings</h1><p class="ps-pagehead__meta">Admin. Changes apply to new requests; open requests keep the rule they were routed by.</p></div></div>
+    <div class="ps-errsum ps-alert ps-alert--danger" id="errs" tabindex="-1" hidden></div>
+    <div class="ps-stack" style="gap:16px">
+    ${sec('a-t', 'Approval', 'Thresholds the approval matrix uses (BR-C14, BR-C49).', `<div class="ps-formgrid">${num('riseThreshold', 'Price Increase Threshold', 'At or below: category buyer lead. Above: category manager.', '%', 0, 100)}${num('valueThresholdUSD', 'New Catalog Value Threshold', 'Above it the procurement head approves too.', 'USD', 0, 10000000)}${num('usdRate', 'Conversion for the Threshold', 'INR per USD, to compare INR catalogs.', 'INR', 1, 500)}${num('remindH', 'Reminder After', 'Approver reminded if no action.', 'hours', 1, 720)}${num('escalateH', 'Escalate After', 'To the next level or the approver\'s delegate.', 'hours', 1, 720)}</div>
+      <div class="ps-stack" style="gap:12px;margin-top:16px">${tog('approvalRequired', 'Approval required when no rule matches', 'On: level 1 (category buyer lead) by default (AM-13).')}${tog('contractSkip', 'Skip approval for contract catalogs that match the contract', 'Only when price, currency, validity, items and plants all match the approved contract (BR-C48).')}</div>`)}
+    ${sec('m-t', 'Approval Matrix', 'Defaults from the BRD. Rows update with the thresholds above.', matrix())}
+    ${sec('v-t', 'Validity and Expiry', '', `<div class="ps-formgrid">${num('maxMonths', 'Maximum Catalog Validity', 'Valid to can\'t be later than this from valid from (BR-C02).', 'months', 1, 60)}${num('graceDays', 'Grace Period After Expiry', 'An expired catalog can be extended within it; after that only a new catalog (BR-C53).', 'days', 0, 365)}${F('s-alerts', 'Expiry Reminders', `<input class="ps-input" id="s-alerts" data-k="alerts" value="${S.alerts.join(', ')}" style="max-width:220px">`, { help: 'Days before valid to, comma separated (BR-C22).' })}</div>`)}
+    ${sec('b-t', 'Buying', 'How catalog lines behave on purchase requests (BR-C25, BR-C55).', `<div class="ps-formgrid">${F('s-moqAction', 'MOQ and Order Multiple on a PR', `<select class="ps-select" id="s-moqAction" data-k="moqAction"><option value="warn"${S.moqAction === 'warn' ? ' selected' : ''}>Warn the requester</option><option value="block"${S.moqAction === 'block' ? ' selected' : ''}>Block the line</option></select>`)}</div><div style="margin-top:16px">${tog('recheckBeforePO', 'Recheck the price before the PO', 'Off: a PR keeps its catalog price. On: if the price changed after approval, the line goes to the buyer queue before the PO.')}</div>`)}
+    ${sec('c-t', 'Channels and Documents', '', `<div class="ps-stack" style="gap:12px">${tog('supplierUpload', 'Supplier upload by invitation', 'Buyers can invite suppliers to upload into a catalog (channel 5).')}${tog('aiOn', 'AI document reading and Ask Me', 'Read a document (channel 3) and the Ask Me agent (channel 6). Manual entry always works.')}</div>
+      <div class="ps-formgrid" style="margin-top:16px">${num('ocrConfidence', 'Document Reading Confidence', 'Values below it must be confirmed one by one.', '%', 50, 100)}${num('matchConfidence', 'Description Match Confidence', 'Upload and document lines matched by description below it count as no match.', '%', 50, 100)}${num('inviteDays', 'Default Invitation Due Date', 'Days from sending.', 'days', 1, 90)}${num('maxFileMB', 'Maximum File Size', 'XLSX, CSV, PDF or image; malware-scanned; macros removed (BR-C37).', 'MB', 1, 100)}${num('retentionYears', 'Keep Backing Documents For', 'Users can\'t delete them (BR-C42).', 'years', 1, 20)}</div>`)}
+    </div>
+    <div class="ps-actionbar"><div class="ps-actionbar__sum"><div><span>Settings</span><b>${dirty ? 'Unsaved changes' : 'Saved'}</b></div></div><div class="ps-actionbar__btns"><button type="button" class="ps-btn ps-btn--text" id="reset">Restore Defaults</button><button type="button" class="ps-btn ps-btn--secondary" id="discard"${dirty ? '' : ' aria-disabled="true"'}>Discard</button><button type="button" class="ps-btn ps-btn--primary" id="save"${dirty ? '' : ' aria-disabled="true"'}><span class="ms" aria-hidden="true">save</span>Save</button></div></div>`;
+    const th = document.querySelector('.ps-topbar__h1'), mh = main.querySelector('.ps-pagehead h1'); if (th && mh && th !== mh) mh.remove(); };
+  const val = t => t.type === 'checkbox' ? t.checked : t.dataset.k === 'alerts' ? t.value.split(',').map(x => +x.trim()).filter(x => x > 0) : t.type === 'number' ? +t.value : t.value;
+  main.addEventListener('change', e => { const t = e.target; if (!t.dataset.k) return; S[t.dataset.k] = val(t); dirty = true; const y = scrollY; render(); scrollTo(0, y); });
+  main.addEventListener('click', async e => { const t = e.target.closest('button'); if (!t || t.getAttribute('aria-disabled') === 'true') return;
+    if (t.id === 'save') { const bad = []; if (S.escalateH <= S.remindH) bad.push({ id: 's-escalateH', msg: 'Escalation must come after the reminder.' }); if (!S.alerts.length) bad.push({ id: 's-alerts', msg: 'Give at least one reminder day.' });
+      if (bad.length) { IMUI.errsum(main.querySelector('#errs'), bad); return; } Object.assign(db.settings, S); CAT.saveSettings(); dirty = false; render(); PS.toast('Catalog settings saved. New requests use them.'); return; }
+    if (t.id === 'discard') { S = { ...db.settings }; dirty = false; render(); return; }
+    if (t.id === 'reset') { const r = await IMUI.confirm({ title: 'Restore the BRD defaults?', text: 'Every setting goes back to its default. Save to apply.', confirm: 'Restore' }); if (!r.ok) return; S = { ...CAT.SETTINGS0 }; dirty = true; render(); } });
+  addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+  render();
+}
+</script>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

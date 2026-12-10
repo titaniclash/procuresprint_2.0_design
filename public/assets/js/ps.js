@@ -12,7 +12,7 @@
         { id: 'home', label: 'Home', icon: 'home', href: 'modules/home.html' },
         { id: 'procurement', label: 'Procurement', icon: 'shopping_cart', items: [
           { id: 'pr', label: 'Purchase Request', href: 'modules/pr.html' },
-          { id: 'e-catalogue', label: 'E-Catalog', href: 'modules/e-catalogue.html', also: ['catalog', 'catalog-create'] },
+          { id: 'e-catalogue', label: 'E-Catalog', href: 'modules/e-catalogue.html', also: ['catalog', 'catalog-create', 'catalog-requests', 'catalog-upload', 'catalog-review', 'catalog-invite', 'catalog-settings'] },
           { id: 'catalog-marketplace', label: 'Marketplace', href: 'modules/catalog-marketplace.html', also: ['e-catalogue-marketplace'] },
           { id: 'asn', label: 'ASN', href: 'modules/asn.html' },
           { id: 'grn', label: 'GRN', href: 'modules/grn.html' },
@@ -60,6 +60,7 @@
       groups: [
         { id: 'home', label: 'Home', icon: 'home', href: 'modules/supplier-home.html' },
         { id: 'supplier-invitations', label: 'Invitations', icon: 'mail', badge: 3, href: 'modules/supplier-invitations.html', also: ['rfx'] },
+        { id: 'supplier-catalog', label: 'Catalog Uploads', icon: 'inventory_2', badge: 1, href: 'modules/supplier-catalog.html' },
         { id: 'supplier-orders', label: 'Orders', icon: 'receipt_long', href: 'modules/supplier-orders.html' },
         { id: 'supplier-shipments', label: 'Shipments', icon: 'local_shipping', href: 'modules/supplier-shipments.html', also: ['shipments'] },
       ],

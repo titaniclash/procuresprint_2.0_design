@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buyer Review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400,0..1,0&display=swap">
+<link rel="stylesheet" href="/src/styles/tokens.css">
+<link rel="stylesheet" href="/src/styles/ps.css">
+</head>
+<!-- Catalog Management · Match / review lines (UI screen C03) for a supplier submission or contract-generated lines: status Pending buyer review.
+     The buyer checks every price against the supplier's quotation (BR-C38, BR-C45), confirms the quotation, may add the contract, and can edit plants,
+     lead time, charges and the preferred flag. Then Forward (→ approval matrix), Return to supplier with a reason (→ Returned), or Decline (→ Cancelled).
+     Supplier lines always carry exact item master codes (picked, not matched); no free-text rows. ?id=CR… -->
+<body data-shell="buyer" data-root=".." data-group="procurement" data-module="catalog-review" data-crumbs="Procurement|E-Catalog|Buyer Review">
+<main id="main"><p class="t-body-md ink-3" aria-busy="true">Loading…</p></main>
+<script src="/assets/js/ps.js"></script>
+<script src="/assets/js/item-ui.js"></script>
+<script src="/assets/js/cat.js"></script>
+<script src="/assets/js/cat-req.js"></script>
+<script>
+{
+  const { esc, d, inr, db } = CAT;
+  const main = document.getElementById('main'), qs = IMUI.qs, SET = db.settings;
+  const r = db.requests.find(x => x.id === (qs.get('id') || 'CR26000047'));
+  if (!r) { main.innerHTML = '<div class="ps-state"><div class="ps-state__title">Request not found</div><div class="ps-state__actions"><a class="ps-btn ps-btn--primary" href="catalog-requests.html">Catalog Requests</a></div></div>'; throw new Error('no request'); }
+  let c = CAT.get(r.cat); const inv = db.invites.find(v => v.id === r.invite);
+  /* the supplier's lines (sample): exact codes from the invited categories; quote = price on the attached quotation; cur = current catalog price */
+  const L0 = [['S-200110', 'GLV-CR5-L', 'Chennai', 196, 196, 185, 12, 3], ['S-200118', 'GG-AF-C', 'Chennai', 248, 248, 240, 10, 3], ['S-200125', 'EP-F-200', 'Pune', 610, 590, 610, 5, 4], ['S-200131', 'HH-HDPE-W', 'Chennai', 455, 455, 0, 5, 7], ['S-200140', 'N95-20', 'Pune', 1320, 1320, 1180, 2, 5], ['S-200152', 'SS-S3-9', 'Chennai', 2480, 2480, 0, 1, 10]];
+  const KEY = 'cat-v2:review:' + r.id;
+  let R; try { R = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { R = null; }
+  R = R || { confirmed: false, contract: '', lines: r.lines ? r.lines.map(x => ({ ...x, quote: x.price, cur: 0, preferred: true, charges: {} })) : L0.map(([code, sin, plant, price, quote, cur, moq, lead]) => { const m = CAT.MASTER.safety.find(i => i.code === code); return { code, desc: m.desc, uom: m.uom, sin, plant, price, quote, cur, moq, lead, preferred: true, charges: {} }; }) };
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(R)); } catch { /* ignore */ } };
+  const pct = x => x.cur ? Math.round((x.price - x.cur) / x.cur * 1000) / 10 : null;
+  const mism = () => R.lines.filter(x => x.price !== x.quote);
+  const changes = () => R.lines.map(x => x.cur ? (x.price !== x.cur ? { kind: 'price', code: x.code, label: `${x.code} · Unit price`, from: x.cur, to: x.price, pct: pct(x) } : null) : { kind: 'add', code: x.code, label: `${x.code} · ${x.desc}`, from: '—', to: `Added at ${inr(x.price)} / ${x.uom}` }).filter(Boolean);
+  const sec = (id, title, sub, body, act = '') => `<section class="ps-section" aria-labelledby="${id}"><div class="ps-section__head"><div><h2 class="ps-section__title" id="${id}">${title}</h2>${sub ? `<p class="ps-section__sub">${sub}</p>` : ''}</div>${act}</div><div class="ps-section__body">${body}</div></section>`;
+  const open = r.status === 'buyer_review';
+  const render = () => { const rt = CREQ.route({ kind: r.kind, changes: changes(), value: r.value });
+    main.innerHTML = `<div class="ps-pagehead"><div class="ps-pagehead__text"><a class="ps-back" href="catalog-requests.html"><span class="ms" aria-hidden="true">arrow_back</span>Catalog Requests</a><h1 class="t-headline">Review ${esc(CAT.supName(r.supplier))}'s Upload</h1><p class="ps-pagehead__meta">${esc(r.id)} · ${CREQ.chip(r)} · ${esc(r.kind)}${c ? ` on <a href="catalog.html?id=${esc(c.id)}">${esc(c.name)}</a> (v${c.version})` : ''} · invitation ${esc(r.invite || '—')} · submitted ${esc(d(r.at))}</p></div></div>
+      ${!open ? `<div class="ps-alert"><span class="ms" aria-hidden="true">info</span><div class="ps-alert__text">This request is ${esc(CREQ.STATUS[r.status][1])}; the review is closed. <a href="catalog.html?id=${esc(r.cat)}&req=${esc(r.id)}">Open the request</a>.</div></div>` : ''}
+      <section class="ps-kpis" aria-label="Review summary">
+        ${[['Lines', R.lines.length, `${R.lines.filter(x => !x.cur).length} new · ${R.lines.filter(x => x.cur && x.price !== x.cur).length} price changes`, 'list', 'info'], ['Match the quotation', R.lines.length - mism().length, mism().length ? `${mism().length} differ — fix or return` : 'Every price matches', 'fact_check', mism().length ? 'danger' : 'success'], ['Highest increase', `${Math.max(0, ...R.lines.map(x => pct(x) || 0))}%`, `Above ${SET.riseThreshold}% goes to the category manager`, 'trending_up', 'warning'], ['Then goes to', rt.map(x => x.role).join(' → ') || 'No approval', rt[0]?.rule || '', 'how_to_reg', 'brand']].map(([l, v, s, i, t]) => `<div class="ps-kpi ps-kpi--${t}"><span class="ps-kpi__label"><span class="ps-kpi__icon" aria-hidden="true"><span class="ms">${i}</span></span><span>${l}</span></span><span class="ps-kpi__value" style="font-size:20px">${esc(String(v))}</span><span class="ps-kpi__sub">${esc(s)}</span></div>`).join('')}
+      </section>
+      ${sec('q-t', 'Supplier Quotation', 'Attached by the supplier when submitting. Confirm it before you forward; you may add the contract too.', `<div class="ps-row" style="gap:12px;padding:12px;border:1px solid var(--ps-line);border-radius:var(--ps-r-sm);flex-wrap:wrap"><span class="ms" aria-hidden="true">picture_as_pdf</span><div style="flex:1;min-width:220px"><strong>${esc(r.backing.file)}</strong><br><small class="ink-3">${esc(r.backing.ref)} · valid ${esc(d(r.backing.from))} – ${esc(d(r.backing.to))} · supplier declaration ticked</small></div>${R.confirmed ? CAT.chip('success', 'Confirmed by you', 'check') : CAT.chip('warning', 'Not confirmed yet')}<button type="button" class="ps-btn ps-btn--secondary ps-btn--sm" id="openq"><span class="ms" aria-hidden="true">open_in_new</span>Open</button>${open && !R.confirmed ? '<button type="button" class="ps-btn ps-btn--primary ps-btn--sm" id="confq">Confirm Quotation</button>' : ''}</div>
+        <div class="ps-formgrid" style="margin-top:12px">${IMUI.field('rv-ctr', 'Add a Contract', `<select class="ps-select" id="rv-ctr"${open ? '' : ' disabled'}><option value="">None</option>${CAT.CONTRACTS.filter(k => k.supplier === r.supplier).map(k => `<option value="${k.id}"${R.contract === k.id ? ' selected' : ''}>${k.id} · ${esc(k.title)}</option>`).join('')}</select>`, { opt: true, help: CAT.CONTRACTS.some(k => k.supplier === r.supplier) ? 'Links the prices to a contract too.' : 'No contract with this supplier.' })}</div>`)}
+      ${sec('l-t', 'Lines', 'Exact item codes from the invited categories, picked by the supplier (code, description and unit locked). Check each price against the quotation; you can change plants, lead time and the preferred flag.', `<div class="ps-table-scroll"><table class="ps-table ps-table--stack"><caption class="sr-only">Submitted lines</caption><thead><tr><th>Item</th><th>Plant</th><th class="num">Price</th><th class="num">On Quotation</th><th class="num">Current · Change</th><th class="num">MOQ</th><th class="num">Lead (days)</th><th>Preferred</th><th>Check</th></tr></thead><tbody>
+        ${R.lines.map((x, i) => { const p = pct(x); const bad = x.price !== x.quote; return `<tr${bad ? ' style="background:var(--ps-danger-bg, #fdecea)"' : ''}><td data-l="Item"><span class="cell-id">${esc(x.code)}</span> ${CAT.chip('success', 'Picked')}<br><small class="ink-3">${esc(x.desc)}<br>${esc(x.uom)} · SIN ${esc(x.sin)}</small></td>
+          <td data-l="Plant"><select class="ps-select ps-select--sm" data-i="${i}" data-f="plant"${open ? '' : ' disabled'} aria-label="Plant" style="min-width:112px">${inv.plants.map(pl => `<option${pl === x.plant ? ' selected' : ''}>${pl}</option>`).join('')}</select></td>
+          <td data-l="Price" class="num"><strong>${inr(x.price)}</strong></td><td data-l="On Quotation" class="num">${inr(x.quote)}</td><td data-l="Current · Change" class="num" style="white-space:nowrap">${x.cur ? `${inr(x.cur)}<br>${CAT.chip(p > SET.riseThreshold ? 'warning' : p < 0 ? 'success' : p === 0 ? '' : 'info', `${p > 0 ? '+' : ''}${p}%`)}` : CAT.chip('info', 'New line')}</td><td data-l="MOQ" class="num">${x.moq}</td>
+          <td data-l="Lead (days)" class="num"><input class="ps-input ps-input--sm num" type="number" min="0" data-i="${i}" data-f="lead" value="${x.lead}" style="width:64px"${open ? '' : ' disabled'} aria-label="Lead time"></td>
+          <td data-l="Preferred"><input type="checkbox" data-i="${i}" data-f="preferred"${x.preferred ? ' checked' : ''}${open ? '' : ' disabled'} aria-label="Preferred"></td>
+          <td data-l="Check" style="min-width:150px">${bad ? `<span class="ink-danger t-body-sm">Price ≠ quotation</span><br>${open ? `<button type="button" class="ps-btn ps-btn--text ps-btn--sm" data-useq="${i}">Use Quotation Price</button>` : ''}` : CAT.chip('success', 'Matches', 'check')}</td></tr>`; }).join('')}</tbody></table></div>`)}
+      ${open ? `<div class="ps-actionbar"><div class="ps-actionbar__sum"><div><span>Quotation</span><b class="${R.confirmed ? '' : 'ink-danger'}">${R.confirmed ? 'Confirmed' : 'Not confirmed'}</b></div><div><span>Differences</span><b class="${mism().length ? 'ink-danger' : ''}">${mism().length}</b></div><div><span>Forward to</span><b>${esc(rt.map(x => x.role).join(' → ') || 'No approval')}</b></div></div>
+        <div class="ps-actionbar__btns"><button type="button" class="ps-btn ps-btn--danger-outline" id="decline">Decline</button><button type="button" class="ps-btn ps-btn--secondary" id="back">Return to Supplier</button><button type="button" class="ps-btn ps-btn--primary" id="fwd"${R.confirmed && !mism().length ? '' : ' aria-disabled="true"'}><span class="ms" aria-hidden="true">send</span>Forward for Approval</button></div></div>` : ''}`;
+    const th = document.querySelector('.ps-topbar__h1'), mh = main.querySelector('.ps-pagehead h1'); if (th && mh && th !== mh) { th.innerHTML = mh.innerHTML; mh.remove(); } };
+  main.addEventListener('click', async e => { const t = e.target.closest('button'); if (!t) return;
+    if (t.getAttribute('aria-disabled') === 'true') { PS.toast(!R.confirmed ? 'Confirm the supplier quotation first.' : 'Some prices differ from the quotation. Use the quotation price or return it to the supplier.'); return; }
+    if (t.id === 'openq') { await CREQ.docViewer(r.backing, { ...r, changes: changes() }); return; }
+    if (t.id === 'confq') { await CREQ.docViewer(r.backing, { ...r, changes: changes() }); R.confirmed = true; keep(); render(); PS.toast('Quotation confirmed.'); return; }
+    if (t.dataset.useq) { const x = R.lines[+t.dataset.useq]; x.price = x.quote; keep(); render(); return; }
+    if (t.id === 'fwd') { if (!r.cat) { const k = { id: CAT.nextId(), name: `${CAT.supName(r.supplier)} Catalog`, type: 'internal', supplier: r.supplier, contract: '', start: inv?.from || '2027-01-01', end: inv?.to || '2027-12-31', status: 'draft', created: CAT.TODAY, cat: inv?.cats[0] || 'mro', items: R.lines.length, mkt: false, owner: CAT.OWNERS[0], org: 'PO-IN01', plants: [...new Set(R.lines.map(x => x.plant))], currency: inv?.currency || 'INR', terms: 'Net 30', inco: 'DAP', desc: '', files: [], modified: [CAT.TODAY, CREQ.ME, 'from supplier upload'], spend: 0, orders: 0, blocked: 0, version: 1, channel: 'supplier', backing: r.backing };
+        db.catalogs.unshift(k); CAT.persist('catalogs'); r.cat = k.id; r.value = R.lines.reduce((t, x) => t + x.price * x.moq * 12, 0); }
+      Object.assign(r, { reviewed: true, changes: changes(), maxRise: Math.max(0, ...R.lines.map(x => pct(x) || 0)), extra: 'quotation-based', what: `Supplier upload · ${R.lines.length} lines · ${changes().length} changes`, contractRef: R.contract });
+      CREQ.log(r, 'Buyer review done · forwarded'); CREQ.submit(r); if (inv) { inv.status = 'uploaded'; CAT.persistInvites(); }
+      localStorage.removeItem(KEY); location.href = `catalog.html?id=${r.cat}&req=${r.id}`; return; }
+    if (t.id === 'back') { const x = await CREQ.reasonDialog({ title: 'Return to the supplier?', text: `${esc(CAT.supName(r.supplier))} sees the reason in the portal, can fix the lines and submit again.`, codes: CREQ.REASONS.back, noteLabel: 'Message to the supplier', noteRequired: true, confirm: 'Return to Supplier' });
+      if (!x.ok) return; r.status = 'returned'; r.returned = { code: x.code, note: x.note, by: CREQ.ME + ' (buyer review)', at: CAT.TODAY }; CREQ.log(r, `Returned to supplier · ${x.code}`); CREQ.save(); if (inv) { inv.status = 'viewed'; CAT.persistInvites(); } render(); PS.toast(`Returned to ${CAT.supName(r.supplier)}.`); return; }
+    if (t.id === 'decline') { const x = await CREQ.reasonDialog({ title: 'Decline this upload?', text: 'The request is cancelled and the invitation closed. The catalog doesn\'t change.', codes: CREQ.REASONS.decline, confirm: 'Decline', danger: true });
+      if (!x.ok) return; CREQ.cancel(r, x.code); if (inv) { inv.status = 'closed'; CAT.persistInvites(); } render(); PS.toast(`${r.id} declined.`); } });
+  main.addEventListener('change', e => { const t = e.target; if (t.id === 'rv-ctr') { R.contract = t.value; keep(); return; } if (t.dataset.i === undefined) return; const x = R.lines[+t.dataset.i];
+    x[t.dataset.f] = t.dataset.f === 'preferred' ? t.checked : t.dataset.f === 'lead' ? Math.max(0, +t.value || 0) : t.value; keep(); render(); });
+  render();
+}
+</script>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

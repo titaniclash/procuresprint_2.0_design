@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalog Requests</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400,0..1,0&display=swap">
+<link rel="stylesheet" href="/src/styles/tokens.css">
+<link rel="stylesheet" href="/src/styles/ps.css">
+</head>
+<!-- Catalog Management · Catalog requests (approver inbox and requester list; opens the C05 approval task). Every request from every channel,
+     with the PR state model: Draft · Returned · Withdrawn · Submitted · Validation errors · Pending buyer review · Pending approval (level n) ·
+     Clarification requested · Completed · Cancelled (BRD v5 Stages & Statuses). Archetype: Workbench. -->
+<body data-shell="buyer" data-root=".." data-group="procurement" data-module="catalog-requests" data-crumbs="Procurement|E-Catalog|Catalog Requests">
+<main id="main"><p class="t-body-md ink-3">Loading…</p></main>
+<script src="/assets/js/ps.js"></script>
+<script src="/assets/js/item-ui.js"></script>
+<script src="/assets/js/cat.js"></script>
+<script src="/assets/js/cat-req.js"></script>
+<script>
+{
+  const { db, esc, d, inr } = CAT;
+  const ST = CREQ.STATUS;
+  const rows = [...db.requests].reverse().map(r => { const c = CAT.get(r.cat); const L = r.levels?.[r.level - 1];
+    const mine = ['returned', 'withdrawn', 'clarification', 'validation', 'draft'].includes(r.status) || r.status === 'buyer_review';
+    return { ...r, catName: c ? c.name : (r.what.split(' · ')[1] || 'New catalog'), sup: CAT.supName(c?.supplier || r.supplier), with: r.status === 'pending' ? `${L.person} · ${L.role}` : mine ? `${CREQ.ME} (you)` : '—', waited: CAT.days(r.at, CAT.TODAY),
+      tags: [r.status, ST[r.status][2] === 'In progress' ? 'progress' : '', mine && CAT.OPEN.includes(r.status) ? 'mine' : '', r.status === 'pending' ? 'approve' : '', r.kind.toLowerCase()].filter(Boolean).join(' ') }; });
+  const n = t => rows.filter(r => r.tags.split(' ').includes(t)).length;
+  window.PAGE = {
+    title: 'Catalog Requests',
+    meta: () => 'Every catalog request from every channel, with the same statuses as purchase requests. Open one to approve, reject with a reason code, ask for clarification, reply, withdraw or resubmit.',
+    statuses: Object.fromEntries(Object.entries(ST).map(([k, v]) => [k, [v[0], v[1]]])),
+    pageActions: [{ label: 'Catalog Management', icon: 'arrow_back', href: 'e-catalogue.html' }],
+    kpis: [
+      { label: 'Waiting for approval', match: 'approve', icon: 'how_to_reg', tone: 'info', meta: () => `Reminder after ${db.settings.remindH} h, escalation after ${db.settings.escalateH} h` },
+      { label: 'Need you', match: 'mine', icon: 'assignment_late', tone: 'warning', meta: () => 'Returned, withdrawn, clarification, validation errors or buyer review' },
+      { label: 'In progress', match: 'progress', icon: 'pending', tone: 'brand', meta: () => 'Submitted and not yet completed' },
+      { label: 'Completed', match: 'completed', icon: 'task_alt', tone: 'success', meta: () => `${n('cancelled')} cancelled` },
+    ],
+    tableTitle: 'All requests', search: 'Search by request, catalog, supplier or change…',
+    create: [{ label: 'New Catalog', icon: 'add', href: 'catalog-create.html' }],
+    views: [{ label: 'All', match: '' }, { label: 'To approve', match: 'approve' }, { label: 'Need me', match: 'mine' }, { label: 'Pending buyer review', match: 'buyer_review' }, { label: 'Clarification', match: 'clarification' }, { label: 'Returned', match: 'returned' }, { label: 'Completed', match: 'completed' }, { label: 'Cancelled', match: 'cancelled' }],
+    columns: [
+      { key: 'id', label: 'Request', sticky: true, sort: true, render: r => `<button type="button" class="ps-btn ps-btn--text ps-btn--sm cell-id" data-task="${esc(r.id)}">${esc(r.id)}</button>` },
+      { key: 'kind', label: 'Type', sort: true },
+      { key: 'status', label: 'Status', render: r => CREQ.chip(r) },
+      { key: 'catName', label: 'Catalog', sort: true, render: r => r.cat ? `<a href="catalog.html?id=${esc(r.cat)}">${esc(r.catName)}</a><br><small class="ink-3">${esc(r.cat)}</small>` : `${esc(r.catName)}<br><small class="ink-3">not created yet</small>` },
+      { key: 'what', label: 'Change', wrap: true },
+      { opt: true, key: 'channel', label: 'Channel', render: r => esc(CREQ.channel(r.channel)) },
+      { opt: true, key: 'sup', label: 'Supplier', sort: true },
+      { opt: true, key: 'value', label: 'Value', render: r => r.value ? inr(r.value) : '<span class="ink-3">—</span>' },
+      { key: 'with', label: 'With', render: r => esc(r.with) },
+      { key: 'at', label: 'Raised', sort: true, render: r => `<span class="cell-2line">${esc(d(r.at))}<small>${esc(r.by)}</small></span>` + (r.status === 'pending' && r.waited * 24 >= db.settings.escalateH ? H.age(r.waited + ' days', 'soon') : '') },
+    ],
+    bulk: ['Export selected'],
+    rows,
+    rowAction: r => r.status === 'buyer_review' ? `<a class="ps-btn ps-btn--secondary ps-btn--sm" href="catalog-review.html?id=${esc(r.id)}">Review</a>` : r.status === 'validation' ? `<a class="ps-btn ps-btn--secondary ps-btn--sm" href="catalog-upload.html?req=${esc(r.id)}">Fix rows</a>` : `<button type="button" class="ps-btn ps-btn--${r.status === 'pending' ? 'primary' : 'secondary'} ps-btn--sm" data-task="${esc(r.id)}">${r.status === 'pending' ? 'Approve' : 'Open'}</button>`,
+    note: 'Sample data: one request in each status. You act as Rahul Verma (catalog owner); in an approval task switch to the approver to decide it.',
+  };
+  document.addEventListener('click', e => { const b = e.target.closest('[data-task]'); if (!b) return; const r = db.requests.find(x => x.id === b.dataset.task); if (!r) return;
+    CREQ.task(r, { onDone: () => location.reload(), onEdit: r.cat ? x => { location.href = r.kind === 'New' ? `catalog-create.html?id=${r.cat}&req=${x.id}` : `catalog.html?id=${r.cat}&req=${x.id}`; } : null }); });
+}
+</script>
+<script src="/assets/js/workbench.js"></script>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -3,6 +3,9 @@
    - types are Contract and Internal (was Independent); catalog number CAT + YY + 5 digits
    - BR-C01 supplier active and not purchase-blocked · BR-C02 plants belong to the purchasing org's companies · BR-C03 only executed contracts without a catalog · BR-C04 validity inside contract validity and the settings maximum
    - BR-C13 inside a catalog only Update, Extend and Block / Retire, each a request that goes for approval (PS-325, PS-326)
+   v5 FINAL (BRD pack + process flow, 10 Dec): catalog statuses Active / Blocked / Expired / Terminated (Draft = a new-catalog request not yet completed);
+   requests follow the PR state model (cat-req.js); lines carry SIN, price unit, order multiple, five charges with a model, preferred, warranty, plants;
+   catalog settings (C08) hold every configurable number.
    Sample data only. Changes made while clicking through are kept in localStorage. */
 {
   const TODAY = '2026-12-02';
@@ -22,7 +25,12 @@
     ['SUP-00270', 'Diversey India', 'active'], ['SUP-00412', 'Avery Dennison India', 'active'], ['SUP-00433', 'Bosch Industrial', 'blocked'],
     ['SUP-00450', 'Kores Office', 'inactive'],
     ['SUP-00275', 'Schneider Electric India', 'active'], ['SUP-00290', 'NetCore IT Services', 'active'], ['SUP-00295', 'Merck Life Science India', 'active'],
+    ['SUP-00480', 'Aster Components Ltd', 'active'],
   ].map(([id, name, status]) => ({ id, name, status }));
+  /* supplier → registered material categories (VendorMaterialCategoryMapping) and supplier-portal access; a supplier only ever sees items of these (BR-C43) */
+  const REG = { 'SUP-00480': ['mro', 'safety'], 'SUP-00107': ['mro', 'safety'], 'SUP-00218': ['safety'], 'SUP-00112': ['packaging'], 'SUP-00104': ['office'], 'SUP-00270': ['facilities'], 'SUP-00231': ['lab'], 'SUP-00295': ['lab'], 'SUP-00101': ['it'], 'SUP-00275': ['electrical'], 'SUP-00261': ['electrical'], 'SUP-00255': ['furniture'], 'SUP-00412': ['office', 'packaging'], 'SUP-00433': ['mro'], 'SUP-00450': ['office'], 'SUP-00240': ['facilities'] };
+  const PORTAL = id => !['SUP-00240', 'SUP-00450'].includes(id);   /* Johnson Controls and Kores have no supplier-portal user */
+  const eligible = (id, cat) => { const s = sup(id); const why = !s ? 'Unknown supplier' : s.status !== 'active' ? (s.status === 'blocked' ? 'Purchase-blocked' : 'Inactive') : !PORTAL(id) ? 'No supplier-portal user' : cat && !(REG[id] || []).includes(cat) ? 'Not registered for this category' : ''; return { ok: !why, why }; };
   const sup = id => SUPPLIERS.find(s => s.id === id);
 
   /* contracts: BR-C03 only executed contracts without a catalog can be picked */
@@ -64,6 +72,10 @@
     ['CAT2600013', 'Lab & Testing Consumables Catalog', 'contract', 'SUP-00295', 'CTR-2016', '2026-03-01', '2027-02-28', 'active', '2026-02-20', 'lab', 132, 'mkt'],
     ['CAT2400002', 'Electrical Components Catalog', 'contract', 'SUP-00261', 'CTR-2006', '2025-01-01', '2025-12-31', 'expired', '2024-12-15', 'electrical', 310, ''],
     ['CAT2400001', 'Cleaning Supplies Catalog', 'internal', 'SUP-00270', '', '2024-11-01', '2025-10-31', 'expired', '2024-11-05', 'facilities', 74, ''],
+    /* v5 lifecycle samples: expired inside the 90-day grace (Extend allowed), blocked automatically because the supplier is purchase-blocked (BR-C24), terminated after a vendor dispute (BR-C52) */
+    ['CAT2500014', 'Labels & Printing Catalog', 'internal', 'SUP-00412', '', '2025-11-21', '2026-11-20', 'expired', '2025-11-10', 'office', 96, ''],
+    ['CAT2600015', 'Power Tools Catalog', 'contract', 'SUP-00433', 'CTR-2012', '2026-06-01', '2027-05-31', 'blocked', '2026-05-20', 'mro', 64, ''],
+    ['CAT2500007', 'Stationery Catalog (Kores)', 'internal', 'SUP-00450', '', '2025-04-01', '2026-03-31', 'terminated', '2025-03-20', 'office', 140, ''],
   ];
   const CATALOGS = C0.map(([id, name, type, supplier, contract, start, end, status, created, cat, items, mkt]) => {
     const c = contract && ctr(contract);
@@ -71,7 +83,13 @@
       desc: { mro: 'Bearings, fasteners, hand tools and lubricants for plant maintenance.', it: 'Laptops, monitors and accessories at contract prices.', office: 'Stationery, paper and desk supplies for all offices.', safety: 'Gloves, masks, ear plugs and first-aid refills.', electrical: 'LED lighting, switchgear, cables and wiring accessories.', furniture: 'Desks, chairs and storage for offices and plants.', packaging: 'Cartons, tapes and stretch film for dispatch.', services: 'Helpdesk, device setup and network support at rate-card prices.', facilities: 'Cleaning chemicals, hygiene kits and housekeeping services.', lab: 'Gloves, pipette tips and glassware for QC labs.' }[cat] || '',
       files: id === 'CAT2600003' ? ['CTR-2002_price-list.xlsx', 'MRO-spec-sheets.pdf'] : [], modified: id === 'CAT2600003' ? ['2026-11-18', 'Priya Nair', 'update IR-CAT-0042 approved'] : [created, 'Rahul Verma', 'created'],
       spend: { CAT2600001: 21400000, CAT2600002: 1860000, CAT2600003: 3840000, CAT2600004: 2950000, CAT2600005: 1120000, CAT2600009: 1640000, CAT2600010: 980000, CAT2600011: 2100000, CAT2600012: 760000, CAT2600013: 540000 }[id] || 0, orders: { CAT2600001: 96, CAT2600002: 1240, CAT2600003: 412, CAT2600004: 188, CAT2600005: 302, CAT2600009: 146, CAT2600010: 64, CAT2600011: 38, CAT2600012: 210, CAT2600013: 97 }[id] || 0,
-      blocked: id === 'CAT2600003' ? 7 : 0 };
+      blocked: id === 'CAT2600003' ? 7 : 0, version: id === 'CAT2600003' ? 4 : 1,
+      /* how the catalog came in (BR-C28) and the document that backs its prices (BR-C30) */
+      channel: contract ? 'contract' : { CAT2600002: 'upload', CAT2600005: 'supplier', CAT2600012: 'document', CAT2600007: 'form' }[id] || 'form',
+      backing: contract ? { type: 'Contract in Procuresprint', ref: contract, from: c.start, to: c.end, file: `${contract}_signed.pdf` }
+        : { type: id === 'CAT2600005' ? 'Supplier quotation' : 'Signed price agreement / MSA', ref: 'Q-' + id.slice(-4), from: start, to: end, file: `${id}_price-backing.pdf` },
+      blockReason: id === 'CAT2600015' ? 'Supplier Bosch Industrial is purchase-blocked in the supplier master (automatic, BR-C24)' : '',
+      termReason: id === 'CAT2500007' ? ['Vendor dispute', '2026-02-12', 'John Doe · Procurement manager'] : null };
   });
 
   /* catalog items for the detail page (the first 8 are the rows designed in Figma "Catalog Detail") */
@@ -85,10 +103,47 @@
     ['G-100322', 'O-RING KIT, NITRILE, 382 PC', 'OR-382', 'KIT', 1380, 1, 6, 'active'], ['G-100336', 'THREAD SEAL TAPE, PTFE, 12 MM', 'TS-12', 'EA', 45, 50, 2, 'active'],
     ['G-100341', 'GEAR OIL, ISO VG 220, 20 L', 'GO-220-20', 'EA', 7400, 1, 8, 'active'], ['G-100357', 'ANGLE GRINDER DISC, 4 IN, PK25', 'AGD-4-25', 'PK', 990, 2, 3, 'active'],
   ];
-  const ITEMS = ITEM0.map(([code, desc, part, uom, price, moq, lead, status]) => ({ code, desc, part, uom, price, moq, lead, status }));
+  /* line fields from the BRD (Catalog Fields 22–47): SIN, price unit, order multiple, five charges each with a model, warranty, plants, preferred */
+  const CHARGES = [['freight', 'Freight'], ['install', 'Installation'], ['loading', 'Loading / unloading'], ['insurance', 'Insurance'], ['other', 'Other charges']];
+  const MODELS = { order: 'Flat per order', unit: 'Per unit', pct: '% of net value' };
+  /* item master by category (Active, catalog-eligible, with the plants each item is extended to) — what lines can be picked from */
+  const MASTER = {
+    mro: ITEM0.map(([code, desc, , uom]) => ({ code, desc, uom, plants: code === 'G-100318' ? ['Chennai'] : ['Chennai', 'Pune', 'Bangalore'], status: code === 'G-100251' ? 'blocked' : 'active' })),
+    safety: [['S-200110', 'GLOVES, NITRILE, CUT RESISTANT, L', 'PAIR'], ['S-200118', 'SAFETY GOGGLES, ANTI-FOG, CLEAR', 'EA'], ['S-200125', 'EAR PLUGS, FOAM, PK200', 'PK'], ['S-200131', 'HARD HAT, HDPE, WHITE', 'EA'], ['S-200140', 'RESPIRATOR, N95, PK20', 'PK'], ['S-200152', 'SAFETY SHOES, S3, SIZE 9', 'PAIR']].map(([code, desc, uom]) => ({ code, desc, uom, plants: ['Chennai', 'Pune'], status: 'active' })),
+  };
+  const ITEMS = ITEM0.map(([code, desc, part, uom, price, moq, lead, status], i) => ({ code, desc, part, sin: part, uom, price, priceUnit: 1, moq, mult: [1, 1, 1, 1, 5, 12, 10, 1][i % 8], lead, status,
+    charges: i % 3 === 0 ? { freight: [150, 'order'] } : i % 3 === 1 ? { freight: [2, 'pct'], loading: [40, 'order'] } : {}, preferred: i % 4 !== 3, warranty: [12, 0, 0, 24, 0, 0, 0, 12][i % 8], plants: ['Chennai', 'Pune'], match: 'picked' }));
+  /* net = qty × price; total adds every charge by its model (BRD fields 38–39) */
+  const chargeAmt = (x, qty) => Object.entries(x.charges || {}).reduce((t, [, [a, m]]) => t + (m === 'order' ? a : m === 'unit' ? a * qty : (x.price * qty) * a / 100), 0);
+  const totalAt = (x, qty = x.moq) => x.price * qty / (x.priceUnit || 1) + chargeAmt(x, qty);
+  const chargeText = x => { const e = Object.entries(x.charges || {}); return e.length ? e.map(([k, [a, m]]) => `${CHARGES.find(c => c[0] === k)[1]} ${m === 'pct' ? a + '%' : inr(a) + (m === 'unit' ? '/unit' : '/order')}`).join(' · ') : 'None'; };
 
   /* change requests (PS-325 update/extend, PS-326 block/unblock/retire) */
-  const REQ0 = [{ id: 'CR26000042', cat: 'CAT2600003', kind: 'Update', what: 'Price revision for 18 items', by: 'Priya Nair', at: '2026-11-12', status: 'approved' }];
+  /* approver roles from the approval matrix (BR-C49) and who holds them in the sample */
+  const ROLES = { lead: ['Category buyer lead', 'Meera Iyer'], manager: ['Category manager', 'Ananya Rao'], head: ['Procurement head', 'Vikram Sen'], pm: ['Procurement manager', 'John Doe'] };
+  const L = (role, rule, done) => ({ role: ROLES[role][0], person: ROLES[role][1], rule, ...(done ? { decided: 'approved', at: done[0], note: done[1] || '' } : {}) });
+  const BK = (type, ref, file, from = '2026-11-01', to = '2027-10-31') => ({ type, ref, file, from, to });
+  /* one request per status of the PR state model, so every screen has something to show */
+  const REQ0 = [
+    { id: 'CR26000042', cat: 'CAT2600003', kind: 'Update', channel: 'form', what: 'Price revision for 18 items', by: 'Priya Nair', at: '2026-11-12', status: 'completed', levels: [L('manager', 'AM-04 · price increase above 5%', ['2026-11-14'])], level: 1, backing: BK('Contract amendment', 'CTR-2002-A1', 'CTR-2002_amendment-1.pdf'),
+      changes: [{ kind: 'price', code: 'G-100208', label: 'G-100208 · Unit price', from: 365, to: 395, pct: 8.2 }, { kind: 'price', code: 'G-100221', label: 'G-100221 · Unit price', from: 6600, to: 6850, pct: 3.8 }] },
+    { id: 'CR26000043', cat: 'CAT2600002', kind: 'Update', channel: 'form', what: '3 price changes · v1 → v2', by: 'Rahul Verma', at: '2026-11-28', status: 'pending', level: 1, levels: [L('manager', 'AM-04 · price increase above 5% (highest +7.4%)')],
+      backing: BK('Supplier quotation', 'STP-Q-88213', 'Staples_quote_88213.pdf'), reason: 'Q4 price revision from Staples; paper mill price rise.', maxRise: 7.4,
+      changes: [{ kind: 'price', code: 'G-200208', label: 'G-200208 · Unit price', from: 368, to: 395, pct: 7.3 }, { kind: 'price', code: 'G-201215', label: 'G-201215 · Unit price', from: 1210, to: 1240, pct: 2.5 }, { kind: 'price', code: 'G-203230', label: 'G-203230 · Unit price', from: 3050, to: 2975, pct: -2.5 }] },
+    { id: 'CR26000044', cat: 'CAT2600006', kind: 'New', channel: 'contract', what: 'New catalog from contract CTR-2004 · 38 lines', by: 'Rahul Verma', at: '2026-11-25', status: 'pending', level: 2,
+      levels: [L('lead', 'AM-01 · new catalog', ['2026-11-26', 'Lines match the contract.']), L('head', 'AM-02 · value above USD 50,000 (USD 94,000)')], value: 7800000,
+      backing: BK('Contract in Procuresprint', 'CTR-2004', 'CTR-2004_signed.pdf', '2026-05-01', '2027-04-30'), reason: 'Lab supplies for Chennai and Pune; contract added two plants, so approval is not skipped (AM-11).' },
+    { id: 'CR26000045', cat: 'CAT2600007', kind: 'New', channel: 'upload', what: 'New catalog · 42 lines from a price list', by: 'Rahul Verma', at: '2026-11-27', status: 'clarification', level: 1, levels: [L('lead', 'AM-01 · new catalog · AM-12 quotation-based')], value: 1260000,
+      backing: BK('Supplier quotation', 'JCI-Q-2026-117', 'JohnsonControls_quote_117.pdf'), reason: 'Facility maintenance consumables for Pune.',
+      thread: [{ who: 'Meera Iyer · Category buyer lead', at: '2026-11-29', text: 'Freight is per order on the quote but per unit on 6 lines here. Which is right?' }] },
+    { id: 'CR26000046', cat: 'CAT2600008', kind: 'New', channel: 'contract', what: 'New catalog from contract CTR-2005 · 24 lines', by: 'Rahul Verma', at: '2026-11-20', status: 'returned', level: 1, levels: [L('lead', 'AM-11 · contract catalog with longer validity')], value: 2400000,
+      backing: BK('Contract in Procuresprint', 'CTR-2005', 'CTR-2005_signed.pdf', '2026-07-01', '2027-06-30'), returned: { code: 'Missing or wrong information', note: 'Bangalore isn\'t in the contract scope. Remove it or attach the amendment.', by: 'Meera Iyer', at: '2026-11-22' } },
+    { id: 'CR26000047', cat: 'CAT2600005', kind: 'Update', channel: 'supplier', what: 'Supplier upload · 3M India · 6 lines', by: '3M India (supplier portal)', at: '2026-12-01', status: 'buyer_review', level: 0, levels: [], invite: 'INV2600003', supplier: 'SUP-00218',
+      backing: BK('Supplier quotation', '3M-Q-55102', '3M_quotation_55102.pdf', '2026-12-01', '2027-11-30'), reason: 'Revised safety prices and two new lines for Chennai and Pune (invitation INV2600003).' },
+    { id: 'CR26000048', cat: '', kind: 'New', channel: 'upload', what: 'Price list upload · Aster Components · 12 rows, 6 need fixing', by: 'Rahul Verma', at: '2026-12-02', status: 'validation', level: 0, levels: [], supplier: 'SUP-00480', upload: 'aster_pricelist_dec.xlsx', errors: ['6 of 12 rows failed the checks. Fix them, or submit the valid rows only.'] },
+    { id: 'CR26000041', cat: 'CAT2600012', kind: 'Block', channel: 'form', what: 'Block for stock-take', by: 'Rahul Verma', at: '2026-12-01', status: 'withdrawn', level: 1, levels: [L('lead', 'AM-07 · block / unblock')], reason: 'Stock-take at Pune.', withdrawn: { code: 'Raised by mistake', at: '2026-10-02' } },
+    { id: 'CR26000039', cat: 'CAT2500007', kind: 'Terminate', channel: 'form', what: 'Terminate · vendor dispute', by: 'Rahul Verma', at: '2026-02-09', status: 'completed', level: 1, levels: [L('pm', 'AM-09 · terminate', ['2026-02-12', 'Dispute confirmed by legal.'])], code: 'Vendor dispute' },
+  ];
 
   /* items buyers can order (shared by the E-Catalog grid view and Catalog Items) */
   const SHOP_CATS = { IT: ['IT Hardware', 'laptop_mac'], SW: ['Software Licenses', 'apps'], OS: ['Office Supplies', 'inventory_2'], MRO: ['MRO', 'construction'], PS: ['Professional Services', 'support_agent'], FAC: ['Facility', 'cleaning_services'], EL: ['Electrical', 'electrical_services'], FUR: ['Furniture', 'chair'], PKG: ['Packaging', 'inventory_2'], LAB: ['Laboratory', 'science'] };
@@ -125,10 +180,23 @@
   const SHOP_CATALOG = { dell: 'CAT2600001', staples: 'CAT2600002', grainger: 'CAT2600003', m3: 'CAT2600005', uline: 'CAT2600004', schneider: 'CAT2600009', godrej: 'CAT2600010', netcore: 'CAT2600011', diversey: 'CAT2600012', merck: 'CAT2600013' };
 
   /* store */
-  const KEY = 'cat-v1:';
+  const KEY = 'cat-v2:';
   const load = (k, seed) => { try { const v = localStorage.getItem(KEY + k); return v ? JSON.parse(v) : seed; } catch { return seed; } };
   const save = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch { /* storage unavailable */ } };
-  const db = { catalogs: load('catalogs', CATALOGS), requests: load('requests', REQ0) };
+  /* catalog settings (C08). Defaults from the BRD; the admin changes them on catalog-settings.html */
+  const SETTINGS0 = { riseThreshold: 5, valueThresholdUSD: 50000, usdRate: 83, maxMonths: 24, graceDays: 90, contractSkip: true, approvalRequired: true, recheckBeforePO: false,
+    alerts: [30, 15, 7], moqAction: 'warn', remindH: 24, escalateH: 48, retentionYears: 8, ocrConfidence: 90, matchConfidence: 85, aiOn: true, supplierUpload: true, maxFileMB: 20, inviteDays: 14 };
+  /* supplier upload invitations (C13 / C15): Draft → Sent → Viewed → Uploaded → Closed; Expired after the due date; Revoked by the buyer */
+  const INV0 = [
+    ['INV2600001', 'SUP-00480', ['mro', 'safety'], ['Chennai', 'Pune'], 'selected', ['G-100208', 'G-100215', 'G-100221', 'G-100244', 'G-100263', 'S-200110', 'S-200118', 'S-200140'], '2026-11-28', '2026-12-12', 'viewed', ''],
+    ['INV2600002', 'SUP-00107', ['safety'], ['Chennai', 'Pune'], 'all', [], '2026-11-30', '2026-12-20', 'sent', ''],
+    ['INV2600003', 'SUP-00218', ['safety'], ['Chennai', 'Pune'], 'all', [], '2026-11-20', '2026-12-05', 'uploaded', 'CR26000047'],
+    ['INV2600004', 'SUP-00112', ['packaging'], ['Chennai'], 'all', [], '2026-11-01', '2026-11-25', 'expired', ''],
+    ['INV2600005', 'SUP-00104', ['office'], ['Mumbai', 'Gurugram'], 'all', [], '2026-02-20', '2026-03-05', 'closed', ''],
+    ['INV2600006', 'SUP-00270', ['facilities'], ['Pune'], 'selected', [], '2026-10-10', '2026-10-24', 'revoked', ''],
+    ['INV2600007', 'SUP-00231', ['lab'], ['Chennai', 'Pune'], 'all', [], '2026-12-02', '2026-12-16', 'draft', ''],
+  ].map(([id, supplier, cats, plants, scope, items, sent, due, status, req]) => ({ id, supplier, cats, plants, scope, items, sent, due, status, req, currency: 'INR', from: '2027-01-01', to: '2027-12-31', by: 'Rahul Verma', log: [] }));
+  const db = { catalogs: load('catalogs', CATALOGS), requests: load('requests', REQ0), settings: { ...SETTINGS0, ...load('settings', {}) }, invites: load('invites', INV0) };
   /* a browser that saved catalogs before new sample catalogs were added gets them too, and their marketplace flag */
   CATALOGS.forEach(c => { const x = db.catalogs.find(k => k.id === c.id); if (!x) db.catalogs.push(c); else if (c.mkt && !x.mkt) { x.mkt = true; x.desc = x.desc || c.desc; } });
   const persist = k => save(k, db[k]);
@@ -140,10 +208,14 @@
   const nextId = () => { const yy = TODAY.slice(2, 4); const n = db.catalogs.filter(c => c.id.startsWith('CAT' + yy)).map(c => +c.id.slice(5)).reduce((a, b) => Math.max(a, b), 0) + 1; return `CAT${yy}${String(n).padStart(5, '0')}`; };
   /* catalog request number: CR + YY + 6 digits (PS-325) */
   const nextReq = () => 'CR' + TODAY.slice(2, 4) + String(42 + db.requests.length).padStart(6, '0');
-  const pending = id => db.requests.filter(r => r.cat === id && r.status === 'pending');
+  /* the open request of a catalog (BR-C51: one at a time); Returned / Withdrawn stay open until resubmitted or cancelled */
+  const OPEN = ['draft', 'submitted', 'validation', 'buyer_review', 'pending', 'clarification', 'returned', 'withdrawn'];
+  const pending = id => db.requests.filter(r => r.cat === id && OPEN.includes(r.status));
   const eligibleContracts = () => CONTRACTS.filter(c => c.status === 'executed' && !db.catalogs.some(k => k.contract === c.id));
   const TYPE = { contract: 'Contract', internal: 'Internal' };
-  const STATUS = { active: ['success', 'Active'], draft: ['warning', 'Draft'], expired: ['danger', 'Expired'], blocked: ['danger', 'Blocked'], retired: ['', 'Retired'], pending: ['info', 'Pending approval'] };
+  /* catalog statuses (BRD Stages & Statuses). 'draft' = a new-catalog request that isn't completed yet, so the catalog isn't usable */
+  const STATUS = { active: ['success', 'Active'], draft: ['warning', 'Draft'], expired: ['danger', 'Expired'], blocked: ['danger', 'Blocked'], terminated: ['', 'Terminated'], pending: ['info', 'Pending approval'] };
+  const graceLeft = c => c.status === 'expired' ? db.settings.graceDays - days(c.end, TODAY) : null;   /* days left to extend an expired catalog (BR-C53) */
   const chip = (tone, label, icon) => `<span class="ps-chip${tone ? ' ps-chip--' + tone : ''}">${icon ? `<span class="ms" aria-hidden="true">${icon}</span>` : ''}${esc(label)}</span>`;
   const status = s => chip(...(STATUS[s] || ['', s]));
   const typeChip = t => chip(t === 'contract' ? 'info' : '', TYPE[t]);
@@ -164,7 +236,7 @@
   /* one horizontal progress for a catalog's life: details → items → approval → active, plus a closing step once it ends.
      journey('items') for a step name, or journey(catalog) to read it from the catalog's status, items and open requests. */
   const STEPS = [['details', 'Catalog details', 'Header, supplier, validity'], ['items', 'Add items', 'Items and prices'], ['approval', 'Approval', 'Approver checks it'], ['active', 'Active', 'Buyers can order']];
-  const ENDS = { expired: ['Expired', 'Extend to use again'], blocked: ['Blocked', 'Ordering stopped'], retired: ['Retired', 'Kept for history'] };
+  const ENDS = { expired: ['Expired', 'Extend within the grace period'], blocked: ['Blocked', 'Ordering stopped'], terminated: ['Terminated', 'Final · view and export only'] };
   const journey = at => {
     let k, end = null;
     if (typeof at === 'string') k = STEPS.findIndex(x => x[0] === at);
@@ -178,5 +250,6 @@
     return rows; };
   const left = c => days(TODAY, c.end);
 
-  window.CAT = { journey, PHOTOS, photo, art, catalogArt, SHOP_CATS, SHOP_ITEMS, SHOP_CATALOG, cartLoad, cartSave, TODAY, MAX_MONTHS, esc, d, inr, days, addMonths, SUPPLIERS, sup, supName, CONTRACTS, ctr, ORGS, OWNERS, CATEGORIES, catName, catIcon, ITEMS, db, persist, reset, get, nextId, nextReq, pending, eligibleContracts, TYPE, STATUS, chip, status, typeChip, left };
+  const INV_STATUS = { draft: ['warning', 'Draft'], sent: ['info', 'Sent'], viewed: ['info', 'Viewed'], uploaded: ['ai', 'Uploaded'], closed: ['success', 'Closed'], expired: ['danger', 'Expired'], revoked: ['', 'Revoked'] };
+  window.CAT = { REG, PORTAL, eligible, MASTER, INV_STATUS, invStatus: s => chip(...(INV_STATUS[s] || ['', s])), CHARGES, MODELS, chargeAmt, totalAt, chargeText, OPEN, graceLeft, SETTINGS0, saveSettings: () => save('settings', db.settings), persistInvites: () => save('invites', db.invites), journey, PHOTOS, photo, art, catalogArt, SHOP_CATS, SHOP_ITEMS, SHOP_CATALOG, cartLoad, cartSave, TODAY, get MAX_MONTHS() { return db.settings.maxMonths; }, esc, d, inr, days, addMonths, SUPPLIERS, sup, supName, CONTRACTS, ctr, ORGS, OWNERS, CATEGORIES, catName, catIcon, ITEMS, db, persist, reset, get, nextId, nextReq, pending, eligibleContracts, TYPE, STATUS, chip, status, typeChip, left };
 }

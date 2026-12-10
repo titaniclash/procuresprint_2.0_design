@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upload Price List</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400,0..1,0&display=swap">
+<link rel="stylesheet" href="/src/styles/tokens.css">
+<link rel="stylesheet" href="/src/styles/ps.css">
+</head>
+<!-- Catalog Management · Bulk upload: template, upload, validation (UI screen C17) with line matching (C03 for buyer lines). Channel 2 of BRD v5 FINAL.
+     1 Download template (first step, 8 Dec review) → 2 Upload → 3 Check rows: each row validated separately; valid rows go on, failed rows come back in an
+     error file (BR-C17). Matching: previous SIN mapping → MPN + manufacturer → GTIN → description (≥ 85%) → no match (BR-C18); no match → link an item or
+     raise a new item request in the item workflow, the line waits (BR-C19). Duplicate item + plant flagged (BR-C47); overlap with an active catalog of the
+     same supplier blocks and points to an Update (BR-C46). 4 Price backing + declaration → submit as a catalog request.
+     ?cat=CAT… uploads into an existing catalog (Update) · ?req=CR… reopens a request with validation errors. -->
+<body data-shell="buyer" data-root=".." data-group="procurement" data-module="catalog-upload" data-crumbs="Procurement|E-Catalog|Upload Price List">
+<main id="main"><p class="t-body-md ink-3" aria-busy="true">Loading…</p></main>
+<script src="/assets/js/ps.js"></script>
+<script src="/assets/js/item-ui.js"></script>
+<script src="/assets/js/cat.js"></script>
+<script src="/assets/js/cat-req.js"></script>
+<script>
+{
+  const { esc, d, inr, db } = CAT;
+  const main = document.getElementById('main'), F = IMUI.field, qs = IMUI.qs, SET = db.settings;
+  const into = qs.get('cat') ? CAT.get(qs.get('cat')) : null;
+  const req = qs.get('req') ? db.requests.find(r => r.id === qs.get('req')) : null;
+  const COLS = [['Item Code', 'Item master code. Leave empty to match by SIN, MPN or description.'], ['Supplier Item No. (SIN)', 'Required'], ['Supplier Item Description', ''], ['MPN', ''], ['Manufacturer', ''], ['Plant', 'Required · one row per plant'], ['Price', 'Required · excl. tax · > 0'], ['Price Unit', 'Default 1'], ['MOQ', 'Required'], ['Order Multiple', 'Default 1'], ['Lead Time (days)', 'Required'], ['Freight · Model', 'Amount and flat / per unit / %'], ['Installation · Model', ''], ['Loading / Unloading · Model', ''], ['Insurance · Model', ''], ['Other Charges · Model', ''], ['Warranty (months)', ''], ['Preferred (Y/N)', ''], ['Line Valid From / To', 'Inside the catalog validity']];
+  const S = { supplier: into?.supplier || req?.supplier || 'SUP-00480', name: '', step: req ? 3 : 1, template: !!req, file: req?.upload || '', rows: null, filter: '', bk: { type: 'Supplier quotation', ref: '', to: '2027-12-31', file: '' }, declared: false };
+  /* sample rows of a price list, with every outcome the checks can give */
+  const ROWS0 = () => [
+    { n: 2, code: 'G-100208', sin: '6205-2RSH', desc: 'Bearing 6205 2RS', plant: 'Chennai', price: 388, moq: 10, lead: 4, match: 'picked', score: 100 },
+    { n: 3, code: '', sin: 'HB-M1250', desc: 'Hex bolt M12x50 SS', plant: 'Chennai', price: 1210, moq: 1, lead: 3, match: 'matched', via: 'Previous SIN mapping', score: 100, to: 'G-100215' },
+    { n: 4, code: '', sin: 'LG-EP2-18', desc: 'EP2 grease 18kg', mpn: 'LG-EP2-18 / Shell', plant: 'Pune', price: 9900, moq: 1, lead: 5, match: 'matched', via: 'MPN + manufacturer', score: 97, to: 'G-100221', warn: 'Price 45% above the last approved price (₹6,850). Check it against the quotation.' },
+    { n: 5, code: '', sin: 'SS-12C', desc: 'Spanner set combo 12pc', plant: 'Chennai', price: 2950, moq: 1, lead: 6, match: 'suggested', via: 'Description', score: 88, to: 'G-100230' },
+    { n: 6, code: '', sin: 'HH-12-2M', desc: 'Hydraulic hose 1/2in 2m', plant: 'Chennai', price: 1840, moq: 2, lead: 7, match: 'none', score: 41 },
+    { n: 7, code: 'G-100318', sin: 'PW-18', desc: 'Pipe wrench 18in', plant: 'Pune', price: 1650, moq: 1, lead: 5, match: 'picked', score: 100, err: 'G-100318 is not extended to Pune. Raise an item extension request; the line waits (BR-C06).' },
+    { n: 8, code: 'G-100251', sin: 'WD40-420', desc: 'WD-40 420ml', plant: 'Chennai', price: 365, moq: 12, lead: 2, match: 'picked', score: 100, err: 'G-100251 is Blocked in the item master. It can\'t be in a catalog (BR-C05).' },
+    { n: 9, code: 'G-100244', sin: 'VB-B52', desc: 'V-belt B52', plant: 'Chennai', price: 0, moq: 5, lead: 4, match: 'picked', score: 100, err: 'Price must be more than 0 (BR-C11).' },
+    { n: 10, code: 'G-100208', sin: '6205-2RSH', desc: 'Bearing 6205 2RS', plant: 'Chennai', price: 380, moq: 10, lead: 4, match: 'picked', score: 100, err: 'Duplicate: G-100208 for Chennai is already on row 2 (BR-C47).' },
+    { n: 11, code: 'S-200118', sin: 'GG-AF-C', desc: 'Safety goggles anti-fog', plant: 'Chennai', price: 240, moq: 10, lead: 3, match: 'picked', score: 100 },
+    { n: 12, code: 'G-100270', sin: 'SV-050B', desc: 'Safety valve 1/2in brass', plant: 'Chennai', price: 2140, moq: 2, lead: '', match: 'picked', score: 100, err: 'Lead time is required.' },
+    { n: 13, code: 'G-100263', sin: 'CT-300', desc: 'Cable tie 300mm pk100', plant: 'Pune', price: 175, moq: 10, lead: 3, match: 'picked', score: 100 } ];
+  if (S.file) S.rows = ROWS0();
+  const MATCH = { picked: ['success', 'Code given'], matched: ['info', 'Matched'], suggested: ['warning', 'Suggested'], none: ['danger', 'No match'], linked: ['success', 'Linked'], waiting: ['warning', 'Waits for new item'] };
+  const code = r => r.code || r.to || '';
+  const item = r => Object.values(CAT.MASTER).flat().find(i => i.code === code(r));
+  const state = r => r.removed ? 'removed' : r.err ? 'error' : r.match === 'none' || r.match === 'suggested' || r.match === 'waiting' ? 'match' : 'valid';
+  const overlap = () => { const s = CAT.sup(S.supplier); return !into && db.catalogs.find(k => k.supplier === S.supplier && k.status === 'active'); };
+  const count = k => (S.rows || []).filter(r => state(r) === k).length;
+  const sec = (id, title, sub, body, act = '') => `<section class="ps-section" aria-labelledby="${id}"><div class="ps-section__head"><div><h2 class="ps-section__title" id="${id}">${title}</h2>${sub ? `<p class="ps-section__sub">${sub}</p>` : ''}</div>${act}</div><div class="ps-section__body">${body}</div></section>`;
+  const steps = () => [['Template', 'Download and fill it'], ['Upload', 'XLSX or CSV'], ['Check rows', 'Fix or link lines'], ['Submit', 'Backing and approval']].map(([label, sub], i) => ({ label, sub, state: i + 1 < S.step ? 'done' : i + 1 === S.step ? 'now' : '' }));
+
+  const targetBlock = () => { const ov = overlap();
+    return sec('t-t', into ? `Upload into ${esc(into.name)}` : 'Supplier and Catalog', into ? `${esc(into.id)} · v${into.version}. Rows become an Update request on this catalog.` : 'One catalog per supplier. Lines come only from the item master.', into ? '' : `<div class="ps-formgrid">${F('u-sup', 'Supplier', `<select class="ps-select" id="u-sup">${CAT.SUPPLIERS.map(s => `<option value="${s.id}"${s.id === S.supplier ? ' selected' : ''}${s.status !== 'active' ? ' disabled' : ''}>${esc(s.name)} · ${s.id}${s.status !== 'active' ? ' · ' + s.status : ''}</option>`).join('')}</select>`)}${F('u-name', 'Catalog Name', `<input class="ps-input" id="u-name" value="${esc(S.name || CAT.supName(S.supplier) + ' Catalog')}">`)}</div>
+      ${ov ? `<div class="ps-alert ps-alert--danger" style="margin-top:12px"><span class="ms" aria-hidden="true">block</span><div style="flex:1"><div class="ps-alert__title">${esc(CAT.supName(S.supplier))} already has an active catalog</div><div class="ps-alert__text">${esc(ov.id)} · ${esc(ov.name)}. Active prices for the same supplier + item + plant would overlap, so upload into it as an Update instead (BR-C46).</div></div><div class="ps-alert__actions"><a class="ps-btn ps-btn--secondary ps-btn--sm" href="catalog-upload.html?cat=${esc(ov.id)}">Upload into ${esc(ov.id)}</a></div></div>` : ''}`); };
+  const templateBlock = () => sec('tp-t', '1 · Download the Template', 'Fill it from the supplier\'s quote. One row per item and plant.', `<div class="ps-row" style="gap:12px;flex-wrap:wrap;align-items:center"><button type="button" class="ps-btn ps-btn--${S.template ? 'secondary' : 'primary'}" id="tpl"><span class="ms" aria-hidden="true">download</span>Download Template (XLSX)</button>${S.template ? CAT.chip('success', 'Downloaded', 'check') : ''}<span class="t-body-sm ink-3">${COLS.length} columns · ${into ? `pre-filled with the ${into.items} current lines of ${esc(into.id)}` : 'empty'}</span></div>
+    <details style="margin-top:12px"><summary class="t-body-sm" style="cursor:pointer">Template columns</summary><div class="ps-table-scroll" style="margin-top:8px"><table class="ps-table"><thead><tr><th>Column</th><th>Notes</th></tr></thead><tbody>${COLS.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="ink-3">${esc(b)}</td></tr>`).join('')}</tbody></table></div></details>`);
+  const uploadBlock = () => sec('up-t', '2 · Upload the File', `XLSX or CSV up to ${SET.maxFileMB} MB. Malware-scanned; macros removed; formulas kept as values (BR-C37).`, S.file ? `<div class="ps-row" style="gap:8px;padding:10px 12px;border:1px solid var(--ps-line);border-radius:var(--ps-r-sm)"><span class="ms" aria-hidden="true">table_view</span><span style="flex:1">${esc(S.file)} · ${S.rows.length} rows</span><button type="button" class="ps-btn ps-btn--text ps-btn--sm" id="reup">Upload Again</button></div>`
+    : `<div class="ps-drop" id="drop"${S.template ? '' : ' aria-disabled="true"'}><span class="ms" aria-hidden="true">upload_file</span><div><label for="u-file" style="cursor:pointer"><strong>Drag the filled template here or browse</strong></label><br><small class="ink-3">${S.template ? 'Rows are checked one by one as soon as it uploads.' : 'Download the template first.'}</small><input type="file" id="u-file" class="sr-only" accept=".xlsx,.csv"></div></div><button type="button" class="ps-btn ps-btn--text ps-btn--sm" id="sample" style="margin-top:8px">Use the sample file</button>`);
+  const rowsBlock = () => { if (!S.rows) return ''; const F2 = S.filter; const list = S.rows.filter(r => !r.removed && (!F2 || state(r) === F2));
+    const res = r => r.err ? `<span class="ink-danger">${esc(r.err)}</span>` : r.match === 'none' ? 'No item master match. Link an item or request a new one; the line waits until it is Active.' : r.match === 'suggested' ? `Suggested by description (${r.score}%). Confirm or link another item.` : r.match === 'waiting' ? `New item request ${esc(r.ir)} raised; the line waits until the item is Active and extended (BR-C19).` : r.warn ? `<span class="ink-warning">${esc(r.warn)}</span>` : 'Ready';
+    const act = r => { const b = (a, l, k = 'secondary') => `<button type="button" class="ps-btn ps-btn--${k} ps-btn--sm" data-a="${a}" data-n="${r.n}">${l}</button>`;
+      if (r.err?.includes('not extended')) return b('ext', 'Request Extension') + b('rm', 'Remove', 'text');
+      if (r.err) return b('rm', 'Remove', 'text');
+      if (r.match === 'suggested') return b('ok', 'Confirm') + b('link', 'Link Other', 'text');
+      if (r.match === 'none') return b('link', 'Link Item') + b('newitem', 'Request New Item', 'text');
+      return ''; };
+    return sec('rw-t', '3 · Check the Rows', `${count('valid')} ready · ${count('match')} need matching · ${count('error')} with errors. Matching order: previous SIN mapping → MPN + manufacturer → GTIN → description (≥ ${SET.matchConfidence}%).`, `
+      <div class="ps-row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px" role="group" aria-label="Show rows">${[['', 'All', S.rows.filter(r => !r.removed).length], ['valid', 'Ready', count('valid')], ['match', 'Needs matching', count('match')], ['error', 'Errors', count('error')]].map(([k, l, n]) => `<button type="button" class="ps-fchip" aria-pressed="${S.filter === k}" data-f="${k}">${l} · ${n}</button>`).join('')}</div>
+      <div class="ps-table-scroll"><table class="ps-table ps-table--stack"><caption class="sr-only">Uploaded rows</caption><thead><tr><th>Row</th><th>As Uploaded</th><th>Item Master Code</th><th>Price · MOQ · Lead</th><th>Result</th></tr></thead><tbody>
+      ${list.map(r => { const it = item(r); const m = MATCH[r.match]; return `<tr${r.err ? ' style="background:var(--ps-danger-bg, #fdecea)"' : ''}><td data-l="Row">${r.n}</td><td data-l="As Uploaded">${esc(r.desc)}<br><small class="ink-3">SIN ${esc(r.sin)}${r.mpn ? ' · MPN ' + esc(r.mpn) : ''} · ${esc(r.plant)}</small></td><td data-l="Item Master Code">${code(r) ? `<span class="cell-id">${esc(code(r))}</span> ` : ''}${CAT.chip(m[0], m[1])}<br><small class="ink-3">${it ? `${esc(it.desc)} · ${esc(it.uom)} (locked)` : ''}${r.via ? `${it ? '<br>' : ''}${esc(r.via)} · ${r.score}%` : ''}</small></td><td data-l="Price · MOQ · Lead" style="white-space:nowrap">${r.price ? inr(r.price) : '<span class="ink-danger">₹0</span>'}<br><small class="ink-3">MOQ ${r.moq} · ${r.lead === '' ? '<span class="ink-danger">no lead time</span>' : r.lead + ' days'}</small></td><td data-l="Result" style="min-width:280px"><small>${res(r)}</small>${act(r) ? `<div class="ps-row" style="gap:4px;margin-top:6px;flex-wrap:wrap">${act(r)}</div>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="5" class="ink-3">No rows here.</td></tr>'}</tbody></table></div>
+      <div class="ps-row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button type="button" class="ps-btn ps-btn--secondary" id="errfile"${count('error') ? '' : ' disabled'}><span class="ms" aria-hidden="true">download</span>Download Error File (${count('error')})</button><span class="t-body-sm ink-3">Fix the rows in the file and upload it again, or go on with the ready rows; failed rows stay out.</span></div>`); };
+  const submitBlock = () => { if (!S.rows) return ''; return sec('sb-t', '4 · Price Backing and Submit', 'The quote the prices come from. The approver must open it before approving.', `<div class="ps-formgrid">
+      ${F('b-type', 'Backing Type', `<select class="ps-select" id="b-type">${['Supplier quotation', 'Signed price agreement / MSA', 'Price annex to a contract'].map(t => `<option${S.bk.type === t ? ' selected' : ''}>${t}</option>`).join('')}</select>`)}
+      ${F('b-ref', 'Reference No.', `<input class="ps-input" id="b-ref" value="${esc(S.bk.ref)}" placeholder="Number on the quote">`)}
+      ${F('b-to', 'Document Valid To', `<input class="ps-input" type="date" id="b-to" value="${esc(S.bk.to)}">`)}
+      <div class="ps-field"><span class="ps-field__label">Document</span><label class="ps-btn ps-btn--secondary ps-btn--sm"><span class="ms" aria-hidden="true">attach_file</span><span>${esc(S.bk.file || 'Attach PDF')}</span><input type="file" id="b-file" accept=".pdf,.png,.jpg" hidden></label></div></div>
+      <label class="ps-check" style="margin-top:12px"><input type="checkbox" id="b-dec"${S.declared ? ' checked' : ''}><span>I confirm the prices and terms match this document.</span></label>`); };
+  const bar = () => { if (!S.rows) return ''; const ready = count('valid'); const hold = count('match');
+    return `<div class="ps-actionbar"><div class="ps-actionbar__sum"><div><span>Ready rows</span><b>${ready}</b></div><div><span>Waiting</span><b>${hold}</b></div><div><span>Left out</span><b class="${count('error') ? 'ink-danger' : ''}">${count('error')}</b></div></div><div class="ps-actionbar__btns"><a class="ps-btn ps-btn--text" href="${into ? 'catalog.html?id=' + esc(into.id) : 'e-catalogue.html'}">Cancel</a><button type="button" class="ps-btn ps-btn--primary" id="go"${ready ? '' : ' aria-disabled="true"'}><span class="ms" aria-hidden="true">send</span>${count('error') ? `Submit ${ready} Ready Rows` : 'Submit for Approval'}</button></div></div>`; };
+  const render = () => { const y = scrollY; S.step = !S.template ? 1 : !S.file ? 2 : count('match') || count('error') ? 3 : 4;
+    main.innerHTML = `<div class="ps-pagehead"><div class="ps-pagehead__text"><a class="ps-back" href="${into ? 'catalog.html?id=' + esc(into.id) : 'e-catalogue.html'}"><span class="ms" aria-hidden="true">arrow_back</span>${into ? esc(into.name) : 'Catalog Management'}</a><h1 class="t-headline">Upload Price List</h1><p class="ps-pagehead__meta">${req ? `${esc(req.id)} · ${esc(CREQ.STATUS[req.status][1])} · ` : ''}Every row is checked separately. Valid rows can go on; failed rows come back in an error file.</p></div></div>
+      ${IMUI.hsteps(steps(), 'Upload progress')}
+      <div class="ps-errsum ps-alert ps-alert--danger" id="errs" tabindex="-1" hidden></div>
+      <div class="ps-stack" style="gap:16px">${targetBlock()}${templateBlock()}${uploadBlock()}${rowsBlock()}${submitBlock()}</div>${bar()}`;
+    const th = document.querySelector('.ps-topbar__h1'), mh = main.querySelector('.ps-pagehead h1'); if (th && mh && th !== mh) mh.remove();
+    scrollTo(0, y); };
+  const row = n => S.rows.find(r => r.n === +n);
+  const pick = (r, title) => new Promise(res => { const pool = Object.values(CAT.MASTER).flat().filter(i => i.status === 'active' && i.plants.includes(r.plant));
+    const dlg = document.createElement('dialog'); dlg.className = 'ps-dialog'; dlg.setAttribute('aria-labelledby', 'pk-t'); document.body.append(dlg); let v = '';
+    dlg.innerHTML = `<div class="ps-dialog__head"><div><h2 class="ps-dialog__title" id="pk-t">${title}</h2><p class="t-body-sm ink-3">Row ${r.n}: “${esc(r.desc)}” · SIN ${esc(r.sin)} · ${esc(r.plant)}</p></div><button class="ps-iconbtn" type="button" data-x aria-label="Close"><span class="ms" aria-hidden="true">close</span></button></div><div class="ps-dialog__body">${F('pk', 'Item Master Code', `<select class="ps-select" id="pk"><option value="">Search the item master</option>${pool.map(i => `<option value="${i.code}">${i.code} · ${esc(i.desc)} · ${i.uom}</option>`).join('')}</select>`, { help: `Only Active, catalog-eligible items extended to ${r.plant}. The SIN is remembered for the next upload.` })}</div><div class="ps-dialog__foot"><button class="ps-btn ps-btn--text" type="button" data-x>Cancel</button><button class="ps-btn ps-btn--primary" type="button" id="pk-ok">Link</button></div>`;
+    dlg.addEventListener('close', () => { dlg.remove(); res(v); }); dlg.addEventListener('click', e => { if (e.target.closest('[data-x]')) dlg.close(); if (e.target.closest('#pk-ok')) { v = dlg.querySelector('#pk').value; if (v) dlg.close(); } }); dlg.showModal(); });
+  main.addEventListener('click', async e => { const t = e.target.closest('button'); if (!t) return;
+    if (t.getAttribute('aria-disabled') === 'true') { if (t.id === 'go') PS.toast('No row is ready yet.'); return; }
+    if (t.id === 'tpl') { S.template = true; render(); PS.toast(`catalog_template${into ? '_' + into.id : ''}.xlsx downloaded.`); return; }
+    if (t.id === 'sample') { if (!S.template) { PS.toast('Download the template first.'); return; } S.file = 'aster_pricelist_dec.xlsx'; S.rows = ROWS0(); render(); return; }
+    if (t.id === 'reup') { S.file = ''; S.rows = null; render(); return; }
+    if (t.dataset.f !== undefined) { S.filter = t.dataset.f; render(); return; }
+    if (t.id === 'errfile') { PS.toast(`${S.file.replace('.xlsx', '')}_errors.xlsx downloaded with ${count('error')} rows and the reason on each.`); return; }
+    const r = t.dataset.n && row(t.dataset.n); const a = t.dataset.a;
+    if (a === 'rm') { r.removed = true; render(); return; }
+    if (a === 'ok') { r.match = 'linked'; render(); PS.toast(`Row ${r.n} linked to ${r.to}. ${r.sin} is remembered for next time.`); return; }
+    if (a === 'link') { const v = await pick(r, 'Link an Item'); if (!v) return; r.to = v; r.match = 'linked'; r.via = 'Linked by you'; r.score = 100; render(); return; }
+    if (a === 'newitem') { const x = await CREQ.reasonDialog({ title: 'Request a new item', text: `The item workflow creates it (In review if on). Row ${r.n} waits; once the item is Active and extended to ${esc(r.plant)} the line can go on.`, noteLabel: 'What is it?', noteRequired: true, confirm: 'Raise Item Request' }); if (!x.ok) return; r.match = 'waiting'; r.ir = 'IR-' + (2026000 + r.n * 7); render(); PS.toast(`${r.ir} raised in the item workflow.`); return; }
+    if (a === 'ext') { r.err = ''; r.match = 'waiting'; r.ir = 'IR-EXT-' + r.n; render(); PS.toast(`Extension of ${r.code} to ${r.plant} requested. The line waits for it.`); return; }
+    if (t.id === 'go') { const bad = []; if (!S.bk.file) bad.push({ id: 'b-file', msg: 'Attach the quote or price agreement. No document, no submit (BR-C30).' }); if (!S.bk.ref.trim()) bad.push({ id: 'b-ref', msg: 'Enter the reference number on the document.' }); if (!S.declared) bad.push({ id: 'b-dec', msg: 'Confirm the prices match the document.' }); if (overlap()) bad.push({ id: 'u-sup', msg: 'This supplier already has an active catalog. Upload into it as an Update.' });
+      if (bad.length) { IMUI.errsum(main.querySelector('#errs'), bad); return; }
+      const ready = S.rows.filter(r => state(r) === 'valid'); const value = ready.reduce((t, r) => t + r.price * r.moq * 12, 0); const backing = { ...S.bk, from: CAT.TODAY };
+      let c = into, out;
+      if (into) { const changes = ready.map(r => { const cur = CAT.ITEMS.find(i => i.code === code(r)); return cur ? { kind: 'price', code: code(r), label: `${code(r)} · Unit price`, from: cur.price, to: r.price, pct: Math.round((r.price - cur.price) / cur.price * 1000) / 10 } : { kind: 'add', code: code(r), label: `${code(r)} · ${r.desc}`, from: '—', to: `Added at ${inr(r.price)}` }; }).filter(x => x.kind === 'add' || x.pct !== 0);
+        out = CREQ.raise({ cat: into.id, kind: 'Update', channel: 'upload', what: `Price list upload · ${changes.length} changes`, changes, backing, reason: `Uploaded ${S.file}`, contract: into.type === 'contract', maxRise: Math.max(0, ...changes.map(x => x.pct || 0)) }); }
+      else { c = { id: CAT.nextId(), name: S.name || CAT.supName(S.supplier) + ' Catalog', type: 'internal', supplier: S.supplier, contract: '', start: '2027-01-01', end: S.bk.to, status: 'draft', created: CAT.TODAY, cat: (CAT.REG[S.supplier] || ['mro'])[0], items: ready.length, mkt: false, owner: CAT.OWNERS[0], org: 'PO-IN01', plants: [...new Set(ready.map(r => r.plant))], currency: 'INR', terms: 'Net 30', inco: 'DAP', desc: '', files: [S.file], modified: [CAT.TODAY, CREQ.ME, 'uploaded'], spend: 0, orders: 0, blocked: 0, version: 1, channel: 'upload', backing };
+        db.catalogs.unshift(c); CAT.persist('catalogs');
+        if (req) { Object.assign(req, { cat: c.id, value, backing, what: `New catalog from ${S.file} · ${ready.length} lines`, extra: 'quotation-based' }); out = CREQ.resubmit(req); }
+        else out = CREQ.raise({ cat: c.id, kind: 'New', channel: 'upload', value, backing, what: `New catalog from ${S.file} · ${ready.length} lines`, extra: S.bk.type === 'Supplier quotation' ? 'quotation-based' : '' }); }
+      location.href = `catalog.html?id=${c.id}&req=${out.id}`; } });
+  main.addEventListener('change', e => { const t = e.target;
+    if (t.id === 'u-sup') { S.supplier = t.value; S.name = ''; render(); return; }
+    if (t.id === 'u-file') { if (t.files[0]) { S.file = t.files[0].name; S.rows = ROWS0(); render(); } return; }
+    if (t.id === 'b-file') { S.bk.file = t.files[0]?.name || ''; render(); return; }
+    if (t.id === 'b-type') S.bk.type = t.value; if (t.id === 'b-to') S.bk.to = t.value; if (t.id === 'b-dec') S.declared = t.checked; });
+  main.addEventListener('input', e => { const t = e.target; if (t.id === 'u-name') S.name = t.value; if (t.id === 'b-ref') S.bk.ref = t.value; });
+  main.addEventListener('dragover', e => { if (e.target.closest('#drop')) e.preventDefault(); });
+  main.addEventListener('drop', e => { if (!e.target.closest('#drop') || !S.template) return; e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) { S.file = f.name; S.rows = ROWS0(); render(); } });
+  render();
+}
+</script>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -17,28 +17,31 @@
 <script src="/assets/js/item-ui.js"></script>
 <script src="/assets/img/marketplace/photos.js"></script>
 <script src="/assets/js/cat.js"></script>
+<script src="/assets/js/cat-req.js"></script>
 <script>
 {
   /* Catalog workbench (story screen 1). New catalogs start here only (BR-C13). Rows open the Catalog Detail page. */
   const { db, esc, d, TYPE, supName, left } = CAT;
-  const rows = db.catalogs.map(c => ({ ...c, sup: supName(c.supplier), tags: [c.status, c.type, c.status === 'active' && left(c) <= 30 ? 'soon' : ''].filter(Boolean).join(' ') }));
+  /* C01: expiry badges and an Expiring view (30 days); open request shown on the row (one at a time, BR-C51) */
+  const rows = db.catalogs.map(c => { const p = CAT.pending(c.id)[0]; return { ...c, sup: supName(c.supplier), req: p, tags: [c.status, c.type, c.status === 'active' && left(c) <= 30 ? 'soon' : '', p ? 'openreq' : ''].filter(Boolean).join(' ') }; });
+  const reqs = db.requests.filter(r => CAT.OPEN.includes(r.status));
   const n = s => rows.filter(r => r.status === s).length;
   const sups = new Set(rows.map(r => r.supplier)).size;
   window.PAGE = {
     title: 'Catalog Management',
-    meta: () => 'Contract and internal catalogs. Open a catalog to update, extend, block or retire it; each change goes through an approval request.',
+    meta: () => 'Every catalog by status. New catalogs start here; inside a catalog only Update, Extend, Block / Unblock and Terminate, each a request through the approval matrix.',
     statuses: CAT.STATUS,
-    pageActions: [{ label: 'Go to Marketplace', icon: 'storefront', href: 'catalog-marketplace.html', kind: 'primary' }],
+    pageActions: [{ label: `Requests (${reqs.length} open)`, icon: 'assignment', href: 'catalog-requests.html' }, { label: 'Supplier Invitations', icon: 'forward_to_inbox', href: 'catalog-invite.html' }, { label: 'Settings', icon: 'settings', href: 'catalog-settings.html' }, { label: 'Go to Marketplace', icon: 'storefront', href: 'catalog-marketplace.html', kind: 'primary' }],
     kpis: [
       { label: 'Total catalogs', value: String(rows.length), sub: `Across ${sups} suppliers`, icon: 'inventory_2', tone: 'info' },
       { label: 'Active catalogs', match: 'active', icon: 'check_circle', tone: 'success', meta: () => `${rows.filter(r => r.tags.includes('soon')).length} expire within 30 days` },
-      { label: 'Draft catalogs', match: 'draft', icon: 'edit_note', tone: 'warning', meta: () => 'Not yet submitted' },
-      { label: 'Expired catalogs', match: 'expired', icon: 'event_busy', tone: 'danger', meta: () => 'Extend to use again' },
+      { label: 'Open requests', match: 'openreq', icon: 'assignment', tone: 'warning', meta: () => `${reqs.filter(r => r.status === 'pending').length} pending approval · ${reqs.filter(r => ['returned', 'clarification', 'validation'].includes(r.status)).length} need you` },
+      { label: 'Blocked or expired', value: String(n('blocked') + n('expired')), icon: 'event_busy', tone: 'danger', sub: `${n('blocked')} blocked · ${n('expired')} expired` },
     ],
     tableTitle: 'All catalogs', search: 'Search by catalog name, number or supplier…',
-    create: [{ label: 'Create catalog', icon: 'add', href: 'catalog-create.html' }],
-    gridActions: [{ label: 'Bulk upload', icon: 'upload_file' }],
-    views: [{ label: 'All', match: '' }, { label: 'Active', match: 'active' }, { label: 'Draft', match: 'draft' }, { label: 'Expired', match: 'expired' }, { label: 'Contract', match: 'contract' }, { label: 'Internal', match: 'internal' }],
+    create: [{ label: 'New Catalog', icon: 'add', href: 'catalog-create.html' }],
+    gridActions: [{ label: 'Upload Price List', icon: 'upload_file', href: 'catalog-upload.html' }],
+    views: [{ label: 'All', match: '' }, { label: 'Active', match: 'active' }, { label: 'Expiring in 30 days', match: 'soon' }, { label: 'Draft', match: 'draft' }, { label: 'Blocked', match: 'blocked' }, { label: 'Expired', match: 'expired' }, { label: 'Terminated', match: 'terminated' }, { label: 'Open request', match: 'openreq' }, { label: 'Contract', match: 'contract' }, { label: 'Internal', match: 'internal' }],
     columns: [
       { key: 'id', label: 'Catalog Number', sticky: true, sort: true, render: r => `<a class="cell-id" href="catalog.html?id=${esc(r.id)}">${esc(r.id)}</a>` },
       { key: 'name', label: 'Catalog Name', sort: true, render: r => `<a href="catalog.html?id=${esc(r.id)}">${esc(r.name)}</a>` },
@@ -49,7 +52,9 @@
       { key: 'start', label: 'Start Date', sort: true, render: r => esc(d(r.start)) },
       /* validity source: contract catalogs end no later than their contract; internal catalogs carry their own end date (max from catalog settings) */
       { key: 'end', label: 'End Date', sort: true, render: r => `<span class="cell-2line">${esc(d(r.end))}<small>${r.type === 'contract' ? 'Contract ' + esc(r.contract) + ' limit' : 'Set on the catalog'}</small></span>` + (r.tags.includes('soon') ? H.age(left(r) + ' days left', 'soon') : '') },
-      { key: 'status', label: 'Status', render: r => H.status(r) },
+      { key: 'status', label: 'Status', render: r => H.status(r) + (r.status === 'expired' && CAT.graceLeft(r) > 0 ? `<br><small class="ink-3">${CAT.graceLeft(r)} grace days left</small>` : '') },
+      { key: 'req', label: 'Open Request', render: r => r.req ? `<a href="catalog.html?id=${esc(r.id)}&req=${esc(r.req.id)}" class="cell-2line">${esc(r.req.kind)} · ${esc(r.req.id)}<small>${CREQ.chip(r.req)}</small></a>` : '<span class="ink-3">—</span>' },
+      { opt: true, key: 'channel', label: 'Channel', render: r => esc(CREQ.channel(r.channel)) },
       { opt: true, key: 'created', label: 'Created', sort: true, render: r => esc(d(r.created)) },
     ],
     bulk: ['Export selected'],
@@ -61,13 +66,15 @@
     ] : [
       { label: 'View catalog', icon: 'visibility', href: `catalog.html?id=${r.id}` },
       r.status === 'active' ? { label: 'Update', icon: 'edit', href: `catalog.html?id=${r.id}&do=update` } : null,
-      ['active', 'expired'].includes(r.status) ? { label: 'Extend', icon: 'event_repeat', href: `catalog.html?id=${r.id}&do=extend` } : null,
+      ['active', 'blocked'].includes(r.status) || (r.status === 'expired' && CAT.graceLeft(r) > 0) ? { label: 'Extend', icon: 'event_repeat', href: `catalog.html?id=${r.id}&do=extend` } : null,
+      r.status === 'blocked' ? { label: 'Unblock', icon: 'lock_open', href: `catalog.html?id=${r.id}&do=unblock` } : null,
       r.mkt ? { label: 'Open in marketplace', icon: 'storefront', href: `e-catalogue-marketplace.html?catalog=${r.id}` } : null,
       { label: 'Download items (Excel)', icon: 'download', toast: `${r.id} items downloaded` },
-      r.status === 'active' ? '-' : null,
-      r.status === 'active' ? { label: 'Block / Retire', icon: 'block', href: `catalog.html?id=${r.id}&do=block`, danger: true } : null,
+      r.status !== 'terminated' ? '-' : null,
+      r.status === 'active' ? { label: 'Block', icon: 'block', href: `catalog.html?id=${r.id}&do=block`, danger: true } : null,
+      r.status !== 'terminated' ? { label: 'Terminate', icon: 'cancel', href: `catalog.html?id=${r.id}&do=terminate`, danger: true } : null,
     ],
-    note: 'Sample data. Catalog numbers follow CAT + YY + 5 digits. Types are Contract and Internal (1 Dec update).',
+    note: 'Sample data. Catalog numbers follow CAT + YY + 5 digits. Statuses and requests follow the catalog BRD v5 FINAL (10 Dec).',
   };
 }
 </script>
