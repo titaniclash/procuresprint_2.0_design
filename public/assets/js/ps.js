@@ -12,7 +12,7 @@
         { id: 'home', label: 'Home', icon: 'home', href: 'modules/home.html' },
         { id: 'procurement', label: 'Procurement', icon: 'shopping_cart', items: [
           { id: 'pr', label: 'Purchase Request', href: 'modules/pr.html' },
-          { id: 'e-catalogue', label: 'E-Catalog', href: 'modules/e-catalogue.html', also: ['catalog', 'catalog-create'] },
+          { id: 'e-catalogue', label: 'E-Catalog', href: 'modules/e-catalogue.html', also: ['catalog', 'catalog-create', 'catalog-requests', 'catalog-upload', 'catalog-review', 'catalog-invite', 'catalog-settings'] },
           { id: 'catalog-marketplace', label: 'Marketplace', href: 'modules/catalog-marketplace.html', also: ['e-catalogue-marketplace'] },
           { id: 'asn', label: 'ASN', href: 'modules/asn.html' },
           { id: 'grn', label: 'GRN', href: 'modules/grn.html' },
@@ -60,6 +60,7 @@
       groups: [
         { id: 'home', label: 'Home', icon: 'home', href: 'modules/supplier-home.html' },
         { id: 'supplier-invitations', label: 'Invitations', icon: 'mail', badge: 3, href: 'modules/supplier-invitations.html', also: ['rfx'] },
+        { id: 'supplier-catalog', label: 'Catalog Uploads', icon: 'inventory_2', badge: 1, href: 'modules/supplier-catalog.html' },
         { id: 'supplier-orders', label: 'Orders', icon: 'receipt_long', href: 'modules/supplier-orders.html' },
         { id: 'supplier-shipments', label: 'Shipments', icon: 'local_shipping', href: 'modules/supplier-shipments.html', also: ['shipments'] },
       ],
@@ -132,7 +133,6 @@
         ${cfg.approvals ? `<a class="ps-iconbtn" href="${url('modules/approvals.html')}" aria-label="Approvals, ${cfg.approvals} pending"${m === 'approvals' ? ' aria-current="page"' : ''}><span class="ms" aria-hidden="true">task_alt</span><span class="ps-iconbtn__badge" aria-hidden="true">${cfg.approvals}</span></a>` : ''}
         ${kind === 'buyer' ? `<button class="ps-btn ps-btn--ai ps-btn--sm ps-topbar__ask" type="button" data-open="ps-assistant" aria-label="Ask Me"><span class="ms ms--fill" aria-hidden="true">smart_toy</span><span class="ps-topbar__asklabel">Ask Me</span></button>` : ''}
         <button class="ps-iconbtn" type="button" aria-label="Notifications, 5 unread" data-todo><span class="ms ms--fill" aria-hidden="true">notifications</span><span class="ps-dot" aria-hidden="true"></span></button>
-        <button class="ps-topbar__refresh" type="button" data-refresh aria-label="Refresh this page"><span class="ps-topbar__refreshlabel">Refresh</span><span class="ms" aria-hidden="true">refresh</span></button>
       </div>`;
 
     /* the page's own h1 becomes the banner title (workbench pages render theirs after this script) */
@@ -146,7 +146,6 @@
         if (!slot.querySelector('h1') && !adoptTitle()) { const h = document.createElement('h1'); h.className = 'ps-topbar__h1'; h.textContent = top.querySelector('.ps-crumbs [aria-current="page"]')?.textContent || document.title; slot.append(h); }
       });
     }
-    top.querySelector('[data-refresh]').addEventListener('click', () => location.reload());
 
     const app = document.createElement('div');
     app.className = 'ps-app' + (kind === 'supplier' ? ' ps-app--supplier' : '');

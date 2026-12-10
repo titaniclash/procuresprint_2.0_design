@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supplier Invitations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400,0..1,0&display=swap">
+<link rel="stylesheet" href="/src/styles/tokens.css">
+<link rel="stylesheet" href="/src/styles/ps.css">
+</head>
+<!-- Catalog Management · Invite supplier to upload (UI screen C13) and the invitation list. Channel 5 of the BRD v5 FINAL.
+     Only eligible suppliers: active, not purchase-blocked, with a supplier-portal user and registered for the category (BR-C33).
+     Categories: only the ones the supplier is registered for (VendorMaterialCategoryMapping, BR-C43); plants from the purchasing org;
+     items: all items of the invited categories or selected ones. Invitation statuses: Draft → Sent → Viewed → Uploaded → Closed; Expired; Revoked.
+     ?new=1 opens a new invitation. -->
+<body data-shell="buyer" data-root=".." data-group="procurement" data-module="catalog-invite" data-crumbs="Procurement|E-Catalog|Supplier Invitations">
+<main id="main"><p class="t-body-md ink-3" aria-busy="true">Loading…</p></main>
+<script src="/assets/js/ps.js"></script>
+<script src="/assets/js/item-ui.js"></script>
+<script src="/assets/js/cat.js"></script>
+<script src="/assets/js/cat-req.js"></script>
+<script>
+{
+  const { esc, d, db } = CAT;
+  const main = document.getElementById('main'), F = IMUI.field, SET = db.settings;
+  if (!SET.supplierUpload) { main.innerHTML = '<div class="ps-state"><div class="ps-state__art"><span class="ms" aria-hidden="true">toggle_off</span></div><div class="ps-state__title">Supplier upload is off</div><p class="ps-state__text">Turn it on in catalog settings to invite suppliers.</p><div class="ps-state__actions"><a class="ps-btn ps-btn--primary" href="catalog-settings.html">Catalog Settings</a></div></div>'; throw new Error('off'); }
+  const save = () => CAT.persistInvites();
+  const plus = (iso, n) => { const x = new Date(iso); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+  /* an invitation past its due date expires (the buyer can extend it) */
+  db.invites.forEach(v => { if (['sent', 'viewed'].includes(v.status) && v.due < CAT.TODAY) { v.status = 'expired'; save(); } });
+  let view = '';
+  const VIEWS = [['', 'All'], ['draft', 'Draft'], ['sent viewed', 'Open'], ['uploaded', 'Uploaded'], ['closed', 'Closed'], ['expired revoked', 'Expired or revoked']];
+  const itemsOf = v => v.scope === 'all' ? v.cats.flatMap(k => (CAT.MASTER[k] || []).filter(i => i.status === 'active' && v.plants.some(p => i.plants.includes(p)))).length : v.items.length;
+  const actions = v => ({ draft: [['send', 'Send', 'primary'], ['revoke', 'Delete Draft', 'text']], sent: [['extend', 'Extend Due Date'], ['revoke', 'Revoke', 'danger-outline']], viewed: [['extend', 'Extend Due Date'], ['revoke', 'Revoke', 'danger-outline']], expired: [['extend', 'Extend Due Date', 'primary']], uploaded: [['review', 'Open Buyer Review', 'primary']], closed: [['req', 'View Request']], revoked: [] }[v.status] || []);
+  const render = () => { const list = db.invites.filter(v => !view || view.split(' ').includes(v.status)); const n = s => db.invites.filter(v => s.split(' ').includes(v.status)).length;
+    main.innerHTML = `<div class="ps-pagehead"><div class="ps-pagehead__text"><a class="ps-back" href="e-catalogue.html"><span class="ms" aria-hidden="true">arrow_back</span>Catalog Management</a><h1 class="t-headline">Supplier Invitations</h1><p class="ps-pagehead__meta">Invite a supplier to upload prices into a catalog. He sees only the items of the categories he is registered for, with exact codes, and attaches his quotation; you review it before it goes for approval.</p></div><div class="ps-pagehead__actions"><button type="button" class="ps-btn ps-btn--primary" id="new"><span class="ms" aria-hidden="true">forward_to_inbox</span>Invite Supplier</button></div></div>
+      <section class="ps-kpis" aria-label="Invitations">${[['Open', 'sent viewed', 'mark_email_unread', 'info', 'Sent or viewed, waiting for upload'], ['Uploaded', 'uploaded', 'upload', 'brand', 'Waiting for your review'], ['Expired', 'expired', 'event_busy', 'danger', 'Due date passed; you can extend'], ['Closed', 'closed', 'task_alt', 'success', 'Request completed']].map(([l, m, i, t, s]) => `<div class="ps-kpi ps-kpi--${t}"><span class="ps-kpi__label"><span class="ps-kpi__icon" aria-hidden="true"><span class="ms">${i}</span></span><span>${l}</span></span><span class="ps-kpi__value">${n(m)}</span><span class="ps-kpi__sub">${s}</span></div>`).join('')}</section>
+      <section class="ps-card"><div class="ps-toolbar" style="padding:12px 16px"><div class="ps-tabs" role="tablist" aria-label="Invitation status">${VIEWS.map(([k, l]) => `<button type="button" class="ps-tab" role="tab" aria-selected="${view === k}" data-view="${k}">${l}</button>`).join('')}</div></div>
+      ${list.length ? `<div class="ps-table-scroll"><table class="ps-table ps-table--stack"><caption class="sr-only">Invitations</caption><thead><tr><th>Invitation</th><th>Supplier</th><th>Scope</th><th>Due</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>${list.map(v => `<tr><td data-l="Invitation"><span class="cell-id">${esc(v.id)}</span></td><td data-l="Supplier">${esc(CAT.supName(v.supplier))}<br><small class="ink-3">${esc(v.supplier)}</small></td><td data-l="Scope">${esc(v.cats.map(CAT.catName).join(', '))}<br><small class="ink-3">${esc(v.plants.join(', '))} · ${v.scope === 'all' ? `all items (${itemsOf(v)})` : `${itemsOf(v)} selected items`}</small></td><td data-l="Due">${esc(d(v.due))}<br><small class="ink-3">${v.status === 'draft' ? 'not sent' : 'sent ' + esc(d(v.sent))}</small>${['sent', 'viewed'].includes(v.status) && CAT.days(CAT.TODAY, v.due) <= 3 ? '<br>' + CAT.chip('warning', CAT.days(CAT.TODAY, v.due) + ' days left') : ''}</td><td data-l="Status">${CAT.invStatus(v.status)}</td><td><div class="ps-row" style="gap:6px;justify-content:flex-end">${actions(v).map(([a, l, k = 'secondary']) => `<button type="button" class="ps-btn ps-btn--${k} ps-btn--sm" data-a="${a}" data-id="${v.id}">${l}</button>`).join('')}</div></td></tr>`).join('')}</tbody></table></div>`
+        : '<div class="ps-state"><div class="ps-state__art"><span class="ms" aria-hidden="true">inbox</span></div><div class="ps-state__title">No invitations here</div></div>'}</section>`;
+    const th = document.querySelector('.ps-topbar__h1'), mh = main.querySelector('.ps-pagehead h1'); if (th && mh && th !== mh) mh.remove(); };
+
+  /* C13 new invitation */
+  const invite = () => { const N = { supplier: '', cats: [], plants: ['Chennai', 'Pune'], currency: 'INR', from: '2027-01-01', to: '2027-12-31', scope: 'all', items: [], due: plus(CAT.TODAY, SET.inviteDays) };
+    const dlg = document.createElement('dialog'); dlg.className = 'ps-dialog ps-dialog--wide'; dlg.setAttribute('aria-labelledby', 'iv-t'); document.body.append(dlg); dlg.addEventListener('close', () => dlg.remove());
+    const pool = () => N.cats.flatMap(k => (CAT.MASTER[k] || []).filter(i => i.status === 'active' && N.plants.some(p => i.plants.includes(p))));
+    const draw = () => { const el = N.supplier ? CAT.eligible(N.supplier) : null; const reg = CAT.REG[N.supplier] || [];
+      dlg.innerHTML = `<div class="ps-dialog__head"><div><h2 class="ps-dialog__title" id="iv-t">Invite Supplier to Upload</h2><p class="t-body-sm ink-3">The supplier gets a link to the supplier portal. Nothing is published until you review it and it is approved.</p></div><button class="ps-iconbtn" type="button" data-x aria-label="Close"><span class="ms" aria-hidden="true">close</span></button></div>
+      <div class="ps-dialog__body"><div class="ps-alert ps-alert--danger" id="iv-e" hidden></div><div class="ps-formgrid">
+        ${F('iv-sup', 'Supplier', `<select class="ps-select" id="iv-sup"><option value="">Choose an eligible supplier</option>${CAT.SUPPLIERS.map(s => { const e = CAT.eligible(s.id); return `<option value="${s.id}"${N.supplier === s.id ? ' selected' : ''}${e.ok ? '' : ' disabled'}>${esc(s.name)} · ${s.id}${e.ok ? '' : ' · ' + e.why}</option>`; }).join('')}</select>`, { help: 'Active, not purchase-blocked, with a supplier-portal user.' })}
+        ${F('iv-due', 'Due Date', `<input class="ps-input" type="date" id="iv-due" min="${CAT.TODAY}" value="${N.due}">`, { help: 'The link expires after it; you can extend it.' })}
+        <fieldset class="ps-field" style="border:0;padding:0;margin:0"><legend class="ps-field__label">Categories</legend>${N.supplier ? reg.map(k => `<label class="ps-check"><input type="checkbox" name="ivc" value="${k}"${N.cats.includes(k) ? ' checked' : ''}><span>${esc(CAT.catName(k))}</span></label>`).join('') + `<span class="ps-field__help">Only categories ${esc(CAT.supName(N.supplier))} is registered for. Others are never shown.</span>` : '<span class="t-body-sm ink-3">Choose the supplier first.</span>'}</fieldset>
+        <fieldset class="ps-field" style="border:0;padding:0;margin:0"><legend class="ps-field__label">Plants</legend>${CAT.ORGS['PO-IN01'].plants.map(p => `<label class="ps-check"><input type="checkbox" name="ivp" value="${p}"${N.plants.includes(p) ? ' checked' : ''}><span>IN01 · ${p}</span></label>`).join('')}<span class="ps-field__help">The supplier picks a plant from these for each line.</span></fieldset>
+        ${F('iv-cur', 'Currency', `<select class="ps-select" id="iv-cur">${['INR', 'USD', 'EUR'].map(c => `<option${N.currency === c ? ' selected' : ''}>${c}</option>`).join('')}</select>`)}
+        <div class="ps-field"><span class="ps-field__label">Price Validity</span><div class="ps-row" style="gap:8px"><input class="ps-input" type="date" id="iv-from" value="${N.from}" aria-label="Valid from"><span>to</span><input class="ps-input" type="date" id="iv-to" value="${N.to}" aria-label="Valid to"></div></div>
+      </div>
+      ${N.cats.length ? `<fieldset class="ps-field" style="border:0;padding:0;margin:16px 0 0"><legend class="ps-field__label">Items Shared</legend><div class="ps-row" style="gap:16px"><label class="ps-radio"><input type="radio" name="ivs" value="all"${N.scope === 'all' ? ' checked' : ''}><span>All items of these categories (${pool().length})</span></label><label class="ps-radio"><input type="radio" name="ivs" value="selected"${N.scope === 'selected' ? ' checked' : ''}><span>Selected items only</span></label></div>
+        ${N.scope === 'selected' ? `<div class="ps-table-scroll" style="max-height:240px;margin-top:8px"><table class="ps-table"><thead><tr><th><span class="sr-only">Pick</span></th><th>Item Code</th><th>Description</th><th>Unit</th><th>Extended To</th></tr></thead><tbody>${pool().map(i => `<tr><td><input type="checkbox" name="ivi" value="${i.code}"${N.items.includes(i.code) ? ' checked' : ''} aria-label="Share ${esc(i.code)}"></td><td>${esc(i.code)}</td><td>${esc(i.desc)}</td><td>${esc(i.uom)}</td><td>${esc(i.plants.filter(p => N.plants.includes(p)).join(', '))}</td></tr>`).join('')}</tbody></table></div>` : ''}
+        <span class="ps-field__help">Only Active, catalog-eligible items extended to an invited plant. Item code, description and unit are locked for the supplier; he can't add free-text items.</span></fieldset>` : ''}
+      ${el && !el.ok ? `<div class="ps-alert ps-alert--danger" style="margin-top:12px"><span class="ms" aria-hidden="true">block</span><div class="ps-alert__text">${esc(el.why)}</div></div>` : ''}</div>
+      <div class="ps-dialog__foot"><button class="ps-btn ps-btn--text" type="button" data-x>Cancel</button><button class="ps-btn ps-btn--secondary" type="button" data-go="draft">Save as Draft</button><button class="ps-btn ps-btn--primary" type="button" data-go="sent"><span class="ms" aria-hidden="true">send</span>Send Invitation</button></div>`; };
+    dlg.addEventListener('change', e => { const t = e.target;
+      if (t.id === 'iv-sup') { N.supplier = t.value; N.cats = [...(CAT.REG[t.value] || [])].slice(0, 1); N.items = []; }
+      if (t.name === 'ivc') N.cats = [...dlg.querySelectorAll('[name=ivc]:checked')].map(i => i.value);
+      if (t.name === 'ivp') N.plants = [...dlg.querySelectorAll('[name=ivp]:checked')].map(i => i.value);
+      if (t.name === 'ivs') N.scope = t.value; if (t.name === 'ivi') N.items = [...dlg.querySelectorAll('[name=ivi]:checked')].map(i => i.value);
+      if (t.id === 'iv-due') N.due = t.value; if (t.id === 'iv-cur') N.currency = t.value; if (t.id === 'iv-from') N.from = t.value; if (t.id === 'iv-to') N.to = t.value; draw(); });
+    dlg.addEventListener('click', e => { if (e.target.closest('[data-x]')) return dlg.close(); const go = e.target.closest('[data-go]')?.dataset.go; if (!go) return;
+      const err = !N.supplier ? 'Choose the supplier.' : !CAT.eligible(N.supplier).ok ? CAT.eligible(N.supplier).why : !N.cats.length ? 'Choose at least one category.' : !N.plants.length ? 'Choose at least one plant.' : N.scope === 'selected' && !N.items.length ? 'Pick the items to share, or share all.' : N.to < N.from ? 'Valid to must be after valid from.' : N.due < CAT.TODAY ? 'The due date is in the past.' : '';
+      if (err) { const b = dlg.querySelector('#iv-e'); b.hidden = false; b.innerHTML = `<span class="ms" aria-hidden="true">error</span><div>${esc(err)}</div>`; return; }
+      const id = 'INV26' + String(db.invites.length + 1).padStart(5, '0'); db.invites.unshift({ id, ...N, sent: go === 'sent' ? CAT.TODAY : '', status: go, req: '', by: CREQ.ME, log: [{ at: CAT.TODAY, what: go === 'sent' ? 'Sent' : 'Saved as draft' }] }); save(); dlg.close(); render();
+      PS.toast(go === 'sent' ? `${id} sent to ${CAT.supName(N.supplier)}. Due ${d(N.due)}.` : `${id} saved as a draft.`); });
+    draw(); dlg.showModal(); };
+
+  main.addEventListener('click', async e => { const t = e.target.closest('button'); if (!t) return;
+    if (t.id === 'new') return invite();
+    if (t.dataset.view !== undefined) { view = t.dataset.view; render(); return; }
+    const v = db.invites.find(x => x.id === t.dataset.id); if (!v) return; const a = t.dataset.a;
+    if (a === 'send') { if (!CAT.eligible(v.supplier).ok) { PS.toast(`Can't send: ${CAT.eligible(v.supplier).why}.`); return; } v.status = 'sent'; v.sent = CAT.TODAY; v.due = v.due < CAT.TODAY ? plus(CAT.TODAY, SET.inviteDays) : v.due; save(); render(); PS.toast(`${v.id} sent.`); return; }
+    if (a === 'revoke') { const r = await IMUI.confirm({ title: v.status === 'draft' ? 'Delete this draft?' : `Revoke ${v.id}?`, text: v.status === 'draft' ? 'The draft invitation is removed.' : 'The supplier\'s link stops working at once. Anything not yet submitted is dropped.', confirm: v.status === 'draft' ? 'Delete' : 'Revoke', danger: true }); if (!r.ok) return;
+      if (v.status === 'draft') db.invites.splice(db.invites.indexOf(v), 1); else v.status = 'revoked'; save(); render(); return; }
+    if (a === 'extend') { const x = await CREQ.reasonDialog({ title: `Extend the due date of ${v.id}`, text: `Currently due ${d(v.due)}. The supplier keeps the same link.`, noteLabel: 'New Due Date', noteRequired: true, confirm: 'Extend', date: { min: plus(CAT.TODAY, 1), value: plus(v.due < CAT.TODAY ? CAT.TODAY : v.due, 7) } }); if (!x.ok) return;
+      if (x.note <= CAT.TODAY) { PS.toast('Choose a date after today.'); return; } v.due = x.note; if (v.status === 'expired') v.status = 'sent'; save(); render(); PS.toast(`${v.id} now due ${d(v.due)}.`); return; }
+    if (a === 'review') { location.href = `catalog-review.html?id=${v.req}`; return; }
+    if (a === 'req') { location.href = 'catalog-requests.html'; } });
+  render();
+  if (IMUI.qs.get('new')) setTimeout(invite, 60);
+}
+</script>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

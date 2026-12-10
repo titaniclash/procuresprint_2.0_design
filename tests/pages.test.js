@@ -54,6 +54,10 @@ describe('application-wide enhancements live in the shared shell', () => {
     expect(js).not.toContain('ps-bu-menu');
     expect(js).toContain('ps-topbar__ask');
   });
+  it('the header has no Refresh button; data refreshes on a back-end clock (10 Dec review)', () => {
+    expect(js).not.toMatch(/data-refresh|ps-topbar__refresh/);
+    expect(css).not.toMatch(/ps-topbar__refresh/);
+  });
   it('no page or runtime renders its own Ask Me or Refresh', () => {
     for (const s of screens) expect(read(s.file)).not.toMatch(/data-open="ps-assistant"|Refreshed · data as of just now/);
     expect(read('public/assets/js/workbench.js')).not.toMatch(/label: 'Refresh'|label: 'Ask Me'/);
