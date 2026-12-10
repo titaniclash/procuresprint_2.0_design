@@ -230,6 +230,6 @@
     main.querySelectorAll('.ps-pagehead__actions button, .ps-pagehead__actions a').forEach(b => { if (s !== 'empty') b.setAttribute('aria-disabled', 'true'); });
     return true; };
   /* User Management is one screen with two tabs, as in the live admin: User | Group & Scope (10 Dec). Each tab keeps its own address. */
-  const tabs = cur => `<nav class="ps-tabs um-tabs" aria-label="User Management" style="margin:-8px 0 0">${[['users', 'User', 'users.html'], ['groups', 'Group & Scope', 'user-groups.html']].map(([k, l, h]) => `<a class="ps-tab" href="${h}"${k === cur ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav>`;
+  const tabs = cur => `<nav class="ps-tabs um-tabs" aria-label="User Management">${[['users', 'User', 'users.html'], ['groups', 'Group & Scope', 'user-groups.html']].map(([k, l, h]) => `<a class="ps-tab" href="${h}"${k === cur ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav>`;
   window.UM = { tabs, states, SCOPE, PERMS, ALLP, roleLabel, TODAY, esc, d, dt, ago, db, persist, log, reset, user, name, group, members, oooOf, oooNow, chip, status, ST, DST, GST, UST, avatar, lastLogin, LIFE, lifecycle, sec, tbl, sel, sw, pagehead, DEPTS, DESIG, TYPES };
 }

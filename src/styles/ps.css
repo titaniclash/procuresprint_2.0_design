@@ -115,6 +115,8 @@ button.ps-avatar { cursor: pointer; }
 .ps-page { flex: 1 0 auto; width: 100%; max-width: var(--ps-content-max); margin: 0 auto; padding: 24px var(--ps-gutter) 48px; display: flex; flex-direction: column; gap: 24px; }
 .ps-pagehead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .ps-pagehead__text { display: flex; flex-direction: column; gap: 4px; }
+/* once the title moves into the banner, a page head with nothing left in it takes no space (10 Dec: description lines removed) */
+.ps-pagehead:not(:has(h1, .ps-back, .ps-pagehead__meta, .ps-switch, .ps-pagehead__actions > *)) { display: none; }
 .ps-pagehead__meta { color: var(--ps-ink-2); font: var(--ps-body-md); }
 .ps-pagehead__actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
@@ -760,6 +762,9 @@ button.ps-kpi[aria-pressed="true"] { border-color: var(--ps-brand); background: 
 .ps-topbar .ps-crumbs [aria-current="page"] { color: var(--ps-on-brand); font-weight: 500; }
 .ps-topbar__title { min-width: 0; }
 .ps-topbar__h1 { margin: 0; color: var(--ps-on-brand); font: var(--ps-headline); font-weight: 500; letter-spacing: 0; overflow-wrap: anywhere; }
+/* status chips next to a title in the banner sit centred on the text, not on its baseline */
+.ps-topbar__h1 { display: flex; align-items: center; flex-wrap: wrap; column-gap: 10px; row-gap: 6px; }
+.ps-topbar__h1 > .ps-chip { flex: none; }
 .ps-topbar .ps-iconbtn { color: var(--ps-on-brand); }
 .ps-topbar .ps-iconbtn .ms { font-size: 24px; }
 .ps-topbar .ps-topbar__actions { gap: 16px; }
