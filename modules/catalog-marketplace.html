@@ -29,10 +29,12 @@
 .cm .cm-card--rec .cm-art { height: 120px; }
 .cm .cm-why { display: flex; align-items: center; gap: 6px; font: var(--ps-body-sm); color: var(--ps-brand); }
 .cm .cm-why .ms { font-size: 16px; }
-.cm .cm-rail .cm-catopt { justify-content: space-between; }
-.cm .cm-rail .cm-catopt > span:first-of-type { flex: 1; }
-.cm .cm-rail .cm-catopt .ms { font-size: 18px; color: var(--ps-ink-3); }
-.cm .cm-rail .cm-n { font: var(--ps-body-sm); color: var(--ps-ink-3); }
+.cm .cm-rail .cm-catopt { display: grid; grid-template-columns: 18px 20px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; min-height: 36px; text-align: left; }
+.cm .cm-rail .cm-catopt .ms { width: 20px; font-size: 18px; line-height: 1; color: var(--ps-ink-3); text-align: center; overflow: hidden; }
+.cm .cm-rail .cm-catopt .cm-name { min-width: 0; line-height: 1.3; padding: 4px 0; }
+.cm .cm-rail .cm-more { align-self: flex-start; margin: 4px 0 0 -8px; }
+.cm .cm-rail .cm-n { min-width: 24px; padding: 0 6px; border-radius: var(--ps-r-full); background: var(--ps-surface-3); font: var(--ps-body-sm); color: var(--ps-ink-3); text-align: center; }
+.cm .cm-rail input:checked ~ .cm-name { font-weight: 600; }
 .cm .cm-railhead { display: flex; align-items: center; justify-content: space-between; padding-top: 16px; }
 .cm .cm-sort { display: flex; align-items: center; gap: 8px; }
 .cm .cm-cat .ms { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--ps-surface-3); font-size: 22px; }
@@ -41,7 +43,7 @@
 .cm .cm-featcard__body h3, .cm .cm-featcard__body .t-body-sm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cm .cm-art { position: relative; display: grid; place-items: center; background: var(--ps-surface-3); color: var(--ps-ink-2); overflow: hidden; }
 .cm .cm-art > .ms { font-size: 28px; }
-.cm .cm-main { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 24px; align-items: start; }
+.cm .cm-main { display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: 24px; align-items: start; }
 .cm .cm-rail { display: flex; flex-direction: column; padding: 8px 24px; }
 .cm .cm-rail fieldset { border: 0; margin: 0; padding: 16px 0; display: flex; flex-direction: column; gap: 2px; }
 .cm .cm-rail fieldset + fieldset { border-top: 1px solid var(--ps-line); }
@@ -136,9 +138,10 @@
     <div class="cm-main">
       <div class="ps-card"><form class="cm-rail" id="cm-rail" aria-label="Filter catalogs">
         <div class="cm-railhead"><h2 class="t-title-md">Browse</h2><button class="ps-btn ps-btn--text ps-btn--sm" type="button" data-clear>Clear all</button></div>
-        <fieldset><legend>Category</legend>${TILES.map(([k, l, i]) => { const n = ALL.filter(c => catOf(c) === k).length; return `<label class="cm-catopt"><input type="checkbox" name="cat" value="${k}"><span class="ms" aria-hidden="true">${i}</span><span>${esc(l)}</span><span class="cm-n">${n}</span></label>`; }).join('')}</fieldset>
+        <fieldset><legend>Category</legend>${TILES.map(([k, l, i]) => { const n = ALL.filter(c => catOf(c) === k).length; return `<label class="cm-catopt"><input type="checkbox" name="cat" value="${k}"><span class="ms" aria-hidden="true">${i}</span><span class="cm-name" title="${esc(l)}">${esc(l)}</span><span class="cm-n" aria-label="${n} catalogs">${n}</span></label>`; }).join('')}</fieldset>
         <fieldset><legend>Catalog type</legend>${radio('type', '', 'All catalogs')}${radio('type', 'contract', 'Contract catalog')}${radio('type', 'internal', 'Internal catalog')}</fieldset>
-        <fieldset><legend>Supplier</legend>${radio('sup', '', 'All suppliers')}${sups.map(v => radio('sup', v, CAT.supName(v))).join('')}</fieldset>
+        <fieldset><legend>Supplier</legend>${radio('sup', '', 'All suppliers')}${sups.slice(0, 6).map(v => radio('sup', v, CAT.supName(v))).join('')}
+          ${sups.length > 6 ? `<div id="cm-supmore" style="display:none">${sups.slice(6).map(v => radio('sup', v, CAT.supName(v))).join('')}</div><button type="button" class="ps-btn ps-btn--text ps-btn--sm cm-more" id="cm-suptog" aria-expanded="false" aria-controls="cm-supmore">Show all ${sups.length} suppliers</button>` : ''}</fieldset>
       </form></div>
       <section class="cm-sec" aria-labelledby="cm-a-t"><div class="cm-sechead" style="align-items:flex-start"><div><h2 class="t-title-lg" id="cm-a-t">All approved catalogs</h2><p class="t-body-sm ink-3" id="cm-meta" role="status"></p></div>
         <div class="cm-sort"><label class="t-body-sm ink-3" for="cm-sort">Sort by</label><select class="ps-select" id="cm-sort" style="width:236px"></select></div></div>
@@ -160,6 +163,7 @@
     if (t.id === 'cm-sort') { st.sort = t.value; st.sortTouched = true; } else if (t.name === 'type') st.type = t.value; else if (t.name === 'sup') st.sup = t.value;
     else if (t.name === 'cat') st.cats = [...main.querySelectorAll('[name=cat]:checked')].map(i => i.value); draw(); });
   main.addEventListener('click', e => {
+    const tg = e.target.closest('#cm-suptog'); if (tg) { const box = main.querySelector('#cm-supmore'); const open = box.style.display === 'none'; box.style.display = open ? 'contents' : 'none'; tg.setAttribute('aria-expanded', String(open)); tg.textContent = open ? 'Show fewer' : `Show all ${sups.length} suppliers`; return; }
     const sb = e.target.closest('[data-scroll]'); if (sb) { const row = main.querySelector('#' + sb.dataset.scroll); const step = row.firstElementChild ? row.firstElementChild.getBoundingClientRect().width + 16 : 280; row.scrollBy({ left: step * +sb.dataset.dir, behavior: 'smooth' }); return; }
     if (e.target.closest('[data-clear]')) { Object.assign(st, { q: '', type: '', sup: '', cats: [] }); main.querySelector('#cm-rail').reset(); form.querySelector('#cm-q').value = ''; draw(); } });
   /* arrows grey out at either end of a row */

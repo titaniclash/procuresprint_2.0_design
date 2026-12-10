@@ -60,7 +60,7 @@
 
   const ORGS = { 'PO-IN01': { name: 'India Procurement', companies: ['IN01'], plants: ['Chennai', 'Pune', 'Bangalore'] }, 'PO-IN02': { name: 'Corporate Services', companies: ['IN02'], plants: ['Mumbai', 'Gurugram'] } };
   const OWNERS = ['Rahul Verma · Category Buyer', 'Priya Nair · MDM Analyst', 'Ananya Rao · Category Manager', 'John Doe · Procurement Lead'];
-  const CATEGORIES = [['it', 'IT & Electronics', 'laptop_mac'], ['office', 'Office Supplies', 'edit_note'], ['mro', 'Industrial & MRO', 'construction'], ['safety', 'Safety & PPE', 'health_and_safety'], ['electrical', 'Electrical', 'electrical_services'], ['furniture', 'Furniture & Fixtures', 'chair'], ['packaging', 'Packaging', 'inventory_2'], ['services', 'Professional Services', 'work'], ['facilities', 'Facilities & Maintenance', 'home_repair_service'], ['lab', 'Laboratory', 'science']];
+  const CATEGORIES = [['it', 'IT & Electronics', 'laptop_mac'], ['office', 'Office Supplies', 'edit_note'], ['mro', 'Industrial & MRO', 'construction'], ['safety', 'Safety & PPE', 'health_and_safety'], ['electrical', 'Electrical', 'electrical_services'], ['furniture', 'Furniture & Fixtures', 'chair'], ['packaging', 'Packaging', 'inventory_2'], ['services', 'Professional Services', 'work'], ['facilities', 'Facilities & Maintenance', 'cleaning_services'], ['lab', 'Laboratory', 'science']];
 
   /* catalogs: workbench rows */
   const C0 = [
