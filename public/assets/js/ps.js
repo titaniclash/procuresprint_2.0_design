@@ -7,7 +7,7 @@
     buyer: {
       user: { initials: 'JD', name: 'John Doe', role: 'Procurement Lead' },
       bu: 'Mindsprint Digital · IN01',
-      approvals: 24,
+      approvals: 45,   /* tasks waiting on My Tasks (header) */
       groups: [
         { id: 'home', label: 'Home', icon: 'home', href: 'modules/home.html' },
         { id: 'procurement', label: 'Procurement', icon: 'shopping_cart', items: [
@@ -129,7 +129,7 @@
         <div class="ps-topbar__title" data-title-slot></div>
       </div>
       <div class="ps-topbar__actions">
-        ${cfg.approvals ? `<a class="ps-iconbtn" href="${url('modules/approvals.html')}" aria-label="Approvals, ${cfg.approvals} pending"${m === 'approvals' ? ' aria-current="page"' : ''}><span class="ms" aria-hidden="true">task_alt</span><span class="ps-iconbtn__badge" aria-hidden="true">${cfg.approvals}</span></a>` : ''}
+        ${cfg.approvals ? `<a class="ps-iconbtn" href="${url('modules/my-tasks.html')}" aria-label="My Tasks, ${cfg.approvals} waiting"${m === 'my-tasks' ? ' aria-current="page"' : ''}><span class="ms" aria-hidden="true">task_alt</span><span class="ps-iconbtn__badge" aria-hidden="true">${cfg.approvals}</span></a>` : ''}
         ${kind === 'buyer' ? `<button class="ps-btn ps-btn--ai ps-btn--sm ps-topbar__ask" type="button" data-open="ps-assistant" aria-label="Ask Me"><span class="ms ms--fill" aria-hidden="true">smart_toy</span><span class="ps-topbar__asklabel">Ask Me</span></button>` : ''}
         <button class="ps-iconbtn" type="button" aria-label="Notifications, 5 unread" data-todo><span class="ms ms--fill" aria-hidden="true">notifications</span><span class="ps-dot" aria-hidden="true"></span></button>
       </div>`;
@@ -276,7 +276,7 @@
   /* tabs: select + optional row filter (data-target table id, data-match row value) */
   document.addEventListener('click', e => {
     const tab = e.target.closest('[role="tab"]'); if (!tab) return;
-    const list = tab.closest('[role="tablist"]');
+    const list = tab.closest('[role="tablist"]'); if (!list) return;   /* the page may have re-rendered its tabs already */
     list.querySelectorAll('[role="tab"]').forEach(x => { const on = x === tab; x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1; const p = x.getAttribute('aria-controls'); if (p && !list.dataset.target) document.getElementById(p)?.toggleAttribute('hidden', !on); });
     if (list.dataset.target) filterRows(list.dataset.target, tab.dataset.match || '');
   });
