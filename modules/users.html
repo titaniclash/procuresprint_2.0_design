@@ -19,7 +19,7 @@
 <script>
 {
   const { db, esc, name, oooNow, ST, roleLabel } = UM;
-  /* columns, KPIs and toolbar as in the live admin (User Activity › User) */
+  /* User tab of User Management: columns, KPIs and toolbar as in the live admin (User Activity › User, 10 Dec) */
   const daysSince = iso => iso ? Math.max(0, Math.round((new Date(`${UM.TODAY}T12:00`) - new Date(iso)) / 864e5)) : null;
   const rows = db.users.map(u => { const dd = daysSince(u.lastLogin);
     return { ...u, days: dd, tags: [u.status, u.kind, u.login === 'blocked' ? 'blocked' : '', oooNow(u.id) ? 'ooo' : '', dd === null || dd > 30 ? 'idle30' : ''].filter(Boolean).join(' ') }; });
@@ -30,11 +30,11 @@
     meta: () => 'Everyone who signs in to Procuresprint, internal users and vendors. Identity is managed in Keycloak; changes here sync straight away.',
     statuses: ST,
     kpis: [
-      { label: 'Internal Users', match: 'internal', icon: 'badge', tone: 'info', meta: () => 'Employees' },
-      { label: 'Vendors', match: 'vendor', icon: 'storefront', tone: 'warning', meta: () => 'Supplier portal users' },
-      { label: 'Active Users', match: 'active', icon: 'check_circle', tone: 'brand', meta: () => 'Account active' },
-      { label: 'Inactive Users > 30 Days', match: 'idle30', icon: 'schedule', tone: 'warning', meta: () => 'No sign-in for 30 days' },
-      { label: 'Blocked Users', match: 'blocked', icon: 'lock', tone: 'success', meta: () => 'Locked after failed sign-ins' },
+      { label: 'Internal Users', match: 'internal', icon: 'badge', tone: 'info' },
+      { label: 'Vendors', match: 'vendor', icon: 'storefront', tone: 'warning' },
+      { label: 'Active Users', match: 'active', icon: 'check_circle', tone: 'brand' },
+      { label: 'Inactive Users > 30 Days', match: 'idle30', icon: 'schedule', tone: 'warning' },
+      { label: 'Blocked Users', match: 'blocked', icon: 'lock', tone: 'success' },
     ],
     tableTitle: 'User Directory', search: 'User ID, name, employee ID or manager…',
     create: [{ label: 'Create New', icon: 'edit', href: 'user.html?new=1' }],
@@ -43,7 +43,9 @@
       { label: 'Download Template', icon: 'download', toast: 'procuresprint-user-template.xlsx downloaded' },
       { label: 'Upload Users', icon: 'upload', href: 'user-bulk.html' },
     ],
-    views: [{ label: 'All', match: '' }, { label: 'Internal', match: 'internal' }, { label: 'Vendors', match: 'vendor' }, { label: 'Active', match: 'active' }, { label: 'Suspended', match: 'suspended' }, { label: 'Inactive', match: 'inactive' }, { label: 'Blocked', match: 'blocked' }, { label: 'Out of Office', match: 'ooo' }],
+    /* as in the live admin: icon search and filter, the four buttons, no view tabs (the cards filter), 200 rows a page */
+    noViews: true, noMore: true, noExport: true, iconTools: true, perOptions: [200, 100, 50], firstLast: true,
+    above: UM.tabs('users'),
     columns: [
       { key: 'email', label: 'User ID', sticky: true, sort: true, render: r => `<a class="cell-id" href="user.html?id=${esc(r.id)}">${esc(r.email)}</a>` },
       { key: 'name', label: 'User Name', sort: true, render: r => esc(r.name) + (r.kind === 'vendor' ? ' ' + H.chip('plain', 'Vendor') : '') },

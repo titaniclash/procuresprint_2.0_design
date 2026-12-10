@@ -285,8 +285,9 @@ button.ps-avatar { cursor: pointer; }
 .ps-tabs::-webkit-scrollbar { display: none; }
 .ps-tab { flex: none; position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--ps-ink-2); font: var(--ps-label-lg); cursor: pointer; white-space: nowrap; }
 .ps-tab:hover { color: var(--ps-ink); background: var(--ps-surface-3); }
-.ps-tab[aria-selected="true"] { color: var(--ps-brand); }
-.ps-tab[aria-selected="true"]::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--ps-brand); }
+.ps-tab[aria-selected="true"], a.ps-tab[aria-current="page"] { color: var(--ps-brand); }
+a.ps-tab { text-decoration: none; }
+.ps-tab[aria-selected="true"]::after, a.ps-tab[aria-current="page"]::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--ps-brand); }
 .ps-tab[aria-selected="true"] .ps-count { background: var(--ps-brand); color: var(--ps-on-brand); }
 
 .ps-stepper { display: flex; list-style: none; margin: 0; padding: 0; gap: 0; counter-reset: step; }

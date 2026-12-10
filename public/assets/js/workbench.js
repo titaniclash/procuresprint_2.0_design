@@ -88,7 +88,9 @@
   const rowHtml = r => `<tr data-tags="${esc(r.tags)}">${selectable ? `<td class="col-check col-sticky"><input type="checkbox" aria-label="Select ${esc(r.id)}"></td>` : ''}${cols.map(c => td(c, r)).join('')}<td class="col-actions">${rowActions(r)}</td></tr>`;
 
   const views = P.views || [{ label: 'All', match: '' }];
-  const per = P.perPage || 10;
+  /* opt-in options (users list, 10 Dec): perOptions / perPage, firstLast pager buttons, noViews, noMore, iconTools (search and filter as icons) */
+  const perOpts = P.perOptions || [10, 25, 50];
+  const per = P.perPage || perOpts[0];
   const total = P.total ?? rows.length;
   const pages = P.pages ?? Math.max(1, Math.ceil(total / per));
   const pageBtns = () => { const n = pages; const list = n <= 6 ? [...Array(n)].map((_, i) => i + 1) : [1, 2, 3, 4, 5, '…', n];
@@ -101,7 +103,7 @@
     '-', { label: 'Print list', icon: 'print', toast: 'Sent to printer' },
   ];
   const toolbarBtns = [
-    { label: 'Filters', icon: 'filter_list' },
+    ...(P.iconTools ? [] : [{ label: 'Filters', icon: 'filter_list' }]),
     ...(P.noExport ? [] : [{ label: 'Export', icon: 'download', toast: `${P.tableTitle || 'List'} exported to Excel` }]),
     ...gridExtra,
   ];
@@ -110,15 +112,16 @@
   <section class="ps-tablecard" data-density-scope aria-labelledby="wb-title">
     <div class="ps-toolbar" role="toolbar" aria-label="${esc(P.tableTitle || 'List')} actions" aria-orientation="horizontal">
       <h2 class="ps-toolbar__title" id="wb-title">${esc(P.tableTitle || 'All records')}</h2>
-      <div class="ps-toolbar__search"><label class="sr-only" for="wb-q">Search ${esc(P.tableTitle || '')}</label><div class="ps-inputwrap"><span class="ms" aria-hidden="true">search</span><input class="ps-input" id="wb-q" type="search" placeholder="${esc(P.search || 'Search')}"></div></div>
-      <div class="ps-toolbar__spacer"></div>
+      ${P.iconTools ? '<div class="ps-toolbar__spacer"></div>' : ''}<div class="ps-toolbar__search"${P.iconTools ? ' hidden id="wb-qwrap"' : ''}><label class="sr-only" for="wb-q">Search ${esc(P.tableTitle || '')}</label><div class="ps-inputwrap"><span class="ms" aria-hidden="true">search</span><input class="ps-input" id="wb-q" type="search" placeholder="${esc(P.search || 'Search')}"></div></div>
+      ${P.iconTools ? '' : '<div class="ps-toolbar__spacer"></div>'}
       <div class="ps-toolbar__group">
+        ${P.iconTools ? `<button type="button" class="ps-iconbtn" id="wb-qbtn" aria-label="Search" aria-expanded="false" aria-controls="wb-qwrap"><span class="ms" aria-hidden="true">search</span></button><button type="button" class="ps-iconbtn" data-todo aria-label="Filters"><span class="ms" aria-hidden="true">tune</span></button>` : ''}
         ${toolbarBtns.map(a => btn(a, ' ps-btn--tb')).join('')}
-        ${menu('wb-more', 'More list actions', more, 'ps-iconbtn ps-iconbtn--outlined')}
+        ${P.noMore ? '' : menu('wb-more', 'More list actions', more, 'ps-iconbtn ps-iconbtn--outlined')}
         ${create.length ? `<span class="ps-toolbar__divider" aria-hidden="true"></span>${create.map(a => btn({ ...a, kind: 'primary' }, ' ps-btn--tb')).join('')}` : ''}
       </div>
     </div>
-    <div class="ps-tabs" role="tablist" aria-label="Views" data-target="wb-table">
+    <div class="ps-tabs" role="tablist" aria-label="Views" data-target="wb-table"${P.noViews ? ' hidden' : ''}>
       ${views.map((v, i) => `<button class="ps-tab" type="button" role="tab" aria-selected="${i === 0}" ${i ? 'tabindex="-1"' : ''} data-match="${esc(v.match)}">${esc(v.label)} <span class="ps-count">${esc(v.count ?? rows.filter(r => has(r, v.match)).length)}</span></button>`).join('')}
     </div>
     ${selectable ? `<div class="ps-bulkbar" data-bulk-for="wb-table" role="region" aria-label="Actions for selected rows"><span data-bulk-count>0 selected</span>${P.bulk.map(b => `<button class="ps-btn ps-btn--sm" type="button" data-todo>${esc(b)}</button>`).join('')}</div>` : ''}
@@ -131,9 +134,9 @@
       <div class="ps-state" data-empty-for="wb-table" hidden><div class="ps-state__art"><span class="ms" aria-hidden="true">filter_alt_off</span></div><div class="ps-state__title">Nothing in this view</div><p class="ps-state__text">No records match. Choose another view or clear the card filter.</p></div>
     </div>
     <div class="ps-pager">
-      <div class="ps-pager__size"><label for="wb-per">Rows per page</label><select class="ps-select" id="wb-per"><option>10</option><option>25</option><option>50</option></select></div>
+      <div class="ps-pager__size"><label for="wb-per">Rows per page</label><select class="ps-select" id="wb-per">${perOpts.map(n => `<option${n === per ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
       <span class="ps-pager__range">Showing <span data-count-for="wb-table">${rows.length}</span> of ${esc(typeof total === 'number' ? inr(total) : total)}</span>
-      <nav class="ps-pager__nav" aria-label="Pagination"><button type="button" disabled aria-label="Previous page"><span class="ms" aria-hidden="true">chevron_left</span></button>${pageBtns()}<button type="button" ${pages > 1 ? '' : 'disabled'} aria-label="Next page"><span class="ms" aria-hidden="true">chevron_right</span></button></nav>
+      <nav class="ps-pager__nav" aria-label="Pagination">${P.firstLast ? '<button type="button" disabled aria-label="First page"><span class="ms" aria-hidden="true">first_page</span></button>' : ''}<button type="button" disabled aria-label="Previous page"><span class="ms" aria-hidden="true">chevron_left</span></button>${pageBtns()}<button type="button" ${pages > 1 ? '' : 'disabled'} aria-label="Next page"><span class="ms" aria-hidden="true">chevron_right</span></button>${P.firstLast ? `<button type="button" ${pages > 1 ? '' : 'disabled'} aria-label="Last page"><span class="ms" aria-hidden="true">last_page</span></button>` : ''}</nav>
     </div>
   </section>`;
 
@@ -155,6 +158,9 @@
     main.querySelectorAll('#wb-table tbody tr').forEach(r => { const ok = has(r.dataset, match) && (!v || r.textContent.toLowerCase().includes(v)); r.hidden = !ok; if (ok) n++; });
     main.querySelector('[data-count-for="wb-table"]').textContent = n; main.querySelector('[data-empty-for="wb-table"]').hidden = n > 0; };
   q.addEventListener('input', applySearch);
+  /* iconTools: the search icon opens the search box and closes it when empty */
+  const qb = main.querySelector('#wb-qbtn');
+  if (qb) qb.addEventListener('click', () => { const w = main.querySelector('#wb-qwrap'); const open = w.hidden; if (!open && q.value) { q.focus(); return; } w.hidden = !open; qb.setAttribute('aria-expanded', String(open)); if (open) q.focus(); });
   main.addEventListener('click', e => { if (q.value && e.target.closest('.ps-tab, .ps-kpi[aria-pressed]')) setTimeout(applySearch, 0); });
 
   /* density from the More menu */
