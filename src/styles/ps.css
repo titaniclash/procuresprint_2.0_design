@@ -767,16 +767,11 @@ button.ps-kpi[aria-pressed="true"] { border-color: var(--ps-brand); background: 
 .ps-topbar .ps-btn.ps-topbar__ask { background: transparent; color: var(--ps-on-brand); border: 1px solid var(--ps-on-brand); border-radius: var(--ps-r-full); height: 40px; min-height: 40px; padding: 0 16px 0 12px; gap: 8px; font: var(--ps-label-md); font-size: 14px; }
 .ps-topbar .ps-topbar__ask .ms { font-size: 24px; }
 .ps-topbar .ps-btn.ps-topbar__ask:hover { background: var(--ps-rail-hover); }
-.ps-topbar__refresh { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 8px; border: 0; border-radius: var(--ps-r-sm); background: transparent; color: var(--ps-on-brand); font: var(--ps-label-md); cursor: pointer; }
-.ps-topbar__refresh:hover { background: var(--ps-rail-hover); }
-.ps-topbar__refresh .ms { font-size: 20px; }
 .ps-topbar :focus-visible { outline: 2px solid var(--ps-on-brand); outline-offset: 2px; }
 @media (max-width: 904px) { .ps-topbar { min-height: calc(var(--ps-banner-h) - 40px); } }
 @media (max-width: 599px) {
   .ps-topbar { min-height: calc(var(--ps-banner-h) - 56px); padding-block: 12px; }
   .ps-topbar__h1 { font-size: 20px; line-height: 28px; }
-  .ps-topbar__refreshlabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .ps-topbar__refresh { padding: 0 8px; }
   .ps-topbar .ps-btn.ps-topbar__ask { padding: 0 12px; height: 36px; min-height: 36px; }
 }
 
