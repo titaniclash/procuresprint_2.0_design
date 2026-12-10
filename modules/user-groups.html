@@ -101,7 +101,7 @@
   const render = () => {
     document.querySelectorAll('body > .ps-menu--float[id^="gm-"]').forEach(m => m.remove());
     const x = g(), ro = !isActive(x), n = members(x.id).length, d = dirty();
-    main.innerHTML = `<div class="ps-pagehead"><div class="ps-pagehead__text"><h1 class="t-headline">User Management</h1><p class="ps-pagehead__meta">Group &amp; Scope: what each group can do in each module, and the roles it carries. Members get both.</p></div></div>${UM.tabs('groups')}
+    main.innerHTML = `<div class="ps-pagehead"><div class="ps-pagehead__text"><h1 class="t-headline">User Management</h1></div></div>${UM.tabs('groups')}
     <div class="gs">
       <div class="ps-card" style="padding:0"><div class="gs-list">
         <div class="gs-head"><h2 class="t-title-lg">Groups</h2><button type="button" class="ps-btn ps-btn--secondary" id="add"><span class="ms" aria-hidden="true">add</span>Add Items</button></div>

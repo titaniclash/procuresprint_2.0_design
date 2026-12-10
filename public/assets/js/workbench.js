@@ -57,7 +57,7 @@
   const pageActions = pageExtra.filter(a => a.open !== 'ps-assistant');
   const head = `
     <div class="ps-pagehead">
-      <div class="ps-pagehead__text"><h1 class="t-headline">${esc(P.title)}</h1>${P.switch ? switchNav(P.switch) : ''}${P.meta ? `<p class="ps-pagehead__meta">${P.meta(rows)}</p>` : ''}</div>
+      <div class="ps-pagehead__text"><h1 class="t-headline">${esc(P.title)}</h1>${P.switch ? switchNav(P.switch) : ''}</div>
       ${pageActions.length || P.pageMenu ? `<div class="ps-pagehead__actions" role="group" aria-label="Page actions">${pageActions.map(a => btn(a)).join('')}${P.pageMenu ? menu('pg-more', 'More page actions', P.pageMenu, 'ps-iconbtn ps-iconbtn--outlined') : ''}</div>` : ''}
     </div>`;
 

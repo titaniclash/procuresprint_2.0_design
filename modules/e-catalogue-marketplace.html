@@ -83,7 +83,7 @@
 
 <div class="ps-pagehead">
   <div class="ps-pagehead__text"><a class="ps-back" href="catalog-marketplace.html"><span class="ms" aria-hidden="true">arrow_back</span>Marketplace</a><h1 class="t-headline">Catalog Items</h1>
-    <p class="ps-pagehead__meta" id="mk-sub">Contracted items from approved catalogs. Items you add become purchase request lines at contract prices.</p></div>
+    <p class="ps-pagehead__meta" id="mk-sub" hidden></p></div>
   <div class="ps-pagehead__actions" role="group" aria-label="Page actions"><button class="ps-btn ps-btn--secondary" type="button" data-open="mk-cart"><span class="ms" aria-hidden="true">shopping_cart</span>Cart <span class="ps-count" id="mk-cartn" aria-label="0 items in cart">0</span></button></div>
 </div>
 
@@ -222,7 +222,7 @@
   /* opened from the marketplace with ?catalog=CAT… : start filtered to that catalog */
   const want = new URLSearchParams(location.search).get('catalog');
   const key = want && Object.keys(CATALOGS).find(k => CATALOGS[k].id === want);
-  if (key) { const box_ = document.querySelector(`[name="catalog"][value="${key}"]`); if (box_) box_.checked = true; readForm(); const c = CATALOGS[key]; $('mk-sub').textContent = `${c.name} · ${c.supplier} · ${c.type} catalog · valid to ${c.validTo}. Items you add become purchase request lines at contract prices.`; }
+  if (key) { const box_ = document.querySelector(`[name="catalog"][value="${key}"]`); if (box_) box_.checked = true; readForm(); const c = CATALOGS[key]; $('mk-sub').textContent = `${c.name} · ${c.supplier} · ${c.type} catalog · valid to ${c.validTo}`; $('mk-sub').hidden = false; }
   /* ?q=… : item search routed from the Marketplace search bar */
   const wantQ = new URLSearchParams(location.search).get('q');
   if (wantQ) { $('mk-q').value = wantQ; state.q = wantQ.trim().toLowerCase(); }

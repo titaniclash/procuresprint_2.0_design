@@ -40,7 +40,6 @@
   <div class="ps-pagehead">
     <div class="ps-pagehead__text">
       <h1 class="t-headline">Approvals</h1>
-      <p class="ps-pagehead__meta" id="meta"></p>
     </div>
     <div class="ps-pagehead__actions"><button class="ps-btn ps-btn--secondary" data-todo><span class="ms" aria-hidden="true">swap_horiz</span>Delegate while away</button></div>
   </div>
@@ -76,7 +75,7 @@
   const lakh = n => n >= 1e7 ? `₹${(n / 1e7).toFixed(2)} Cr` : `₹${(n / 1e5).toFixed(1)} L`;
   const draw = () => {
     const tot = items.reduce((a, i) => a + i.v, 0);
-    $('meta').textContent = `${items.length} waiting for you · ${lakh(tot)} in value · ${items.filter(i => i.late).length} past SLA`;
+
     $('types').innerHTML = [['', 'All'], ...Object.entries(T).map(([k, v]) => [k, v[2]])].map(([k, l]) => `<button class="ps-tab" role="tab" aria-selected="${k === type}" ${k === type ? '' : 'tabindex="-1"'} data-type="${k}">${l} <span class="ps-count">${items.filter(i => !k || i.type === k).length}</span></button>`).join('');
     const list = items.filter(i => !type || i.type === type);
     $('empty').hidden = list.length > 0;

@@ -73,7 +73,7 @@
 
   const render = () => {
     const bar = view === 'new' && step === 2 ? `<div class="ps-actionbar"><div class="ps-actionbar__sum"><div><span>File</span><b>${esc(fileName || 'new-joiners-dec-wk2.xlsx')}</b></div><div><span>Will Create</span><b>41 users</b></div><div><span>Left Out</span><b>7 rows</b></div></div><div class="ps-actionbar__btns"><button type="button" class="ps-btn ps-btn--text" id="back">Upload Another File</button><button type="button" class="ps-btn ps-btn--primary" id="go"><span class="ms" aria-hidden="true">person_add</span>Create 41 Users</button></div></div>` : '';
-    main.innerHTML = UM.pagehead('Bulk User Upload', 'Add many users at once from the standard template. Valid rows are created even when other rows have errors.', ['users.html', 'User Directory'])
+    main.innerHTML = UM.pagehead('Bulk User Upload', '', ['users.html', 'User Directory'])
       + `<div class="ps-tabs" role="tablist" aria-label="Bulk upload"><button class="ps-tab" role="tab" aria-selected="${view === 'new'}" data-view="new">New Upload</button><button class="ps-tab" role="tab" aria-selected="${view === 'history'}" data-view="history">Upload History <span class="ps-count">${db.uploads.length}</span></button></div>`
       + `<div class="ps-stack" style="gap:16px">${view === 'history' ? history() : stepper() + [step1, step2, step3][step - 1]()}</div>${bar}`;
   };
