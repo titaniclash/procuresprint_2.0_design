@@ -67,7 +67,7 @@
 
   const render = () => { const x = r(), u = usedBy(x.name), d = dirty();
     const list = [...db.roles].sort((a, b) => a[sort[0]].localeCompare(b[sort[0]]) * sort[1]);
-    main.innerHTML = `<div class="ps-pagehead"><div class="ps-pagehead__text"><h1 class="t-headline">Roles &amp; Permissions</h1><p class="ps-pagehead__meta">Each role covers a set of sub-processes, the workflow steps a person can act on. Groups carry roles; what a group can read, write or send is its scope on <a href="user-groups.html">User Groups</a>.</p></div></div>
+    main.innerHTML = `<div class="ps-pagehead"><div class="ps-pagehead__text"><h1 class="t-headline">Roles &amp; Permissions</h1></div></div>
     <div class="rs">
       <div class="ps-card" style="padding:0"><div>
         <div class="rs-head"><h2 class="t-title-lg">Roles</h2><button type="button" class="ps-btn ps-btn--secondary" id="add"><span class="ms" aria-hidden="true">add</span>Add Items</button></div>

@@ -83,7 +83,7 @@
   const warns = () => rules().filter(x => !x.ok && x.level === 'warn');
 
   /* ---------- step 1: choose how (C11) ---------- */
-  const chooser = () => `<div class="ps-pagehead"><div class="ps-pagehead__text"><a class="ps-back" href="e-catalogue.html"><span class="ms" aria-hidden="true">arrow_back</span>Catalog Management</a><h1 class="t-headline">New Catalog</h1><p class="ps-pagehead__meta">How does it come in?</p></div></div>
+  const chooser = () => `<div class="ps-pagehead"><div class="ps-pagehead__text"><a class="ps-back" href="e-catalogue.html"><span class="ms" aria-hidden="true">arrow_back</span>Catalog Management</a><h1 class="t-headline">New Catalog</h1></div></div>
     <div class="ps-card" style="max-width:640px;padding:12px 24px 20px">${CREQ.howList()}</div>`;
 
   /* ---------- step 2 sections ---------- */
@@ -150,7 +150,7 @@
 
   const render = () => { const y = scrollY;
     if (!S.how) { main.innerHTML = chooser(); const th = document.querySelector('.ps-topbar__h1'), mh = main.querySelector('.ps-pagehead h1'); if (th && mh && th !== mh) mh.remove(); return; }
-    main.innerHTML = `<div class="ps-pagehead"><div class="ps-pagehead__text"><a class="ps-back" href="e-catalogue.html"><span class="ms" aria-hidden="true">arrow_back</span>Catalog Management</a><h1 class="t-headline">${draft ? 'Edit Draft Catalog' : 'New Catalog'}</h1><p class="ps-pagehead__meta">${draft ? `${esc(draft.id)} · Draft${resub ? ` · request ${esc(resub.id)} ${esc(CREQ.STATUS[resub.status][1])}` : ''}` : 'Draft · number assigned on first save (CAT + YY + 5 digits)'}</p></div></div>
+    main.innerHTML = `<div class="ps-pagehead"><div class="ps-pagehead__text"><a class="ps-back" href="e-catalogue.html"><span class="ms" aria-hidden="true">arrow_back</span>Catalog Management</a><h1 class="t-headline">${draft ? 'Edit Draft Catalog' : 'New Catalog'}</h1>${draft ? `<p class="ps-pagehead__meta">${esc(draft.id)} · Draft${resub ? ` · request ${esc(resub.id)} ${esc(CREQ.STATUS[resub.status][1])}` : ''}</p>` : ''}</div></div>
       ${IMUI.hsteps(CAT.journey('details'), 'Catalog progress')}
       ${resub?.returned ? `<div class="ps-alert ps-alert--warning"><span class="ms" aria-hidden="true">undo</span><div><div class="ps-alert__title">Returned by ${esc(resub.returned.by)} · ${esc(resub.returned.code)}</div><div class="ps-alert__text">${esc(resub.returned.note || '')} Fix it and resubmit; approval starts again from level 1.</div></div></div>` : ''}
       <div class="ps-errsum ps-alert ps-alert--danger" id="errs" tabindex="-1" hidden></div>
