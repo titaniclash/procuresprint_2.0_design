@@ -21,7 +21,15 @@
 .cm .cm-sec { display: flex; flex-direction: column; gap: 16px; }
 .cm .cm-sechead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 /* horizontal rows (recommended, featured): native scroll with snap, arrow buttons scroll one card */
-.cm .cm-row { display: grid; grid-auto-flow: column; grid-auto-columns: 264px; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 2px; padding: 2px 2px 12px; scrollbar-width: thin; }
+.cm .cm-row { display: grid; grid-auto-flow: column; grid-auto-columns: 264px; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 2px; padding: 2px; scrollbar-width: none; }
+.cm .cm-row::-webkit-scrollbar { display: none; }
+/* dots under a row: one per screenful; the current one is a short bar */
+.cm .cm-dots { display: flex; justify-content: center; gap: 8px; margin-top: 4px; }
+.cm .cm-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 4px; background: var(--ps-line-strong); cursor: pointer; transition: width .2s, background .2s; }
+.cm .cm-dots button[aria-current="true"] { width: 24px; background: var(--ps-brand); }
+.cm .cm-dots button:focus-visible { outline: 2px solid var(--ps-brand); outline-offset: 2px; }
+/* no page scrollbar on this page (10 Dec review); wheel, trackpad and keys still scroll */
+html.cm-noscroll { scrollbar-width: none; } html.cm-noscroll::-webkit-scrollbar, html.cm-noscroll body::-webkit-scrollbar { display: none; }
 .cm .cm-row > * { scroll-snap-align: start; }
 .cm .cm-row--feat { grid-auto-columns: 340px; }
 .cm .cm-rowctl { display: flex; align-items: center; gap: 8px; }
@@ -132,9 +140,9 @@
   main.innerHTML = `<h1 class="t-headline">Catalog Marketplace</h1>
     <div class="cm ps-stack" style="gap:40px">
     <section class="cm-sec" aria-labelledby="cm-rec-t">${rowHead('cm-rec', 'Recommended for you', `From what you order and what's used at ${PLANT}`)}
-      <div class="cm-row" id="cm-rec" tabindex="0" aria-label="Recommended catalogs, scrolls sideways">${REC.map(recCard).join('')}</div></section>
+      <div class="cm-row" id="cm-rec" tabindex="0" aria-label="Recommended catalogs, scrolls sideways">${REC.map(recCard).join('')}</div><div class="cm-dots" data-for="cm-rec" role="group" aria-label="Recommended pages"></div></section>
     <section class="cm-sec" aria-labelledby="cm-feat-t">${rowHead('cm-feat', 'Featured catalogs', 'Curated from preferred suppliers')}
-      <div class="cm-row cm-row--feat" id="cm-feat" tabindex="0" aria-label="Featured catalogs, scrolls sideways">${FEATURED.map(CAT.get).filter(c => c && ALL.includes(c)).map(featured).join('')}</div></section>
+      <div class="cm-row cm-row--feat" id="cm-feat" tabindex="0" aria-label="Featured catalogs, scrolls sideways">${FEATURED.map(CAT.get).filter(c => c && ALL.includes(c)).map(featured).join('')}</div><div class="cm-dots" data-for="cm-feat" role="group" aria-label="Featured pages"></div></section>
     <div class="cm-main">
       <div class="ps-card"><form class="cm-rail" id="cm-rail" aria-label="Filter catalogs">
         <div class="cm-railhead"><h2 class="t-title-md">Browse</h2><button class="ps-btn ps-btn--text ps-btn--sm" type="button" data-clear>Clear all</button></div>
@@ -167,7 +175,14 @@
     const sb = e.target.closest('[data-scroll]'); if (sb) { const row = main.querySelector('#' + sb.dataset.scroll); const step = row.firstElementChild ? row.firstElementChild.getBoundingClientRect().width + 16 : 280; row.scrollBy({ left: step * +sb.dataset.dir, behavior: 'smooth' }); return; }
     if (e.target.closest('[data-clear]')) { Object.assign(st, { q: '', type: '', sup: '', cats: [] }); main.querySelector('#cm-rail').reset(); form.querySelector('#cm-q').value = ''; draw(); } });
   /* arrows grey out at either end of a row */
-  const arrows = row => { const max = row.scrollWidth - row.clientWidth - 2; main.querySelectorAll(`[data-scroll="${row.id}"]`).forEach(b => { b.disabled = +b.dataset.dir < 0 ? row.scrollLeft <= 2 : row.scrollLeft >= max; }); };
+  const pages = row => Math.max(1, Math.ceil((row.scrollWidth - 4) / row.clientWidth));
+  const arrows = row => { const max = row.scrollWidth - row.clientWidth - 2; main.querySelectorAll(`[data-scroll="${row.id}"]`).forEach(b => { b.disabled = +b.dataset.dir < 0 ? row.scrollLeft <= 2 : row.scrollLeft >= max; });
+    const box = main.querySelector(`.cm-dots[data-for="${row.id}"]`); if (!box) return; const n = pages(row);
+    const at = row.scrollLeft >= max ? n - 1 : Math.round(row.scrollLeft / row.clientWidth);
+    if (box.children.length !== n) box.innerHTML = n > 1 ? Array.from({ length: n }, (_, i) => `<button type="button" data-page="${i}" aria-label="Page ${i + 1} of ${n}"></button>`).join('') : '';
+    [...box.children].forEach((b, i) => b.setAttribute('aria-current', String(i === at))); };
+  main.addEventListener('click', e => { const b = e.target.closest('.cm-dots [data-page]'); if (!b) return; const row = main.querySelector('#' + b.parentElement.dataset.for); row.scrollTo({ left: +b.dataset.page * row.clientWidth, behavior: 'smooth' }); });
+  document.documentElement.classList.add('cm-noscroll');
   main.querySelectorAll('.cm-row').forEach(row => { row.addEventListener('scroll', () => arrows(row), { passive: true }); arrows(row); });
   addEventListener('resize', () => main.querySelectorAll('.cm-row').forEach(arrows));
   draw();
