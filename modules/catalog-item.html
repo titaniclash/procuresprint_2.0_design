@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalog Item</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400,0..1,0&display=swap">
+<link rel="stylesheet" href="/src/styles/tokens.css">
+<link rel="stylesheet" href="/src/styles/ps.css">
+</head>
+<!-- Catalog Management · Catalog item: one line of a catalog as the buyer manages it (10 Dec review: items in a catalog open this page, not the
+     item master). The commercial terms of this supplier for this item: price and price unit, SIN, MOQ and order multiple, lead time, the five
+     charges with their model, plants, preferred flag, warranty, validity; a price check for any quantity; price history; the item master record
+     in summary with a link to it. Changes go through an Update request on the catalog. ?cat=CAT… &code=… -->
+<body data-shell="buyer" data-root=".." data-group="procurement" data-module="catalog-item" data-crumbs="Procurement|E-Catalog|Catalog Item">
+<main id="main"><p class="t-body-md ink-3" aria-busy="true">Loading…</p></main>
+<script src="/assets/js/ps.js"></script>
+<script src="/assets/js/item-ui.js"></script>
+<script src="/assets/js/cat.js"></script>
+<script src="/assets/js/cat-req.js"></script>
+<script>
+{
+  const { esc, d, inr, db } = CAT;
+  const main = document.getElementById('main'), qs = IMUI.qs;
+  const c = CAT.get(qs.get('cat') || 'CAT2600003');
+  const x = c && CAT.linesOf(c).find(i => i.code === (qs.get('code') || 'G-100208'));
+  if (!x) { main.innerHTML = `<div class="ps-state"><div class="ps-state__art ps-state__art--danger"><span class="ms" aria-hidden="true">search_off</span></div><div class="ps-state__title">Item not in this catalog</div><p class="ps-state__text">It may have been removed in an update.</p><div class="ps-state__actions"><a class="ps-btn ps-btn--primary" href="${c ? 'catalog.html?id=' + esc(c.id) : 'e-catalogue.html'}">Back to the Catalog</a></div></div>`; throw new Error('no line'); }
+  const master = Object.values(CAT.MASTER).flat().find(i => i.code === x.code);
+  const open = CAT.pending(c.id)[0];
+  const isContract = c.type === 'contract';
+  /* price history of this line: approved updates that changed its price */
+  const hist = [...(c.priceHistory || [])].filter(h => h.code === x.code);
+  db.requests.filter(r => r.cat === c.id && r.status === 'completed').forEach(r => (r.changes || []).filter(h => h.kind === 'price' && h.code === x.code).forEach(h => { if (!hist.some(y => y.req === r.id)) hist.push({ ...h, at: r.done || r.levels?.[0]?.at || r.at, req: r.id, by: r.levels?.[r.levels.length - 1]?.person }); }));
+  hist.sort((a, b) => b.at.localeCompare(a.at));
+  let qty = x.moq;
+  const sec = (id, title, sub, body, act = '') => `<section class="ps-section" aria-labelledby="${id}"><div class="ps-section__head"><div><h2 class="ps-section__title" id="${id}">${title}</h2>${sub ? `<p class="ps-section__sub">${sub}</p>` : ''}</div>${act}</div><div class="ps-section__body">${body}</div></section>`;
+  const tile = (label, value, sub, icon, tone) => `<div class="ps-kpi ps-kpi--${tone}"><span class="ps-kpi__label"><span class="ps-kpi__icon" aria-hidden="true"><span class="ms">${icon}</span></span><span>${label}</span></span><span class="ps-kpi__value" style="font-size:20px">${value}</span><span class="ps-kpi__sub">${sub}</span></div>`;
+  const star = `<span class="ms" aria-hidden="true" style="color:var(--ps-warning);font-variation-settings:'FILL' 1;vertical-align:-3px">star</span>`;
+  const MODEL = { order: 'per order', unit: 'per unit', pct: 'of net value' };
+
+  const calc = () => { const q = Math.max(0, +qty || 0); const net = x.price * q / (x.priceUnit || 1); const ch = CAT.chargeAmt(x, q); const tot = net + ch;
+    const warn = q < x.moq ? `Below the minimum order of ${x.moq}.` : x.mult > 1 && q % x.mult ? `Order in steps of ${x.mult}; nearest is ${Math.ceil(q / x.mult) * x.mult}.` : '';
+    return `<div class="ps-row" style="gap:24px;flex-wrap:wrap;align-items:flex-end">${IMUI.field('ci-q', `Quantity (${x.uom})`, `<input class="ps-input" type="number" min="0" id="ci-q" value="${q}" style="max-width:140px">`)}
+      <dl class="ps-dl" style="flex:1;min-width:320px"><div><dt>Net</dt><dd>${inr(Math.round(net))}</dd></div><div><dt>Charges</dt><dd>${inr(Math.round(ch))}</dd></div><div><dt>Total</dt><dd><strong>${inr(Math.round(tot))}</strong></dd></div><div><dt>Per Unit incl. Charges</dt><dd>${q ? inr(Math.round(tot / q * 100) / 100) : '—'}</dd></div></dl></div>
+      ${warn ? `<div class="ps-alert ps-alert--warning" style="margin-top:12px"><span class="ms" aria-hidden="true">warning</span><div class="ps-alert__text">${esc(warn)} On a purchase request this ${db.settings.moqAction === 'block' ? 'blocks the line' : 'warns the requester'}.</div></div>` : ''}`; };
+
+  const render = () => { const canEdit = c.status === 'active' && !open;
+    main.innerHTML = `<div class="ps-pagehead"><div class="ps-pagehead__text"><a class="ps-back" href="catalog.html?id=${esc(c.id)}"><span class="ms" aria-hidden="true">arrow_back</span>${esc(c.name)}</a><h1 class="t-headline">${esc(x.desc)} ${CAT.status(x.status)}${x.preferred ? ' ' + CAT.chip('warning', 'Preferred', 'star') : ''}</h1><p class="ps-pagehead__meta">${esc(x.code)} · SIN ${esc(x.sin)} · ${esc(CAT.supName(c.supplier))} · ${esc(c.id)} v${c.version}</p></div>
+      <div class="ps-pagehead__actions">${canEdit ? `<a class="ps-btn ps-btn--primary" href="catalog.html?id=${esc(c.id)}&do=update"><span class="ms" aria-hidden="true">edit</span>Update This Line</a>` : ''}</div></div>
+      ${open ? `<div class="ps-alert" role="status"><span class="ms" aria-hidden="true">hourglass_top</span><div style="flex:1"><div class="ps-alert__text">${esc(open.kind)} request ${esc(open.id)} is open on this catalog (${esc(CREQ.STATUS[open.status][1])}). These terms stay as they are until it is decided.</div></div><div class="ps-alert__actions"><a class="ps-btn ps-btn--secondary ps-btn--sm" href="catalog.html?id=${esc(c.id)}&req=${esc(open.id)}">Open Request</a></div></div>` : ''}
+      ${x.status !== 'active' ? `<div class="ps-alert ps-alert--danger" role="status"><span class="ms" aria-hidden="true">block</span><div class="ps-alert__text">Requesters can't order this line: ${x.status === c.status ? `the catalog is ${esc(CAT.STATUS[c.status][1].toLowerCase())}` : 'the item is blocked in the item master'}.</div></div>` : ''}
+      <section class="ps-kpis" aria-label="Line summary">
+        ${tile('Unit Price', inr(x.price), `per ${x.priceUnit} ${esc(x.uom)} · excl. tax${isContract ? ' · from contract ' + esc(c.contract) : ''}`, 'sell', 'brand')}
+        ${tile('Total at MOQ', inr(Math.round(CAT.totalAt(x))), `${x.moq} ${esc(x.uom)} incl. charges`, 'calculate', 'info')}
+        ${tile('Min Order · Multiple', `${x.moq} · ×${x.mult}`, esc(x.uom), 'shopping_cart', 'info')}
+        ${tile('Lead Time', `${x.lead} days`, `to ${esc(x.plants.join(', '))}`, 'local_shipping', 'success')}
+      </section>
+      ${sec('ln-t', 'Line Terms', isContract ? `Prices come from contract ${esc(c.contract)} and change only through a contract amendment.` : 'This supplier\'s terms for this item in this catalog.', `<dl class="ps-dl">
+        <div><dt>Item Code</dt><dd>${esc(x.code)}</dd></div><div><dt>Supplier Item No. (SIN)</dt><dd>${esc(x.sin)}</dd></div><div><dt>Supplier</dt><dd>${esc(CAT.supName(c.supplier))} · ${esc(c.supplier)}</dd></div><div><dt>Unit of Measure</dt><dd>${esc(x.uom)}</dd></div>
+        <div><dt>Price</dt><dd>${inr(x.price)} per ${x.priceUnit} ${esc(x.uom)} · ${esc(c.currency)} · excl. tax</dd></div><div><dt>Minimum Order</dt><dd>${x.moq} ${esc(x.uom)}</dd></div><div><dt>Order Multiple</dt><dd>${x.mult}</dd></div><div><dt>Lead Time</dt><dd>${x.lead} days</dd></div>
+        <div><dt>Plants</dt><dd>${esc(x.plants.join(', '))}</dd></div><div><dt>Preferred</dt><dd>${x.preferred ? `${star} Yes · shown first to requesters` : 'No'}</dd></div><div><dt>Warranty</dt><dd>${x.warranty ? x.warranty + ' months' : 'None'}</dd></div><div><dt>Valid</dt><dd>${esc(d(c.start))} – ${esc(d(c.end))}</dd></div>
+        <div><dt>Price Backing</dt><dd>${c.backing ? `${esc(c.backing.type)} · <a href="#" data-backing>${esc(c.backing.ref)}</a>` : '—'}</dd></div>${isContract ? `<div><dt>Contract Item</dt><dd>${esc(c.contract)} · line ${CAT.linesOf(c).findIndex(i => i.code === x.code) + 1}</dd></div>` : ''}<div><dt>Linked To Item Master</dt><dd>${x.match === 'picked' ? 'Code picked' : 'Matched'}</dd></div></dl>`)}
+      ${sec('ch-t', 'Charges', 'Kept separate from the price; requesters compare the total including charges.', `<div class="ps-table-scroll"><table class="ps-table"><thead><tr><th>Charge</th><th class="num">Amount</th><th>How It's Charged</th></tr></thead><tbody>${CAT.CHARGES.map(([k, l]) => { const v = x.charges?.[k]; return `<tr><td>${esc(l)}</td><td class="num">${v ? (v[1] === 'pct' ? v[0] + '%' : inr(v[0])) : '<span class="ink-3">—</span>'}</td><td>${v ? esc(MODEL[v[1]]) : '<span class="ink-3">None</span>'}</td></tr>`; }).join('')}</tbody></table></div>`)}
+      ${sec('pc-t', 'Price Check', 'What an order of this item costs, with charges.', `<div id="calc">${calc()}</div>`)}
+      ${sec('ph-t', 'Price History', 'Every approved price change on this line. Open PRs and POs keep the price they were created with.', hist.length ? `<div class="ps-table-scroll"><table class="ps-table ps-table--stack"><thead><tr><th>Date</th><th class="num">Old Price</th><th class="num">New Price</th><th>Change</th><th>Request</th><th>Approved By</th></tr></thead><tbody>${hist.map(h => `<tr><td data-l="Date">${esc(d(h.at))}</td><td data-l="Old Price" class="num">${inr(h.from)}</td><td data-l="New Price" class="num"><strong>${inr(h.to)}</strong></td><td data-l="Change">${CAT.chip(h.pct > db.settings.riseThreshold ? 'warning' : h.pct < 0 ? 'success' : 'info', `${h.pct > 0 ? '+' : ''}${h.pct}%`)}</td><td data-l="Request"><a href="catalog.html?id=${esc(c.id)}&req=${esc(h.req)}">${esc(h.req)}</a></td><td data-l="Approved By">${esc(h.by || '—')}</td></tr>`).join('')}</tbody></table></div>` : `<p class="t-body-md ink-3">No price change since it was added at ${inr(x.price)} on ${esc(d(c.created))}.</p>`)}
+      ${sec('im-t', 'Item Master', 'The item this line sells. Description, unit and category come from the item master and can\'t be changed here.', `<dl class="ps-dl"><div><dt>Code</dt><dd>${esc(x.code)}</dd></div><div><dt>Description</dt><dd>${esc(master?.desc || x.desc)}</dd></div><div><dt>Category</dt><dd>${esc(CAT.catName(c.cat))}</dd></div><div><dt>Base Unit</dt><dd>${esc(master?.uom || x.uom)}</dd></div><div><dt>Status</dt><dd>${CAT.status(master?.status || 'active')}</dd></div><div><dt>Extended To</dt><dd>${esc((master?.plants || x.plants).join(', '))}</dd></div></dl>`, master ? `<a class="ps-btn ps-btn--text" href="item-record.html?code=${esc(x.code)}">Open Item Record <span class="ms" aria-hidden="true">open_in_new</span></a>` : '')}`;
+    const th = document.querySelector('.ps-topbar__h1'), mh = main.querySelector('.ps-pagehead h1'); if (th && mh && th !== mh) { th.innerHTML = mh.innerHTML; mh.remove(); } };
+  main.addEventListener('input', e => { if (e.target.id !== 'ci-q') return; qty = e.target.value; const pos = e.target.selectionStart; main.querySelector('#calc').innerHTML = calc(); const i = main.querySelector('#ci-q'); i.focus(); try { i.setSelectionRange(pos, pos); } catch { /* number input */ } });
+  main.addEventListener('click', e => { if (e.target.closest('[data-backing]')) { e.preventDefault(); CREQ.docViewer(c.backing, { cat: c.id }); } });
+  render();
+}
+</script>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
