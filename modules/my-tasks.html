@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Tasks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400,0..1,0&display=swap">
+<link rel="stylesheet" href="/src/styles/tokens.css">
+<link rel="stylesheet" href="/src/styles/ps.css">
+<style>
+/* My Tasks, built to the Figma frame "My Tasks" (Prototype › My Tasks, 713:16167). Scoped under .mt (production CSS order). */
+.mt { padding: 24px; }
+.mt .mt-search { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.mt .mt-search .ps-field { width: min(430px, 100%); }
+.mt .ps-tabs { margin-top: 20px; }
+.mt .mt-task a { font: var(--ps-label-lg); color: var(--ps-ink); text-decoration: none; }
+.mt .mt-task a:hover { color: var(--ps-brand); text-decoration: underline; }
+.mt .mt-task small { display: block; color: var(--ps-ink-3); font: var(--ps-body-sm); }
+.mt .mt-due--late { color: var(--ps-danger-fg, #c62828); }
+.mt .mt-pri { display: inline-flex; align-items: center; gap: 6px; font: var(--ps-label-md); }
+.mt .mt-pri::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.mt .mt-pri--High { color: var(--ps-danger-fg, #c62828); } .mt .mt-pri--Medium { color: var(--ps-warning-fg, #b45309); } .mt .mt-pri--Low { color: var(--ps-success-fg, #2e7d32); }
+.mt .ps-table td:last-child, .mt .ps-table th:last-child { text-align: right; }
+</style>
+</head>
+<!-- My Tasks (header tasks icon), to the Figma frame "My Tasks": search by document name, one tab per module with its count, and the tasks
+     waiting for you — task and reference, due date (today and overdue in red), priority, status. Each task opens the screen where it is done.
+     Replaces the Approvals inbox as the header destination (10 Dec review); approvals.html stays for the PR approval pattern. ?tab=… -->
+<body data-shell="buyer" data-root=".." data-group="home" data-module="my-tasks" data-crumbs="Home|My Tasks">
+<main id="main"><p class="t-body-md ink-3" aria-busy="true">Loading…</p></main>
+<script src="/assets/js/ps.js"></script>
+<script>
+{
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const TODAY = '2026-12-10';
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const days = iso => Math.round((new Date(iso) - new Date(TODAY)) / 864e5);
+  const due = iso => { const n = days(iso); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n < 0 ? `${-n} day${n === -1 ? '' : 's'} overdue` : `${iso.slice(8)} ${MON[+iso.slice(5, 7) - 1]} ${iso.slice(0, 4)}`; };
+  /* [task, reference, due, priority, status, link] — sample tasks assigned to John Doe, each opening the screen where it is done */
+  const T = (task, ref, d, p, s, href) => ({ task, ref, due: d, pri: p, status: s, href });
+  const TABS = [
+    ['prs', 'PRs', [T('Approve PR-2025-00123', 'Business laptops · ₹9.8 L', '2026-12-10', 'High', 'Pending', 'pr-detail.html'), T('Approve PR-2025-00131', 'Lab consumables · ₹2.1 L', '2026-12-10', 'High', 'Pending', 'approvals.html'), T('Review PR-2025-00124', 'Draft saved by you', '2026-12-11', 'Medium', 'Draft', 'pr-create.html'),
+      T('Approve PR-2025-00118', 'Safety gloves · ₹48,000', '2026-12-12', 'Medium', 'Pending', 'approvals.html'), T('Return PR-2025-00109', 'Missing cost centre', '2026-12-09', 'High', 'Returned', 'pr-detail.html'), T('Approve PR-2025-00141', 'Office chairs · ₹3.4 L', '2026-12-15', 'Low', 'Pending', 'approvals.html'),
+      T('Convert PR-2025-00102 to RFQ', 'No catalog match', '2026-12-16', 'Medium', 'Active', 'rfq.html'), T('Approve PR-2025-00144', 'Printer toner · ₹62,000', '2026-12-17', 'Low', 'Pending', 'approvals.html'), T('Clarify PR-2025-00097', 'Approver asked a question', '2026-12-08', 'High', 'Clarification', 'pr-detail.html'),
+      T('Approve PR-2025-00150', 'Network switches · ₹6.2 L', '2026-12-18', 'Medium', 'Pending', 'approvals.html'), T('Approve PR-2025-00152', 'Cleaning services · ₹1.2 L', '2026-12-19', 'Low', 'Pending', 'approvals.html'), T('Review PR-2025-00155', 'Split across two plants', '2026-12-20', 'Low', 'Draft', 'pr.html')]],
+    ['sourcing', 'Sourcing', [T('Evaluate RFX-2041', 'Cloud services · technical round', '2026-12-10', 'High', 'Evaluation', 'evaluation-scoring.html'), T('Compare quotes RFQ-2025-644', 'Conveyor rollers · 4 responses', '2026-12-11', 'High', 'Active', 'rfq-compare.html'),
+      T('Award decision RFX-2057', 'Laptops · scoring done', '2026-12-12', 'Medium', 'Pending', 'award-decision.html'), T('Publish RFQ-2025-651', 'Packaging film', '2026-12-13', 'Medium', 'Draft', 'rfq.html'), T('Schedule reverse auction RA-118', 'Corrugated boxes', '2026-12-15', 'Low', 'Scheduled', 'reverse-auction.html'),
+      T('Negotiate RFX-2063', 'Electrical spares · round 2', '2026-12-09', 'High', 'Active', 'negotiation.html'), T('Send regret letters RFX-2038', '3 suppliers', '2026-12-17', 'Low', 'Pending', 'e-awarding.html')]],
+    ['contracts', 'Contracts', [T('Approve contract CTR-2017', 'Lenovo · laptops and desktops', '2026-12-10', 'High', 'Pending', 'contract-detail.html'), T('Renew CTR-2002', 'Grainger MRO · ends 31 Dec', '2026-12-14', 'High', 'Active', 'contract-detail.html'),
+      T('Review clause changes CTR-2019', 'Sodexo · payment terms', '2026-12-16', 'Medium', 'Pending', 'contract-workbench.html'), T('Draft agreement AGR-0412', 'From approved template', '2026-12-18', 'Low', 'Draft', 'agreement-architect.html')]],
+    ['pos', 'POs', [T('Review PO-4500021876', 'Grainger · price change on 2 lines', '2026-12-11', 'Medium', 'Pending', 'pr-detail.html'), T('Confirm PO-4500021902', 'Supplier proposed a new date', '2026-12-10', 'High', 'Pending', 'supplier-orders.html'),
+      T('Release PO-4500021911', 'Dell · ₹21.4 L', '2026-12-12', 'Medium', 'Active', 'pr-detail.html'), T('Close PO-4500021790', 'Fully received', '2026-12-19', 'Low', 'Pending', 'grn.html')]],
+    ['grn', 'GRN', [T('Receive ASN-7781', 'Pune plant, Gate 3 · arriving today', '2026-12-10', 'High', 'Active', 'grn-receive.html'), T('Inspect GRN-3302', 'Quality hold on 12 units', '2026-12-11', 'Medium', 'Pending', 'grn.html'), T('Post GRN-3297', 'Partial receipt', '2026-12-13', 'Low', 'Pending', 'grn.html')]],
+    ['invoicing', 'Invoicing', [T('Resolve mismatch INV-9912', 'Price differs from PO by 4%', '2026-12-10', 'High', 'Pending', 'invoicing.html'), T('Approve INV-9920', '3-way match passed', '2026-12-12', 'Medium', 'Pending', 'invoicing.html'),
+      T('Request credit note INV-9871', 'Damaged goods returned', '2026-12-08', 'High', 'Active', 'invoicing.html'), T('Approve INV-9934', 'Services · no GRN needed', '2026-12-16', 'Low', 'Pending', 'invoicing.html')]],
+    ['vendors', 'Vendor Management', [T('Approve onboarding VND-3345', 'Aster Components · bank and GST checked', '2026-12-11', 'Medium', 'Pending', 'onboarding.html'), T('Review risk alert SUP-00433', 'Bosch Industrial · purchase-blocked', '2026-12-10', 'High', 'Active', 'supplier-risk.html'),
+      T('Complete scorecard Q3 SUP-00107', 'Grainger India', '2026-12-17', 'Low', 'Scheduled', 'supplier-profile.html'), T('Update bank details SUP-00218', '3M India · change requested', '2026-12-14', 'Medium', 'Pending', 'supplier-profile.html')]],
+    ['catalogs', 'Catalogs', [T('Approve CR26000043', 'Office Supplies · 3 price changes', '2026-12-10', 'High', 'Pending', 'catalog.html?id=CAT2600002&req=CR26000043'), T('Review supplier upload CR26000047', '3M India · 6 lines', '2026-12-11', 'Medium', 'Pending', 'catalog-review.html?id=CR26000047'),
+      T('Fix rows CR26000048', 'Aster price list · 6 rows', '2026-12-12', 'Medium', 'Draft', 'catalog-upload.html?req=CR26000048'), T('Resubmit CR26000046', 'Returned · Bangalore not in contract', '2026-12-09', 'High', 'Returned', 'catalog-create.html?id=CAT2600008&req=CR26000046')]],
+    ['items', 'Item Master', [T('Approve IR26000075', 'Router, Cisco C1111 · asset', '2026-12-10', 'High', 'Pending', 'item-approval.html'), T('MDM review IR26000071', 'Possible duplicate found', '2026-12-11', 'Medium', 'Pending', 'item-mdm-review.html'), T('Finance review IR26000068', 'Asset class and GL', '2026-12-13', 'Low', 'Pending', 'item-finance-review.html')]],
+  ];
+  const STATUS = { Pending: 'warning', Evaluation: 'warning', Scheduled: 'warning', Active: 'info', Draft: 'info', Returned: 'danger', Clarification: 'warning' };
+  const qs = new URLSearchParams(location.search);
+  const st = { tab: TABS.some(t => t[0] === qs.get('tab')) ? qs.get('tab') : TABS[0][0], q: '', per: 10, page: 1 };
+  const main = document.getElementById('main');
+  const chip = (tone, l) => `<span class="ps-chip ps-chip--${tone}">${esc(l)}</span>`;
+  const match = r => !st.q || (r.task + ' ' + r.ref).toLowerCase().includes(st.q);
+  const draw = () => { const rows = TABS.find(t => t[0] === st.tab)[2].filter(match).sort((a, b) => a.due.localeCompare(b.due)); const pages = Math.max(1, Math.ceil(rows.length / st.per)); st.page = Math.min(st.page, pages); const shown = rows.slice((st.page - 1) * st.per, st.page * st.per);
+    main.querySelector('#mt-tabs').innerHTML = TABS.map(([k, l, list]) => `<button class="ps-tab" type="button" role="tab" aria-selected="${k === st.tab}" data-tab="${k}">${esc(l)} <span class="ps-count">${list.filter(match).length}</span></button>`).join('');
+    main.querySelector('#mt-body').innerHTML = shown.length ? shown.map(r => { const n = days(r.due); return `<tr><td data-l="Task" class="mt-task"><a href="${esc(r.href)}">${esc(r.task)}</a><small>${esc(r.ref)}</small></td><td data-l="Due Date" class="${n <= 0 ? 'mt-due--late' : ''}">${esc(due(r.due))}</td><td data-l="Priority"><span class="mt-pri mt-pri--${r.pri}">${r.pri}</span></td><td data-l="Status">${chip(STATUS[r.status] || '', r.status)}</td></tr>`; }).join('')
+      : `<tr><td colspan="4"><div class="ps-state"><div class="ps-state__art"><span class="ms" aria-hidden="true">${st.q ? 'search_off' : 'task_alt'}</span></div><div class="ps-state__title">${st.q ? 'No tasks match' : 'Nothing waiting here'}</div><p class="ps-state__text">${st.q ? 'Try another document name or number.' : 'Tasks for this module show here when they need you.'}</p></div></td></tr>`;
+    const nav = [...Array(pages)].map((_, i) => `<button type="button" data-page="${i + 1}"${i + 1 === st.page ? ' aria-current="page"' : ''} aria-label="Page ${i + 1}">${i + 1}</button>`).join('');
+    main.querySelector('#mt-pager').innerHTML = `<div class="ps-pager__size"><label for="mt-per">Rows per page</label><select class="ps-select" id="mt-per">${[10, 25, 50].map(n => `<option${n === st.per ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
+      <span class="ps-pager__range">${rows.length ? `${(st.page - 1) * st.per + 1} – ${(st.page - 1) * st.per + shown.length} of ${rows.length}` : '0 tasks'}</span>
+      <nav class="ps-pager__nav" aria-label="Pagination"><button type="button" data-page="1"${st.page === 1 ? ' disabled' : ''} aria-label="First page"><span class="ms" aria-hidden="true">first_page</span></button><button type="button" data-page="${st.page - 1}"${st.page === 1 ? ' disabled' : ''} aria-label="Previous page"><span class="ms" aria-hidden="true">chevron_left</span></button>${nav}<button type="button" data-page="${st.page + 1}"${st.page === pages ? ' disabled' : ''} aria-label="Next page"><span class="ms" aria-hidden="true">chevron_right</span></button><button type="button" data-page="${pages}"${st.page === pages ? ' disabled' : ''} aria-label="Last page"><span class="ms" aria-hidden="true">last_page</span></button></nav>`; };
+  main.innerHTML = `<h1 class="t-headline">My Tasks</h1>
+    <section class="ps-card mt" aria-label="My tasks">
+      <form class="mt-search" role="search" id="mt-form"><div class="ps-field"><label class="ps-field__label" for="mt-q">Search Tasks</label><input class="ps-input" id="mt-q" type="search" placeholder="Type in doc name to search" autocomplete="off"></div><button class="ps-btn ps-btn--primary" type="submit">Search <span class="ms" aria-hidden="true">search</span></button></form>
+      <div class="ps-tabs" role="tablist" aria-label="Modules" id="mt-tabs"></div>
+      <div class="ps-table-scroll"><table class="ps-table ps-table--stack"><caption class="sr-only">Tasks waiting for you</caption><thead><tr><th>Task</th><th>Due Date</th><th>Priority</th><th>Status</th></tr></thead><tbody id="mt-body"></tbody></table></div>
+      <div class="ps-pager" id="mt-pager"></div>
+    </section>`;
+  main.querySelector('#mt-form').addEventListener('submit', e => { e.preventDefault(); st.q = main.querySelector('#mt-q').value.trim().toLowerCase(); st.page = 1;
+    /* searching from a tab with no match jumps to the first tab that has one */
+    if (st.q && !TABS.find(t => t[0] === st.tab)[2].some(match)) { const hit = TABS.find(t => t[2].some(match)); if (hit) st.tab = hit[0]; } draw(); });
+  main.querySelector('#mt-q').addEventListener('input', e => { if (!e.target.value) { st.q = ''; draw(); } });
+  main.addEventListener('click', e => { const t = e.target.closest('[data-tab]'); if (t) { st.tab = t.dataset.tab; st.page = 1; history.replaceState(null, '', `?tab=${st.tab}`); draw(); return; }
+    const p = e.target.closest('[data-page]'); if (p && !p.disabled) { st.page = +p.dataset.page; draw(); } });
+  main.addEventListener('change', e => { if (e.target.id === 'mt-per') { st.per = +e.target.value; st.page = 1; draw(); } });
+  draw();
+}
+</script>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
