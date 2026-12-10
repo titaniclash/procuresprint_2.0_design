@@ -13,7 +13,7 @@
 <!-- User Management · User Groups = Group & Scope, as in the live admin (User Activity › Group & Scope) and the Figma frame "Group & Scope":
      groups by code and description on the left; on the right the selected group's Scope (Read / Write / Delete / Upload / Download / Send
      per module and sub-process) and its Roles. PS-130 (groups, members, deactivate) and PS-212 (permission mapping). -->
-<body data-shell="buyer" data-root=".." data-group="users" data-module="user-groups" data-crumbs="User Management|User Groups">
+<body data-shell="buyer" data-root=".." data-group="users" data-module="user-groups" data-crumbs="User Management|Group &amp; Scope">
 <main id="main"><p class="t-body-md ink-3" aria-busy="true">Loading…</p></main>
 <script src="/assets/js/ps.js"></script>
 <script src="/assets/js/item-ui.js"></script>
@@ -101,7 +101,7 @@
   const render = () => {
     document.querySelectorAll('body > .ps-menu--float[id^="gm-"]').forEach(m => m.remove());
     const x = g(), ro = !isActive(x), n = members(x.id).length, d = dirty();
-    main.innerHTML = `<div class="ps-pagehead"><div class="ps-pagehead__text"><h1 class="t-headline">User Groups</h1><p class="ps-pagehead__meta">Group &amp; Scope: what each group can do in each module, and the roles it carries. Members get both.</p></div></div>
+    main.innerHTML = `<div class="ps-pagehead"><div class="ps-pagehead__text"><h1 class="t-headline">User Management</h1><p class="ps-pagehead__meta">Group &amp; Scope: what each group can do in each module, and the roles it carries. Members get both.</p></div></div>${UM.tabs('groups')}
     <div class="gs">
       <div class="ps-card" style="padding:0"><div class="gs-list">
         <div class="gs-head"><h2 class="t-title-lg">Groups</h2><button type="button" class="ps-btn ps-btn--secondary" id="add"><span class="ms" aria-hidden="true">add</span>Add Items</button></div>

@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="/src/styles/ps.css">
 </head>
 <!-- User Management · Group (PS-130): create and edit, manage members (bulk add/remove), roles, deactivate, membership history. ?id= ?new=1 ?edit=1 ?tab= ?do= -->
-<body data-shell="buyer" data-root=".." data-group="users" data-module="group" data-crumbs="User Management|User Groups|Group">
+<body data-shell="buyer" data-root=".." data-group="users" data-module="group" data-crumbs="User Management|Group &amp; Scope|Group">
 <main id="main"><p class="t-body-md ink-3" aria-busy="true">Loading…</p></main>
 <script src="/assets/js/ps.js"></script>
 <script src="/assets/js/item-ui.js"></script>
@@ -49,8 +49,8 @@
   const formMode = () => (tab === 'details' && edit) || (tab === 'roles' && rolesEdit);
   const BODY = { details: () => edit ? detailsForm() : detailsView(), members: membersView, hist: histView };
   const render = () => {
-    const head = isNew ? UM.pagehead('Create Group', 'Name the group, choose its roles, then add members.', ['user-groups.html', 'User Groups'])
-      : UM.pagehead(`${esc(g.code)} · ${esc(g.desc)} ${status(GST, g.status)}`, `${mem().length} members · gets the group’s scope and roles`, ['user-groups.html', 'User Groups'], g.status === 'active' ? '<button type="button" class="ps-btn ps-btn--danger-outline" id="life"><span class="ms" aria-hidden="true">block</span>Deactivate</button>' : '<button type="button" class="ps-btn ps-btn--primary" id="life"><span class="ms" aria-hidden="true">check_circle</span>Activate</button>');
+    const head = isNew ? UM.pagehead('Create Group', 'Name the group, choose its roles, then add members.', ['user-groups.html', 'Group & Scope'])
+      : UM.pagehead(`${esc(g.code)} · ${esc(g.desc)} ${status(GST, g.status)}`, `${mem().length} members · gets the group’s scope and roles`, ['user-groups.html', 'Group & Scope'], g.status === 'active' ? '<button type="button" class="ps-btn ps-btn--danger-outline" id="life"><span class="ms" aria-hidden="true">block</span>Deactivate</button>' : '<button type="button" class="ps-btn ps-btn--primary" id="life"><span class="ms" aria-hidden="true">check_circle</span>Activate</button>');
     const banner = !isNew && g.status !== 'active' ? '<div class="ps-alert" role="status"><span class="ms" aria-hidden="true">info</span><div><div class="ps-alert__title">Inactive group</div><div class="ps-alert__text">It cannot be used for new assignments. Members do not get its scope or roles while it is inactive.</div></div></div>' : '';
     const tabs = isNew ? '' : `<div class="ps-tabs" role="tablist" aria-label="Group">${TABS.map(([id, l]) => `<button class="ps-tab" role="tab" id="t-${id}" aria-selected="${id === tab}"${id === tab ? '' : ' tabindex="-1"'} data-tab="${id}">${l}</button>`).join('')}</div>`;
     const bar = formMode() ? `<div class="ps-actionbar"><div class="ps-actionbar__sum"><div><span>Group</span><b>${esc(g.name || 'New group')}</b></div>${isNew ? '' : `<div><span>Affects</span><b>${mem().length} members</b></div>`}</div><div class="ps-actionbar__btns"><button type="button" class="ps-btn ps-btn--text" id="cancel">Cancel</button><button type="button" class="ps-btn ps-btn--primary" id="save"><span class="ms" aria-hidden="true">check</span>${isNew ? 'Create Group' : 'Save Changes'}</button></div></div>` : '';

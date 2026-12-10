@@ -37,8 +37,7 @@
           { id: 'spend', label: 'Spend Analytics', href: 'modules/spend.html' },
           { id: 'reports', label: 'Reports', href: 'modules/reports.html' } ] },
         { id: 'users', label: 'User Management', icon: 'manage_accounts', items: [
-          { id: 'users', label: 'User Management', href: 'modules/users.html', also: ['user', 'user-bulk'] },
-          { id: 'user-groups', label: 'User Groups', href: 'modules/user-groups.html', also: ['group'] },
+          { id: 'users', label: 'User Management', href: 'modules/users.html', also: ['user', 'user-bulk', 'user-groups', 'group'] },
           { id: 'roles', label: 'Roles & Permissions', href: 'modules/roles.html' },
           { id: 'user-security', label: 'Authentication & Security', href: 'modules/user-security.html' },
           { id: 'user-sessions', label: 'Session Management', href: 'modules/user-sessions.html' },
