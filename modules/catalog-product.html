@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Product</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400,0..1,0&display=swap">
+<link rel="stylesheet" href="/src/styles/tokens.css">
+<link rel="stylesheet" href="/src/styles/ps.css">
+<style>
+.pp .pp-top { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 24px; align-items: start; }
+.pp .pp-art { position: relative; height: 240px; display: grid; place-items: center; background: var(--ps-surface-2); border: 1px solid var(--ps-line); border-radius: var(--ps-r-sm); color: var(--ps-brand); overflow: hidden; }
+.pp .pp-art > .ms { font-size: 64px; font-variation-settings: "FILL" 0, "wght" 300; }
+.pp .pp-art .ps-photo { width: 100%; height: 100%; object-fit: cover; }
+.pp .pp-acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.pp .pp-off td { vertical-align: top; }
+.pp .pp-bad td { color: var(--ps-ink-3); }
+@media (max-width: 904px) { .pp .pp-top { grid-template-columns: 1fr; } }
+</style>
+</head>
+<!-- Marketplace · Product page (C20, BRD v1.1 FR-142, FR-148, BR-C62). One item with every valid supplier offer for the requester's plant and team,
+     ranked preferred → lowest total for the quantity (charges included) → shortest lead time. Each offer shows price, total for the quantity, MOQ and
+     multiple, lead time, warranty, validity and badges (Preferred, Contract, Contract nearly used). From here: add to cart, compare (up to the setting),
+     shortlist, favourite. An offer that can't be bought (catalog blocked, expired, contract fully used) is listed with its reason, with alternatives;
+     a lapsed preferred offer falls back automatically. ?id=IT-001 -->
+<body data-shell="buyer" data-root=".." data-module="e-catalogue-marketplace" data-crumbs="Procurement|Marketplace|Product">
+<main id="main"><p class="t-body-md ink-3" aria-busy="true">Loading…</p></main>
+<script src="/assets/js/ps.js"></script>
+<script src="/assets/js/item-ui.js"></script>
+<script src="/assets/img/marketplace/photos.js"></script>
+<script src="/assets/js/cat.js"></script>
+<script src="/assets/js/demo.js"></script>
+<script src="/assets/js/cat-req.js"></script>
+<script src="/assets/js/mkt.js"></script>
+<script>
+{
+  const { esc, d, inr } = CAT; const lc = t => t ? t[0].toLowerCase() + t.slice(1) : t;
+  const main = document.getElementById('main');
+  const x = MKT.item(IMUI.qs.get('id') || 'MRO-002');
+  if (!x) { main.innerHTML = `<div class="ps-state"><div class="ps-state__art ps-state__art--danger"><span class="ms" aria-hidden="true">search_off</span></div><div class="ps-state__title">Product not found</div><div class="ps-state__actions"><a class="ps-btn ps-btn--primary" href="e-catalogue-marketplace.html">Catalog Items</a></div></div>`; throw new Error('no item'); }
+  let qty = 1;
+  const icon = CAT.SHOP_CATS[x.cat][1];
+  const sec = (id, title, sub, body, act = '') => `<section class="ps-section" aria-labelledby="${id}"><div class="ps-section__head"><div><h2 class="ps-section__title" id="${id}">${title}</h2>${sub ? `<p class="ps-section__sub">${sub}</p>` : ''}</div>${act}</div><div class="ps-section__body">${body}</div></section>`;
+  const similar = () => CAT.SHOP_ITEMS.filter(y => y.cat === x.cat && y.id !== x.id && MKT.best(y.id)).slice(0, 3);
+  const render = () => { const { ok, bad, lapsed } = MKT.offers(x.id, qty); const cmp = MKT.cmp(); const fav = MKT.isFav(x.id); const f = MKT.favs()[x.id]; const b = ok[0];
+    const row = (o, i) => { const q = Math.max(qty, o.moq); const note = MKT.qtyNote(o, qty);
+      return `<tr><td data-l="Offer"><strong>${esc(CAT.supName(o.supplier))}</strong>${i === 0 ? ' ' + CAT.chip('success', 'Best for you') : ''}<br><small class="ink-3">${esc(o.catalog.name)} · valid to ${esc(d(o.validTo))}</small><br>${MKT.badges(o)}</td>
+        <td data-l="Unit Price" class="num">${inr(o.price)}<br><small class="ink-3">per ${esc(x.unit)} · excl. tax</small></td><td data-l="Total" class="num"><strong>${inr(Math.round(MKT.total(o, q)))}</strong><br><small class="ink-3">${q} ${esc(x.unit)}${Object.keys(o.charges).length ? ' + ' + esc(CAT.chargeText(o)) : ' · no charges'}</small></td>
+        <td data-l="MOQ · Lead">${o.moq} · ×${o.mult}<br><small class="ink-3">${o.lead ? o.lead + ' days' : 'Instant'}${o.warranty ? ` · ${o.warranty} mo warranty` : ''}</small>${note ? `<br><small class="ink-warning">${esc(note)}</small>` : ''}</td>
+        <td><div class="ps-row" style="gap:6px;justify-content:flex-end;flex-wrap:wrap"><label class="ps-check" title="Compare"><input type="checkbox" data-cmp="${esc(o.key)}"${cmp.includes(o.key) ? ' checked' : ''}><span>Compare</span></label><button type="button" class="ps-btn ps-btn--text ps-btn--sm" data-sl="${esc(o.key)}">Shortlist</button><button type="button" class="ps-btn ps-btn--${i ? 'secondary' : 'primary'} ps-btn--sm" data-add="${esc(o.key)}"><span class="ms" aria-hidden="true">add_shopping_cart</span>Add ${q}</button></div></td></tr>`; };
+    main.innerHTML = `<div class="ps-pagehead"><div class="ps-pagehead__text"><a class="ps-back" href="e-catalogue-marketplace.html"><span class="ms" aria-hidden="true">arrow_back</span>Catalog Items</a><h1 class="t-headline">${esc(x.name)}</h1></div>
+      <div class="ps-pagehead__actions"><a class="ps-btn ps-btn--secondary" href="catalog-lists.html"><span class="ms" aria-hidden="true">bookmarks</span>My Lists</a><a class="ps-btn ps-btn--secondary" href="e-catalogue-marketplace.html?cart=1"><span class="ms" aria-hidden="true">shopping_cart</span>Cart <span class="ps-count">${MKT.count()}</span></a></div></div>
+      <div class="pp ps-stack" style="gap:16px">
+      ${lapsed ? `<div class="ps-alert ps-alert--warning" role="status"><span class="ms" aria-hidden="true">swap_horiz</span><div class="ps-alert__text">The preferred offer, ${esc(CAT.supName(bad.find(o => o.preferred).supplier))}, can't be bought now (${esc(lc(MKT.invalid(bad.find(o => o.preferred).catalog)))}). Offers are ranked without it, and the catalog owner has been asked to nominate a new preferred line.</div></div>` : ''}
+      ${f && b && f.price !== b.price ? `<div class="ps-alert" role="status"><span class="ms" aria-hidden="true">favorite</span><div class="ps-alert__text">Price ${b.price > f.price ? 'up' : 'down'} ${Math.abs(CAT.pctOf(f.price, b.price))}% since you saved it on ${esc(d(f.at))} (${inr(f.price)} → ${inr(b.price)}).</div></div>` : ''}
+      <section class="ps-card" style="padding:20px"><div class="pp-top"><div class="pp-art">${CAT.art(x.id, icon, x.name)}</div>
+        <div><p class="t-label-md ink-3">${esc(x.id)} · ${esc(CAT.SHOP_CATS[x.cat][0])}</p><p class="t-body-lg" style="margin:6px 0 12px">${esc(x.spec)}</p>
+          <dl class="ps-dl"><div><dt>Best price for you</dt><dd><strong>${b ? inr(b.price) : '—'}</strong> per ${esc(x.unit)}</dd></div><div><dt>Offers</dt><dd>${ok.length} valid${bad.length ? ` · ${bad.length} unavailable` : ''}</dd></div><div><dt>Fastest delivery</dt><dd>${ok.length ? `${Math.min(...ok.map(o => o.lead))} days` : '—'}</dd></div><div><dt>Datasheet</dt><dd><a href="#" data-sheet>${esc(x.id)}_datasheet.pdf</a></dd></div></dl>
+          <div class="pp-acts">${IMUI.field('pp-q', `Quantity (${x.unit})`, `<input class="ps-input" type="number" min="1" id="pp-q" value="${qty}" style="max-width:120px">`)}
+            <button type="button" class="ps-btn ps-btn--secondary" data-fav aria-pressed="${fav}" style="align-self:flex-end"><span class="ms${fav ? ' ms--fill' : ''}" aria-hidden="true" style="${fav ? 'color:var(--ps-danger)' : ''}">favorite</span>${fav ? 'Favourite' : 'Add to Favourites'}</button></div></div></div></section>
+      ${sec('of-t', `Offers for ${ME.plant}`, 'Ranked: preferred first, then lowest total for your quantity including charges, then shortest lead time. Prices in the catalog currency, excluding tax.',
+        ok.length ? `<div class="ps-table-scroll"><table class="ps-table ps-table--stack pp-off"><caption class="sr-only">Supplier offers</caption><thead><tr><th>Offer</th><th class="num">Unit Price</th><th class="num">Total for ${qty}</th><th>MOQ · Lead</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>${ok.map(row).join('')}</tbody></table></div>`
+          : `<div class="ps-state"><div class="ps-state__art"><span class="ms" aria-hidden="true">remove_shopping_cart</span></div><div class="ps-state__title">No offer you can buy today</div><p class="ps-state__text">See the alternatives below, or ask for it to be catalogued.</p><div class="ps-state__actions"><button type="button" class="ps-btn ps-btn--primary" data-requestit="${esc(x.name)}">Request It</button></div></div>`)}
+      ${bad.length ? sec('un-t', 'Unavailable Offers', 'Shown so you know why they aren\'t ranked.', `<div class="ps-table-scroll"><table class="ps-table ps-table--stack"><tbody>${bad.map(o => `<tr class="pp-bad"><td data-l="Offer">${esc(CAT.supName(o.supplier))}<br><small>${esc(o.catalog.name)}</small></td><td data-l="Price" class="num">${inr(o.price)}</td><td data-l="Why"><span class="ink-danger">${esc(MKT.invalid(o.catalog))}</span></td></tr>`).join('')}</tbody></table></div>`) : ''}
+      ${(bad.length || !ok.length) && similar().length ? sec('al-t', 'Alternatives', 'Similar items you can buy today.', `<div class="ps-row" style="gap:12px;flex-wrap:wrap">${similar().map(y => { const o = MKT.best(y.id); return `<a class="ps-card" href="catalog-product.html?id=${esc(y.id)}" style="padding:12px 16px;min-width:220px;flex:1;text-decoration:none;color:inherit"><strong>${esc(y.name)}</strong><br><small class="ink-3">${esc(CAT.supName(o.supplier))} · ${inr(o.price)} per ${esc(y.unit)}</small></a>`; }).join('')}</div>`) : ''}
+      <p class="t-body-sm ink-3">Not quite what you need? <a href="#" data-requestit="${esc(x.name)}">Request a catalog item</a>.</p></div>`;
+    const th = document.querySelector('.ps-topbar__h1'), mh = main.querySelector('.ps-pagehead h1'); if (th && mh && th !== mh) { th.innerHTML = mh.innerHTML; mh.remove(); } document.title = `${x.name} · Marketplace`; };
+  const ME = MKT.ME;
+  main.addEventListener('input', e => { if (e.target.id === 'pp-q') { qty = Math.max(1, +e.target.value || 1); render(); const i = main.querySelector('#pp-q'); i.focus(); } });
+  main.addEventListener('change', e => { const c = e.target.closest('[data-cmp]'); if (c) { if (!MKT.toggleCmp(c.dataset.cmp)) c.checked = false; } });
+  main.addEventListener('click', e => { const t = e.target.closest('button, a'); if (!t) return;
+    if (t.dataset.add) { const o = MKT.offerBy(t.dataset.add); const q = Math.max(qty, o.moq); MKT.add(o.key, q); render(); PS.toast(`${q} × ${x.name} from ${CAT.supName(o.supplier)} added to cart.`, { action: 'View cart' }); return; }
+    if (t.dataset.sl) { MKT.toShortlist(t.dataset.sl); return; }
+    if (t.dataset.fav !== undefined) { const on = MKT.toggleFav(x.id); render(); PS.toast(on ? 'Saved to favourites. You\'ll be told if its price changes or it stops being available.' : 'Removed from favourites.'); return; }
+    if (t.dataset.sheet !== undefined) { e.preventDefault(); PS.toast('Opening the datasheet.'); } });
+  document.addEventListener('click', e => { if (e.target.closest('.ps-toast__action')) location.href = 'e-catalogue-marketplace.html?cart=1'; });
+  MKT.onChange(render); MKT.tray(); render();
+}
+</script>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

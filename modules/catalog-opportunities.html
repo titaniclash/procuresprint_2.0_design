@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalog Opportunities</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400,0..1,0&display=swap">
+<link rel="stylesheet" href="/src/styles/tokens.css">
+<link rel="stylesheet" href="/src/styles/ps.css">
+<style>
+.co .co-acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.co .co-done td { color: var(--ps-ink-3); }
+</style>
+</head>
+<!-- Catalog Management · Catalog opportunities (BRD v1.1, 10 Dec). Three lists of things that could become catalog content, in one place so the buyer
+     works them from a single queue instead of three screens:
+     - Candidates (C25, FR-160, BR-C68): the monthly analysis of free-text PR lines and non-catalog PO lines of the last 12 months, grouped by AI, ranked
+       by spend and frequency, with a suggested item code, suppliers and last price. Suggestions only: the buyer creates a draft or invites a supplier.
+     - Demand requests (C29, FR-184, BR-C76): 'Can't find it? Request it' from the marketplace. Each gets an outcome: converted, or rejected with a reason.
+     - Enrichment (C31, FR-178 – FR-180, BR-C72): AI suggestions for line content and categories with source and confidence. Catalog-level content
+       applies when accepted; item-level changes go to MDM as an item update request. Accepted and rejected suggestions are logged.
+     ?tab=candidates|demand|enrich -->
+<body data-shell="buyer" data-root=".." data-group="procurement" data-module="catalog-opportunities" data-crumbs="Procurement|E-Catalog|Catalog Opportunities">
+<main id="main"><p class="t-body-md ink-3" aria-busy="true">Loading…</p></main>
+<script src="/assets/js/ps.js"></script>
+<script src="/assets/js/item-ui.js"></script>
+<script src="/assets/js/cat.js"></script>
+<script src="/assets/js/demo.js"></script>
+<script src="/assets/js/cat-req.js"></script>
+<script>
+{
+  const { esc, d, inr, db } = CAT;
+  const main = document.getElementById('main');
+  const O = CAT.opps(); const save = () => CAT.persistOpps();
+  const TABS = [['candidates', 'Candidates', 'insights'], ['demand', 'Demand Requests', 'record_voice_over'], ['enrich', 'Enrichment', 'auto_awesome']];
+  let tab = TABS.some(t => t[0] === IMUI.qs.get('tab')) ? IMUI.qs.get('tab') : 'candidates';
+  let showDone = false;
+  const ai = db.settings.aiOn;
+  const sec = (id, title, sub, body, act = '') => `<section class="ps-section" aria-labelledby="${id}"><div class="ps-section__head"><div><h2 class="ps-section__title" id="${id}">${title}</h2>${sub ? `<p class="ps-section__sub">${sub}</p>` : ''}</div>${act}</div><div class="ps-section__body">${body}</div></section>`;
+  const empty = (icon, title, text) => `<div class="ps-state"><div class="ps-state__art"><span class="ms" aria-hidden="true">${icon}</span></div><div class="ps-state__title">${title}</div><p class="ps-state__text">${text}</p></div>`;
+  const master = code => Object.values(CAT.MASTER).flat().find(i => i.code === code);
+  const createHref = (cat, sup) => `catalog-create.html?how=form${sup ? '&supplier=' + sup : ''}${cat ? '&cat=' + cat : ''}`;
+  const inviteHref = (cat, sup) => `catalog-invite.html?new=1${sup ? '&supplier=' + sup : ''}${cat ? '&cat=' + cat : ''}`;
+
+  const openCands = () => CAT.CANDIDATES.filter(x => !O.dismissed[x.id] && !O.converted[x.id]);
+  const candTab = () => { const list = showDone ? CAT.CANDIDATES : openCands();
+    return sec('cc-t', 'Catalog Candidates', `From the analysis on 1 Dec 2026 of free-text PR lines and non-catalog PO lines in the last 12 months, grouped${ai ? ' by AI' : ''} and ranked by spend. Suggestions only; you decide what becomes a catalog.`,
+      list.length ? `<div class="ps-table-scroll"><table class="ps-table ps-table--stack"><caption class="sr-only">Catalog candidates</caption><thead><tr><th>What People Buy</th><th>Suggested Item</th><th>Suppliers</th><th class="num">12-Month Spend</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>
+        ${list.map(x => { const m = master(x.item); const done = O.dismissed[x.id] || O.converted[x.id]; const sup = x.sups.find(s => CAT.eligible(s).ok) || x.sups[0];
+          return `<tr class="${done ? 'co-done' : ''}"><td data-l="What People Buy"><strong>${esc(x.desc)}</strong><br><small class="ink-3">${esc(x.id)} · ${esc(CAT.catName(x.cat))} · ${x.lines} lines · ${esc(x.plants.join(', '))}<br>${esc(x.src)}${ai ? ` · grouped at ${x.ai}%` : ''}</small></td>
+            <td data-l="Suggested Item">${m ? `<span class="cell-id">${esc(m.code)}</span><br><small class="ink-3">${esc(m.desc)}</small>` : `${CAT.chip('warning', 'No item yet')}<br><small class="ink-3">Request it in the item master first</small>`}</td>
+            <td data-l="Suppliers">${x.sups.map(s => `${esc(CAT.supName(s))}${CAT.eligible(s).ok ? '' : ` <small class="ink-danger">${esc(CAT.eligible(s).why.toLowerCase())}</small>`}`).join('<br>')}</td>
+            <td data-l="12-Month Spend" class="num"><strong>${inr(x.spend)}</strong><br><small class="ink-3">last ${inr(x.last)}</small></td>
+            <td><div class="co-acts">${done ? CAT.chip(O.converted[x.id] ? 'success' : '', O.converted[x.id] || `Dismissed · ${O.dismissed[x.id]}`) : `<button type="button" class="ps-btn ps-btn--text ps-btn--sm" data-dismiss="${esc(x.id)}">Dismiss</button>${CAT.eligible(sup, x.cat).ok ? `<a class="ps-btn ps-btn--secondary ps-btn--sm" href="${inviteHref(x.cat, sup)}" data-conv="${esc(x.id)}" data-how="Invitation">Invite Supplier</a>` : ''}${m ? `<a class="ps-btn ps-btn--primary ps-btn--sm" href="${createHref(x.cat, sup)}" data-conv="${esc(x.id)}" data-how="Draft">Create Draft</a>` : `<a class="ps-btn ps-btn--primary ps-btn--sm" href="item-requests.html?new=1" data-conv="${esc(x.id)}" data-how="Item request">Request Item</a>`}`}</div></td></tr>`; }).join('')}</tbody></table></div>`
+        : empty('task_alt', 'No open candidates', 'Every candidate from the last run has been converted or dismissed. The next run is on 1 Jan 2027.'),
+      `<label class="ps-check"><input type="checkbox" id="done"${showDone ? ' checked' : ''}><span>Show converted and dismissed</span></label>`); };
+
+  const DST = { open: ['info', 'Open'], converted: ['success', 'Converted'], rejected: ['', 'Rejected'] };
+  const demandTab = () => { const list = O.demand.filter(x => showDone || x.status === 'open');
+    return sec('dr-t', 'Demand Requests', 'Requesters who couldn\'t find an item in the marketplace. Each one gets an outcome; the requester is told. They also feed the candidates.',
+      list.length ? `<div class="ps-table-scroll"><table class="ps-table ps-table--stack"><caption class="sr-only">Demand requests</caption><thead><tr><th>Request</th><th>What They Need</th><th>Qty · Plant</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>
+        ${list.map(x => `<tr class="${x.status === 'open' ? '' : 'co-done'}"><td data-l="Request"><span class="cell-id">${esc(x.id)}</span><br><small class="ink-3">${esc(x.by)} · ${esc(d(x.at))} · ${CAT.days(x.at, CAT.TODAY)} days ago</small></td>
+          <td data-l="What They Need"><strong>${esc(x.desc)}</strong><br><small class="ink-3">${esc(CAT.catName(x.cat))}${x.supplier ? ` · suggests ${esc(CAT.supName(x.supplier))}` : ''}${x.file ? ` · ${esc(x.file)}` : ''}</small></td><td data-l="Qty · Plant">${x.qty}<br><small class="ink-3">${esc(x.plant)}</small></td>
+          <td data-l="Status">${CAT.chip(...DST[x.status])}${x.outcome ? `<br><small class="ink-3">${esc(x.outcome)}</small>` : ''}</td>
+          <td><div class="co-acts">${x.status === 'open' ? `<button type="button" class="ps-btn ps-btn--text ps-btn--sm" data-reject="${esc(x.id)}">Reject</button>${x.supplier && CAT.eligible(x.supplier, x.cat).ok ? `<a class="ps-btn ps-btn--secondary ps-btn--sm" href="${inviteHref(x.cat, x.supplier)}" data-dconv="${esc(x.id)}" data-how="supplier invited">Invite Supplier</a>` : ''}<a class="ps-btn ps-btn--primary ps-btn--sm" href="${createHref(x.cat, x.supplier)}" data-dconv="${esc(x.id)}" data-how="catalog draft started">Convert to Draft</a>` : ''}</div></td></tr>`).join('')}</tbody></table></div>`
+        : empty('inbox', 'No open demand requests', 'When a requester asks for an item that isn\'t in a catalog, it shows here.'),
+      `<label class="ps-check"><input type="checkbox" id="done"${showDone ? ' checked' : ''}><span>Show converted and rejected</span></label>`); };
+
+  const enrichTab = () => { if (!ai) return empty('auto_awesome', 'AI suggestions are off', 'Switch on AI in Catalog Settings to get content and category suggestions.');
+    const list = O.enrich.filter(x => showDone || x.status === 'open');
+    return sec('en-t', 'Enrichment Suggestions', 'AI suggestions from supplier datasheets and descriptions. Nothing is applied until you accept it. Category changes go to MDM as an item update request.',
+      list.length ? `<div class="ps-table-scroll"><table class="ps-table ps-table--stack"><caption class="sr-only">Enrichment suggestions</caption><thead><tr><th>Line</th><th>Suggests</th><th>Now</th><th>Suggested · Source</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>
+        ${list.map(x => { const c = CAT.get(x.cat); return `<tr class="${x.status === 'open' ? '' : 'co-done'}"><td data-l="Line"><a class="cell-id" href="catalog-item.html?cat=${esc(x.cat)}&code=${esc(x.code)}">${esc(x.code)}</a><br><small class="ink-3">${esc(c?.name || x.cat)}</small></td><td data-l="Suggests">${esc(x.kind)}<br><small class="ink-3">${x.level === 'item' ? 'Item master · via MDM' : 'This catalog line'}</small></td>
+          <td data-l="Now"><small>${esc(x.now)}</small></td><td data-l="Suggested · Source"><strong>${esc(x.edited || x.sug)}</strong><br><small class="ink-3">${esc(x.src)}</small> ${CAT.chip(x.conf >= 85 ? 'success' : 'warning', x.conf + '%')}</td>
+          <td><div class="co-acts">${x.status === 'open' ? `<button type="button" class="ps-btn ps-btn--text ps-btn--sm" data-erej="${esc(x.id)}">Reject</button><button type="button" class="ps-btn ps-btn--secondary ps-btn--sm" data-eedit="${esc(x.id)}">Edit</button><button type="button" class="ps-btn ps-btn--primary ps-btn--sm" data-eok="${esc(x.id)}">Accept</button>` : CAT.chip(x.status === 'accepted' ? 'success' : '', x.outcome)}</div></td></tr>`; }).join('')}</tbody></table></div>`
+        : empty('task_alt', 'Nothing to review', 'New suggestions appear after the next enrichment run.'),
+      `<label class="ps-check"><input type="checkbox" id="done"${showDone ? ' checked' : ''}><span>Show accepted and rejected</span></label>`); };
+
+  const counts = { candidates: () => openCands().length, demand: () => O.demand.filter(x => x.status === 'open').length, enrich: () => ai ? O.enrich.filter(x => x.status === 'open').length : 0 };
+  const render = () => { const spend = openCands().reduce((t, x) => t + x.spend, 0);
+    main.innerHTML = `<div class="ps-pagehead"><div class="ps-pagehead__text"><a class="ps-back" href="e-catalogue.html"><span class="ms" aria-hidden="true">arrow_back</span>Catalog Management</a><h1 class="t-headline">Catalog Opportunities</h1></div></div>
+      <section class="ps-kpis" aria-label="Opportunities">${[['Open candidates', counts.candidates(), `${inr(spend)} a year bought outside catalogs`, 'insights', 'brand'], ['Demand requests', counts.demand(), 'From requesters who couldn\'t find an item', 'record_voice_over', 'info'], ['Suggestions to review', counts.enrich(), ai ? 'Content and categories' : 'AI is off', 'auto_awesome', 'ai'], ['Converted this year', 14 + Object.keys(O.converted).length + O.demand.filter(x => x.status === 'converted').length, 'Drafts or invitations made from these', 'task_alt', 'success']].map(([l, v, s, i, t]) => `<div class="ps-kpi ps-kpi--${t}"><span class="ps-kpi__label"><span class="ps-kpi__icon" aria-hidden="true"><span class="ms">${i}</span></span><span>${l}</span></span><span class="ps-kpi__value">${v}</span><span class="ps-kpi__sub">${esc(s)}</span></div>`).join('')}</section>
+      <div class="ps-tabs" role="tablist" aria-label="Opportunities" style="margin-bottom:16px">${TABS.map(([k, l, i]) => `<button type="button" class="ps-tab" role="tab" aria-selected="${k === tab}" data-tab="${k}"><span class="ms" aria-hidden="true">${i}</span>${l} <span class="ps-count">${counts[k]()}</span></button>`).join('')}</div>
+      <div class="ps-stack co" style="gap:16px" role="tabpanel">${{ candidates: candTab, demand: demandTab, enrich: enrichTab }[tab]()}</div>`;
+    const th = document.querySelector('.ps-topbar__h1'), mh = main.querySelector('.ps-pagehead h1'); if (th && mh && th !== mh) mh.remove(); };
+
+  main.addEventListener('change', e => { if (e.target.id === 'done') { showDone = e.target.checked; render(); } });
+  main.addEventListener('click', async e => { const t = e.target.closest('button, a'); if (!t) return;
+    if (t.dataset.tab) { tab = t.dataset.tab; showDone = false; history.replaceState(null, '', `?tab=${tab}`); render(); return; }
+    if (t.dataset.conv) { O.converted[t.dataset.conv] = `${t.dataset.how} · ${d(CAT.TODAY)}`; save(); return; }   /* the link goes on to the draft, invitation or item request */
+    if (t.dataset.dconv) { const x = O.demand.find(y => y.id === t.dataset.dconv); Object.assign(x, { status: 'converted', outcome: `${t.dataset.how[0].toUpperCase()}${t.dataset.how.slice(1)} ${d(CAT.TODAY)}; requester told` }); save(); return; }
+    if (t.dataset.dismiss) { const r = await CREQ.reasonDialog({ title: 'Dismiss this candidate?', text: 'It won\'t be suggested again unless spend grows a lot.', codes: ['One-off purchase', 'Already covered by a catalog', 'Not suitable for a catalog', 'Other'], confirm: 'Dismiss' }); if (!r.ok) return; O.dismissed[t.dataset.dismiss] = r.code; save(); render(); PS.toast('Candidate dismissed.'); return; }
+    if (t.dataset.reject) { const x = O.demand.find(y => y.id === t.dataset.reject); const r = await CREQ.reasonDialog({ title: `Reject ${esc(x.id)}?`, text: `${esc(x.by.split(' · ')[0])} is told why, so they can raise a free-text PR instead.`, codes: ['One-off purchase; raise a free-text PR', 'Already in a catalog', 'Item not allowed', 'Other'], noteLabel: 'Message to the requester', confirm: 'Reject', danger: true }); if (!r.ok) return;
+      Object.assign(x, { status: 'rejected', outcome: r.code === 'Other' ? r.note : r.code }); save(); render(); PS.toast(`${x.id} rejected; ${x.by.split(' · ')[0]} is told.`); return; }
+    if (t.dataset.eok) { const x = O.enrich.find(y => y.id === t.dataset.eok); x.status = 'accepted'; x.outcome = x.level === 'item' ? `Sent to MDM as IR2600${String(80 + O.enrich.indexOf(x))}` : `Applied ${d(CAT.TODAY)}`; save(); render(); PS.toast(x.level === 'item' ? 'Sent to MDM as an item update request. The category changes when MDM approves it.' : 'Applied to the catalog line and logged.'); return; }
+    if (t.dataset.erej) { const x = O.enrich.find(y => y.id === t.dataset.erej); x.status = 'rejected'; x.outcome = `Rejected ${d(CAT.TODAY)}`; save(); render(); PS.toast('Suggestion rejected and logged.'); return; }
+    if (t.dataset.eedit) { const x = O.enrich.find(y => y.id === t.dataset.eedit); const r = await CREQ.reasonDialog({ title: `Edit the ${esc(x.kind.toLowerCase())}`, text: `Suggested from ${esc(x.src)} at ${x.conf}%. Your version is applied instead and logged as edited.`, noteLabel: x.kind, noteRequired: true, confirm: 'Accept Edited' });
+      if (!r.ok) return; Object.assign(x, { edited: r.note, status: 'accepted', outcome: x.level === 'item' ? 'Edited · sent to MDM' : `Edited and applied ${d(CAT.TODAY)}` }); save(); render(); return; } });
+  render();
+}
+</script>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

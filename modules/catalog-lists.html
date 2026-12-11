@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Lists</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400,0..1,0&display=swap">
+<link rel="stylesheet" href="/src/styles/tokens.css">
+<link rel="stylesheet" href="/src/styles/ps.css">
+</head>
+<!-- Marketplace · My lists (C22 and C26, BRD v1.1 FR-144 – FR-147, FR-150, BR-C66, BR-C67). Everything a requester keeps to buy again, in one place:
+     - Favourites: starred items with an alert when the price changed since saved or the item can't be bought any more (FR-145)
+     - Shortlists: named, shareable read-only with colleagues or the PR approver; convert to a cart, invalid entries flagged (FR-144)
+     - Buy again: own past catalog PRs at today's price, the change shown, never the stale price (FR-146)
+     - Team lists: kept by a buyer for a site or team (FR-147)
+     - Kits: bundles a buyer made; a kit goes to the cart only if every line is valid, otherwise it names the line (FR-150, BR-C67)
+     ?tab=favourites|shortlists|again|team|kits -->
+<body data-shell="buyer" data-root=".." data-module="e-catalogue-marketplace" data-crumbs="Procurement|Marketplace|My Lists">
+<main id="main"><p class="t-body-md ink-3" aria-busy="true">Loading…</p></main>
+<script src="/assets/js/ps.js"></script>
+<script src="/assets/js/item-ui.js"></script>
+<script src="/assets/img/marketplace/photos.js"></script>
+<script src="/assets/js/cat.js"></script>
+<script src="/assets/js/demo.js"></script>
+<script src="/assets/js/cat-req.js"></script>
+<script src="/assets/js/mkt.js"></script>
+<script>
+{
+  const { esc, d, inr } = CAT; const lc = t => t ? t[0].toLowerCase() + t.slice(1) : t;
+  const main = document.getElementById('main');
+  const TABS = [['favourites', 'Favourites', 'favorite'], ['shortlists', 'Shortlists', 'bookmarks'], ['again', 'Buy Again', 'replay'], ['team', 'Team Lists', 'groups'], ['kits', 'Kits', 'inventory']];
+  let tab = TABS.some(t => t[0] === IMUI.qs.get('tab')) ? IMUI.qs.get('tab') : 'favourites';
+  const sec = (id, title, sub, body, act = '') => `<section class="ps-section" aria-labelledby="${id}"><div class="ps-section__head"><div><h2 class="ps-section__title" id="${id}">${title}</h2>${sub ? `<p class="ps-section__sub">${sub}</p>` : ''}</div>${act}</div><div class="ps-section__body">${body}</div></section>`;
+  const empty = (icon, title, text) => `<div class="ps-state"><div class="ps-state__art"><span class="ms" aria-hidden="true">${icon}</span></div><div class="ps-state__title">${title}</div><p class="ps-state__text">${text}</p><div class="ps-state__actions"><a class="ps-btn ps-btn--primary" href="e-catalogue-marketplace.html">Browse Catalog Items</a></div></div>`;
+  const itemCell = (x, sub = '') => `<a href="catalog-product.html?id=${esc(x.id)}"><strong>${esc(x.name)}</strong></a><br><small class="ink-3">${esc(x.id)}${sub ? ' · ' + sub : ''}</small>`;
+  const change = (was, now) => { if (!now || was === now) return CAT.chip('', 'Same price'); const p = CAT.pctOf(was, now); return CAT.chip(p > 0 ? 'warning' : 'success', `${p > 0 ? '+' : ''}${p}% since`); };
+  /* one table for any list of (item, qty, saved price): today's best offer, its price and the change, or why it can't be bought */
+  const lines = (L, o = {}) => `<div class="ps-table-scroll"><table class="ps-table ps-table--stack"><thead><tr><th>Item</th>${o.qty ? '<th class="num">Qty</th>' : ''}<th class="num">Today's Price</th>${o.was ? '<th class="num">Was</th>' : ''}<th>Offer</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>
+    ${L.map(([id, q, was, key]) => { const x = MKT.item(id); const r = key ? (MKT.offerBy(key) && !MKT.invalid(MKT.offerBy(key).catalog) && MKT.visible(MKT.offerBy(key).catalog) ? { o: MKT.offerBy(key) } : { why: MKT.offerBy(key) ? MKT.invalid(MKT.offerBy(key).catalog) || 'Not offered to your plant or team' : 'Offer withdrawn', alt: MKT.best(id) }) : MKT.lineOffer(id, q || 1);
+      return `<tr${r.o ? '' : ' style="background:var(--ps-danger-bg, #fdecea)"'}><td data-l="Item">${itemCell(x, esc(CAT.SHOP_CATS[x.cat][0]))}</td>${o.qty ? `<td data-l="Qty" class="num">${q} ${esc(x.unit)}</td>` : ''}
+        <td data-l="Today's Price" class="num">${r.o ? `<strong>${inr(r.o.price)}</strong>${was ? `<br>${change(was, r.o.price)}` : ''}` : '<span class="ink-3">—</span>'}</td>${o.was ? `<td data-l="Was" class="num">${was ? inr(was) : '—'}</td>` : ''}
+        <td data-l="Offer">${r.o ? `${esc(CAT.supName(r.o.supplier))}<br><small class="ink-3">${esc(r.o.catalog.name)}</small>` : `<span class="ink-danger">${esc(r.why)}</span>${r.alt ? `<br><small>Alternative: ${esc(CAT.supName(r.alt.supplier))} at ${inr(r.alt.price)}</small>` : ''}`}</td>
+        <td><div class="ps-row" style="gap:6px;justify-content:flex-end">${o.remove ? `<button type="button" class="ps-btn ps-btn--text ps-btn--sm" data-rm="${esc(o.remove)}|${esc(key || id)}">Remove</button>` : ''}${r.o ? `<button type="button" class="ps-btn ps-btn--secondary ps-btn--sm" data-add="${esc(r.o.key)}|${q || 1}">Add to Cart</button>` : r.alt ? `<button type="button" class="ps-btn ps-btn--secondary ps-btn--sm" data-add="${esc(r.alt.key)}|${q || 1}">Use Alternative</button>` : ''}</div></td></tr>`; }).join('')}</tbody></table></div>`;
+  const addAll = L => { let n = 0, skip = []; L.forEach(([id, q, , key]) => { const o = key ? MKT.offerBy(key) : MKT.lineOffer(id, q || 1).o; if (o && !MKT.invalid(o.catalog) && MKT.visible(o.catalog)) { MKT.add(o.key, Math.max(q || 1, o.moq)); n++; } else skip.push(MKT.item(id).name); }); return { n, skip }; };
+
+  const favTab = () => { const F = MKT.favs(); const L = Object.entries(F).map(([id, f]) => [id, 0, f.price]);
+    const alerts = L.filter(([id, , was]) => { const o = MKT.best(id); return !o || o.price !== was; }).length;
+    return sec('fv-t', 'Favourites', `Items you starred. ${alerts ? `${alerts} changed since you saved them.` : 'No price changes since you saved them.'} Prices shown are always today's.`, L.length ? lines(L, { was: true, remove: 'fav' }) : empty('favorite', 'No favourites yet', 'Star an item on its product page to keep it here.')); };
+  const slTab = () => { const SL = MKT.shortlists();
+    return SL.length ? SL.map(l => { const L = l.keys.map(k => [k.split('|')[0], 0, 0, k]); const bad = l.keys.filter(k => { const o = MKT.offerBy(k); return !o || MKT.invalid(o.catalog); }).length;
+      return sec('sl-' + l.id, esc(l.name), `${l.keys.length} offers · made ${esc(d(l.at))}${l.shared.length ? ` · shared read-only with ${esc(l.shared.join(', '))}` : ' · not shared'}${bad ? ` · <span class="ink-danger">${bad} can't be bought now</span>` : ''}`, l.keys.length ? lines(L, { remove: l.id }) : '<p class="t-body-md ink-3">Empty. Add offers from a product page.</p>',
+        `<div class="ps-row" style="gap:8px"><button type="button" class="ps-btn ps-btn--secondary" data-share="${esc(l.id)}"><span class="ms" aria-hidden="true">share</span>Share</button><button type="button" class="ps-btn ps-btn--primary" data-cart="${esc(l.id)}"><span class="ms" aria-hidden="true">add_shopping_cart</span>Convert to Cart</button></div>`); }).join('')
+      : empty('bookmarks', 'No shortlists', 'Use Shortlist on a product page to start one.'); };
+  const againTab = () => MKT.PAST.map(p => sec('pa-' + p.pr, `${esc(p.pr)} · ${esc(d(p.at))}`, 'Reorders at today\'s price from today\'s best offer; the change since then is shown.', lines(p.lines.map(([id, q, was]) => [id, q, was]), { qty: true, was: true }), `<button type="button" class="ps-btn ps-btn--primary" data-again="${esc(p.pr)}"><span class="ms" aria-hidden="true">replay</span>Reorder All</button>`)).join('');
+  const teamTab = () => MKT.TEAM.map(t => sec('tl-' + t.id, esc(t.name), `For ${esc(t.team)} · kept by ${esc(t.by)}`, lines(t.items.map(([id, q]) => [id, q]), { qty: true }), `<button type="button" class="ps-btn ps-btn--primary" data-team="${esc(t.id)}"><span class="ms" aria-hidden="true">add_shopping_cart</span>Add All to Cart</button>`)).join('');
+  const kitsTab = () => MKT.KITS.map(k => { const bad = k.items.map(([id, q]) => [id, MKT.lineOffer(id, q)]).filter(([, r]) => !r.o);
+    return sec('kt-' + k.id, esc(k.name), `For ${esc(k.for)} · made by ${esc(k.by)} · ${k.items.length} lines${bad.length ? ` · <span class="ink-danger">can't be added: ${esc(MKT.item(bad[0][0]).name)} (${esc(lc(bad[0][1].why))})</span>` : ''}`, lines(k.items.map(([id, q]) => [id, q]), { qty: true }),
+      `<button type="button" class="ps-btn ps-btn--primary" data-kit="${esc(k.id)}"${bad.length ? ' aria-disabled="true"' : ''}><span class="ms" aria-hidden="true">inventory</span>Add Kit to Cart</button>`); }).join('');
+
+  const counts = { favourites: () => Object.keys(MKT.favs()).length, shortlists: () => MKT.shortlists().length, again: () => MKT.PAST.length, team: () => MKT.TEAM.length, kits: () => MKT.KITS.length };
+  const render = () => { main.innerHTML = `<div class="ps-pagehead"><div class="ps-pagehead__text"><a class="ps-back" href="catalog-marketplace.html"><span class="ms" aria-hidden="true">arrow_back</span>Marketplace</a><h1 class="t-headline">My Lists</h1></div>
+      <div class="ps-pagehead__actions"><a class="ps-btn ps-btn--secondary" href="e-catalogue-marketplace.html?cart=1"><span class="ms" aria-hidden="true">shopping_cart</span>Cart <span class="ps-count">${MKT.count()}</span></a></div></div>
+      <div class="ps-tabs" role="tablist" aria-label="Lists" style="margin-bottom:16px">${TABS.map(([k, l, i]) => `<button type="button" class="ps-tab" role="tab" aria-selected="${k === tab}" data-tab="${k}"><span class="ms" aria-hidden="true">${i}</span>${l} <span class="ps-count">${counts[k]()}</span></button>`).join('')}</div>
+      <div class="ps-stack" style="gap:16px" role="tabpanel">${{ favourites: favTab, shortlists: slTab, again: againTab, team: teamTab, kits: kitsTab }[tab]()}</div>`;
+    const th = document.querySelector('.ps-topbar__h1'), mh = main.querySelector('.ps-pagehead h1'); if (th && mh && th !== mh) mh.remove(); };
+  const done = (r, what) => { render(); PS.toast(`${r.n} item${r.n === 1 ? '' : 's'} added to cart${what ? ' from ' + what : ''}.${r.skip.length ? ` Left out: ${r.skip.join(', ')} (can't be bought now).` : ''}`, { action: 'View cart' }); };
+  main.addEventListener('click', async e => { const t = e.target.closest('button, a'); if (!t) return;
+    if (t.dataset.tab) { tab = t.dataset.tab; history.replaceState(null, '', `?tab=${tab}`); render(); return; }
+    if (t.dataset.add) { const [key, q] = [t.dataset.add.slice(0, t.dataset.add.lastIndexOf('|')), +t.dataset.add.split('|').pop()]; const o = MKT.offerBy(key); MKT.add(key, Math.max(q, o.moq)); render(); PS.toast(`${MKT.item(o.item).name} added to cart.`, { action: 'View cart' }); return; }
+    if (t.dataset.rm) { const [l, ...rest] = t.dataset.rm.split('|'); const k = rest.join('|');
+      if (l === 'fav') MKT.toggleFav(k); else { const S = MKT.shortlists(); const s = S.find(z => z.id === l); s.keys = s.keys.filter(z => z !== k); MKT.saveShortlists(S); } render(); return; }
+    if (t.dataset.cart) { const s = MKT.shortlists().find(z => z.id === t.dataset.cart); done(addAll(s.keys.map(k => [k.split('|')[0], 1, 0, k])), s.name); return; }
+    if (t.dataset.again) { const p = MKT.PAST.find(z => z.pr === t.dataset.again); done(addAll(p.lines.map(([id, q]) => [id, q])), p.pr); return; }
+    if (t.dataset.team) { const l = MKT.TEAM.find(z => z.id === t.dataset.team); done(addAll(l.items.map(([id, q]) => [id, q])), l.name); return; }
+    if (t.dataset.kit) { const k = MKT.KITS.find(z => z.id === t.dataset.kit); if (t.getAttribute('aria-disabled') === 'true') { const b = k.items.find(([id, q]) => !MKT.lineOffer(id, q).o); PS.toast(`${k.name} can't be added: ${MKT.item(b[0]).name} isn't available to you (BR-C67).`); return; } done(addAll(k.items.map(([id, q]) => [id, q])), k.name); return; }
+    if (t.dataset.share) { const S = MKT.shortlists(); const s = S.find(z => z.id === t.dataset.share); const PEOPLE = ['Meera Iyer (PR approver)', 'Kavya Iyer', 'Arun Das', 'Rahul Verma'];
+      const x = MKT.dlg(`Share ${esc(s.name)}`, 'Read-only: they see today\'s prices and can copy it to their own cart, but can\'t change it.', `<fieldset class="ps-field" style="border:0;padding:0;margin:0"><legend class="ps-field__label">Share With</legend>${PEOPLE.map(p => `<label class="ps-check"><input type="checkbox" value="${esc(p)}"${s.shared.includes(p) ? ' checked' : ''}><span>${esc(p)}</span></label>`).join('')}</fieldset>`, '<button class="ps-btn ps-btn--text" type="button" data-x>Cancel</button><button class="ps-btn ps-btn--primary" type="button" id="sh-ok">Share</button>');
+      x.addEventListener('click', ev => { if (!ev.target.closest('#sh-ok')) return; s.shared = [...x.querySelectorAll('input:checked')].map(i => i.value); MKT.saveShortlists(S); x.close(); render(); PS.toast(s.shared.length ? `Shared with ${s.shared.join(', ')}.` : 'No longer shared.'); }); } });
+  document.addEventListener('click', e => { if (e.target.closest('.ps-toast__action')) location.href = 'e-catalogue-marketplace.html?cart=1'; });
+  render();
+}
+</script>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
