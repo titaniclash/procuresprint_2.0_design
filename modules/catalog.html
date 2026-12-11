@@ -62,7 +62,7 @@
         from: f === 'charges' ? CAT.chargeText(x) : f === 'preferred' ? (x[f] ? 'Yes' : 'No') : x[f], to: f === 'charges' ? CAT.chargeText({ ...x, charges: e[f] }) : f === 'preferred' ? (e[f] ? 'Yes' : 'No') : e[f], pct: f === 'price' ? pct(x.price, e[f]) : null }); }); });
     edit.added.forEach(x => out.push({ kind: 'add', code: x.code, label: `${x.code} · ${x.desc}`, from: '—', to: `Added at ${inr(x.price)} / ${x.uom}` }));
     return out; };
-  const route = ch => CREQ.route({ kind: 'Update', changes: ch, contract: isContract });
+  const route = ch => CREQ.route({ kind: 'Update', changes: ch, contract: isContract, cat: c.id });
 
   let q = '', page = 1; const per = 8;
   const total = c.id === 'CAT2600003' ? 248 : c.items;
@@ -218,7 +218,7 @@
     return dlg; };
   const codeSel = (codes, label = 'Reason Code') => IMUI.field('rq-c', label, `<select class="ps-select" id="rq-c"><option value="">Choose a reason</option>${codes.map(x => `<option>${esc(x)}</option>`).join('')}</select>`);
   const reason = `<div class="ps-field" style="margin-top:12px"><label class="ps-field__label" for="rq-r">Comment <span class="ps-field__req" aria-label="required">*</span></label><textarea class="ps-textarea" id="rq-r" style="min-height:72px"></textarea><span class="ps-field__help">The approver sees this.</span></div>`;
-  const approverLine = kind => { const r = CREQ.route({ kind }); return r.length ? `<p class="t-body-sm ink-3" style="margin-top:12px"><span class="ms" aria-hidden="true" style="font-size:16px;vertical-align:-3px">how_to_reg</span> Goes to ${esc(r.map(x => `${x.role} (${x.person})`).join(' → '))} · ${esc(r[0].rule)}</p>` : ''; };
+  const approverLine = kind => { const r = CREQ.route({ kind, cat: c.id }); return r.length ? `<p class="t-body-sm ink-3" style="margin-top:12px"><span class="ms" aria-hidden="true" style="font-size:16px;vertical-align:-3px">how_to_reg</span> Goes to ${esc(r.map(x => `${x.role} (${x.person})`).join(' → '))} · ${esc(r[0].rule)}</p>` : ''; };
   /* sample open PRs / POs that use this catalog's lines (shown before Terminate or Block, process flow p7) */
   const OPENDOCS = c.orders ? [['PR-2026-01482', 'PR pending approval', 'Line blocked, requester alerted; the approver can return the PR'], ['PR-2026-01455', 'PR approved, no PO yet', 'Line goes to the buyer queue; requester informed'], ['PO-4500021876', 'PO sent to supplier', 'PO continues; cancel it in the PO module only if needed'], ['PR-2026-01501', 'PR in Draft', 'Line flagged; the PR can\'t be submitted with it']] : [];
   const openDocs = () => OPENDOCS.length ? `<section style="margin-top:12px"><h3 class="t-title-sm">Open PRs and POs with its lines (${OPENDOCS.length})</h3><div class="ps-table-scroll" style="margin-top:8px"><table class="ps-table ps-table--stack"><thead><tr><th>Document</th><th>Stage</th><th>What happens</th></tr></thead><tbody>${OPENDOCS.map(([a, b, x]) => `<tr><td data-l="Document">${esc(a)}</td><td data-l="Stage">${esc(b)}</td><td data-l="What happens">${esc(x)}</td></tr>`).join('')}</tbody></table></div><p class="t-body-sm ink-3" style="margin-top:8px">Requesters are told in-app and by e-mail, with the reason and the catalog name. POs are never changed automatically.</p></section>` : '<p class="t-body-sm ink-3" style="margin-top:12px">No open PRs or POs use this catalog.</p>';
@@ -296,7 +296,7 @@
     if (t.id === 'ed-submit') { submitUpdate(resubmitting); resubmitting = null; return; }
     if (t.id === 'edit-draft') { location.href = `catalog-create.html?id=${c.id}`; return; }
     if (t.id === 'add-items' || t.id === 'add-items2') { c.items = c.items || 24; c.modified = [CAT.TODAY, 'Rahul Verma', 'items added']; CAT.persist('catalogs'); location.reload(); return; }
-    if (t.id === 'submit') { const cv = CAT.value(items.length ? items : CAT.linesOf({ ...c, status: 'active' })); const value = cv.value || c.items * 30000; const rt = CREQ.route({ kind: 'New', value, channel: c.channel });
+    if (t.id === 'submit') { const cv = CAT.value(items.length ? items : CAT.linesOf({ ...c, status: 'active' })); const value = cv.value || c.items * 30000; const rt = CREQ.route({ kind: 'New', value, channel: c.channel, cat: c.id });
       const r = await IMUI.confirm({ title: `Submit ${c.name} for approval?`, text: `Checks run first: mandatory fields, validity, overlap, duplicates, backing attached, items Active and extended to the plants. Then ${rt.map(x => x.role).join(' → ') || 'no approval'} (${rt[0]?.rule || 'AM-10'}).`, confirm: 'Submit', keep: 'Cancel' }); if (!r.ok) return;
       raise({ kind: 'New', what: `New catalog with ${c.items} items`, value, valueBasis: cv.text, channel: c.channel, backing: c.backing, contractMatch: false }); return; }
     if (t.id === 'export' || t.id === 'export-ph') { PS.toast(`${c.id} ${t.id === 'export-ph' ? 'price history' : 'items'} exported to Excel.`); return; }

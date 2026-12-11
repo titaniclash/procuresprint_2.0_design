@@ -36,30 +36,34 @@
   /* ---------- approval matrix (BR-C49 / BR-C14 / BR-C48 / BR-C39) ---------- */
   /* approver assignment: role → named user plus a backup (FR-94); escalation and out-of-office go to the backup, then the next level */
   const ROLE = { lead: ['Category buyer lead', 'Meera Iyer', 'Karthik Menon'], manager: ['Category manager', 'Ananya Rao', 'Meera Iyer'], head: ['Procurement head', 'Vikram Sen', 'Ananya Rao'], pm: ['Procurement manager', 'John Doe', 'Vikram Sen'] };
-  const lv = (role, rule) => ({ role: ROLE[role][0], person: ROLE[role][1], backup: ROLE[role][2], rule });
-  const route = r => { const s = S(); const out = [];
-    if (r.kind === 'Terminate') return [lv('pm', 'AM-09 · terminate (approval always)')];
-    if (r.kind === 'Block' || r.kind === 'Unblock') return [lv('lead', 'AM-07 · block / unblock')];
+  /* levels are built from the customer's matrix (C24): an inactive rule is skipped; people come from the approver assignment for the category */
+  const lv = (role, rule, cat) => { const a = CAT.approver(role, cat || 'mro'); return { role: ROLE[role][0], person: a.person, backup: a.backup, rule: rule + (a.fallback ? ` · no ${ROLE[role][0].toLowerCase()} assigned, routed to the Category buyer lead (admin alerted)` : '') }; };
+  const on = id => { const m = CAT.matrix()[id]; return m && m.on ? m.roles : null; };
+  const use = (id, text, cat, pre = []) => { const roles = on(id); if (!roles) return null; return [...pre, ...roles.map(x => lv(x, `${id} · ${text}`, cat))]; };
+  const route = r => { const s = S(); const mt = CAT.inForce(); const cat = r.catCat || CAT.get(r.cat)?.cat;
+    const none = () => s.approvalRequired ? [lv('lead', 'AM-13 · no rule matches, routed to the category buyer lead', cat)] : [];
+    const pick = (...tries) => { for (const t of tries) { if (t) return t; } return none(); };
+    if (r.kind === 'Terminate') return pick(use('AM-09', 'terminate', cat));
+    if (r.kind === 'Block' || r.kind === 'Unblock') return pick(use('AM-07', 'block / unblock', cat));
     if (r.kind === 'New') {
-      if (r.channel === 'contract' && s.contractSkip && r.contractMatch) return [];   /* AM-10: all values match the approved contract */
-      const usd = Math.round((r.value || 0) / s.usdRate);
-      out.push(lv('lead', `AM-01 · new catalog${usd ? ` (USD ${usd.toLocaleString('en-US')})` : ''}`));
-      if (usd > s.valueThresholdUSD) out.push(lv('head', `AM-02 · value above USD ${s.valueThresholdUSD.toLocaleString('en-US')}`));
-      if (r.extra) out[0].rule += ` · AM-12 ${r.extra}`;
-      return out; }
-    /* AM-12: a supplier-initiated price change always goes to the category buyer lead, on top of the price rules */
-    const sup12 = r.initiated === 'supplier' ? ' · AM-12 supplier-initiated change' : '';
+      if (r.channel === 'contract' && s.contractSkip && r.contractMatch && on('AM-10')) return [];   /* AM-10: all values match the approved contract */
+      const usd = Math.round((r.value || 0) / s.usdRate); const big = usd > mt.value;
+      const out = big ? use('AM-02', `value above USD ${mt.value.toLocaleString('en-US')} (USD ${usd.toLocaleString('en-US')})`, cat) : use('AM-01', `new catalog${usd ? ` (USD ${usd.toLocaleString('en-US')})` : ''}`, cat);
+      if (out && r.extra && on('AM-12')) out[0].rule += ` · AM-12 ${r.extra}`;
+      return pick(out, r.extra ? use('AM-12', r.extra, cat) : null); }
     const ch = r.changes || []; const rise = Math.max(0, ...ch.filter(x => x.kind === 'price').map(x => x.pct || 0));
-    if (r.kind === 'Extend') return [lv('lead', `AM-06 · extend validity${ch.some(x => x.kind === 'price') ? ' with price change' : ''}`)].concat(rise > s.riseThreshold ? [lv('manager', `AM-04 · price increase above ${s.riseThreshold}%`)] : []);
+    /* AM-12: a supplier-initiated price change always goes to its approver first, on top of the price rules */
+    const sup12 = r.initiated === 'supplier' ? use('AM-12', 'supplier-initiated change', cat) : null;
+    const join = (a, b) => a && b ? [...a, ...b.filter(x => !a.some(y => y.role === x.role))] : a || b;
+    if (r.kind === 'Extend') { const base = use('AM-06', `extend validity${ch.some(x => x.kind === 'price') ? ' with price change' : ''}`, cat); return pick(join(base, rise > mt.rise ? use('AM-04', `price increase above ${mt.rise}%`, cat) : null)); }
     /* Update */
-    const contractOnlyOps = r.contract && ch.length && ch.every(x => ['lead', 'preferred'].includes(x.kind));
-    if (contractOnlyOps) return [];   /* AM-11: lead time or preferred flag alone on a contract catalog */
-    if (rise > s.riseThreshold) return (sup12 ? [lv('lead', 'AM-12 · supplier-initiated change')] : []).concat([lv('manager', `AM-04 · price increase above ${s.riseThreshold}% (highest +${rise}%)`)]);
-    if (rise > 0) return [lv('lead', `AM-03 · price increase up to ${s.riseThreshold}%${sup12}`)];
-    if (ch.some(x => x.kind === 'price')) return [lv('lead', `AM-05 · price decrease${sup12}`)];
-    if (ch.length) return [lv('lead', 'AM-08 · MOQ, lead time, charges or lines only')];
+    if (r.contract && ch.length && ch.every(x => ['lead', 'preferred'].includes(x.kind)) && on('AM-11')) return [];   /* AM-11: lead time or preferred flag alone on a contract catalog */
+    if (rise > mt.rise) return pick(join(sup12, use('AM-04', `price increase above ${mt.rise}% (highest +${rise}%)`, cat)));
+    if (rise > 0) return pick(join(sup12, use('AM-03', `price increase up to ${mt.rise}%`, cat)));
+    if (ch.some(x => x.kind === 'price')) return pick(join(sup12, use('AM-05', 'price decrease', cat)));
+    if (ch.length) return pick(use('AM-08', 'MOQ, lead time, charges or lines only', cat));
     /* AM-13: no rule matches → auto-approved by default; configurable to route to the category buyer lead */
-    return s.approvalRequired ? [lv('lead', 'AM-13 · no rule matches, routed to the category buyer lead')] : []; };
+    return none(); };
 
   /* ---------- state changes ---------- */
   const log = (r, what, who = ME) => { (r.log = r.log || []).push({ at: CAT.TODAY, who, what }); };
@@ -75,7 +79,7 @@
     r.errors = null; log(r, 'Submitted');
     /* supplier submissions always pass buyer review (BR-C38); so do contract-generated lines of a new catalog */
     if ((r.channel === 'supplier' || (r.kind === 'New' && r.channel === 'contract')) && !r.reviewed) { r.status = 'buyer_review'; save(); return r; }
-    r.levels = route(r); r.level = 1;
+    r.levels = route(r); r.level = 1; r.matrixV = (S().matrixVersions || []).filter(v => v.from <= CAT.TODAY).map(v => v.v).pop() || 1;   /* the chain built at submit stays (FR-99) */
     if (!r.levels.length) { complete(r, r.kind === 'New' && r.channel === 'contract' ? 'Approval skipped · all values match the contract (AM-10)' : r.contract && r.kind === 'Update' ? 'No approval · lead time or preferred only (AM-11)' : 'Auto-approved – no rule'); return r; }
     r.status = 'pending'; save(); return r; };
   const raise = o => { const r = { id: nextReq(), by: ME, at: CAT.TODAY, channel: 'form', status: 'draft', level: 0, levels: [], ...o }; db.requests.push(r); log(r, 'Raised'); return submit(r); };
