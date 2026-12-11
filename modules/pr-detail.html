@@ -3,125 +3,214 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PR-2025-00123 Business laptops</title>
+<title>Purchase request</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400,0..1,0&display=swap">
 <link rel="stylesheet" href="/src/styles/tokens.css">
 <link rel="stylesheet" href="/src/styles/ps.css">
+<style>
+.pr-sub { display: block; font: var(--ps-body-sm); color: var(--ps-ink-3); margin-top: 2px; }
+.pr-sub .ms { font-size: 14px; vertical-align: -2px; }
+.pr-lines td { vertical-align: top; }
+.pr-chain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.pr-chain li { display: grid; grid-template-columns: 28px 1fr auto; gap: 2px 10px; padding: 10px 0; border-bottom: 1px solid var(--ps-line); align-items: start; }
+.pr-chain li:last-child { border-bottom: 0; }
+.pr-chain .mk { grid-row: span 2; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--ps-surface-3); color: var(--ps-ink-3); }
+.pr-chain .mk .ms { font-size: 16px; }
+.pr-chain .is-done .mk { background: var(--ps-success-bg); color: var(--ps-success-fg); }
+.pr-chain .is-now .mk { background: var(--ps-warning-bg); color: var(--ps-warning-fg); }
+.pr-chain .is-rej .mk { background: var(--ps-danger-bg); color: var(--ps-danger-fg); }
+.pr-chain .w { font: var(--ps-body-md); font-weight: 600; }
+.pr-chain .y { font: var(--ps-body-sm); color: var(--ps-ink-3); grid-column: 2 / span 2; }
+.pr-chain .s { font: var(--ps-body-sm); color: var(--ps-ink-2); text-align: right; white-space: nowrap; }
+.pr-q { border: 1px solid color-mix(in srgb, var(--ps-ai-fg), transparent 70%); background: var(--ps-ai-bg); border-radius: var(--ps-r-sm); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.pr-q__who { font: var(--ps-label-lg); display: flex; gap: 8px; align-items: center; }
+.pr-q blockquote { margin: 0; font: var(--ps-body-md); }
+.pr-notes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pr-notes li { border-left: 3px solid var(--ps-warning-fg); padding: 2px 0 2px 10px; font: var(--ps-body-sm); }
+.pr-notes b { display: block; font-weight: 600; }
+.pr-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+</style>
 </head>
-<!-- Detail · Record page pattern: back link → title + status → key facts strip → tabs (main) + aside (approval, related) -->
-<body data-shell="buyer" data-root=".." data-group="requisition" data-module="pr" data-crumbs="Requisition|Purchase requests>modules/pr.html|PR-2025-00123">
-<main id="main">
-  <div class="ps-rec">
-    <a class="ps-back" href="pr.html"><span class="ms" aria-hidden="true">arrow_back</span>Purchase requests</a>
-    <div class="ps-rec__top">
-      <div class="ps-rec__title">
-        <span class="ps-rec__id">PR-2025-00123 · Material · raised 23 Nov 2025</span>
-        <h1 class="t-headline">Business laptops for IT <span class="ps-chip ps-chip--warning">Pending approval</span></h1>
-        <p class="ink-2">Pranav Sharma · IT · ABC Corporation, Technology BU</p>
-      </div>
-      <div class="ps-pagehead__actions">
-        <div class="ps-menuwrap"><button class="ps-btn ps-btn--secondary" data-menu="pr-more" aria-haspopup="menu" aria-expanded="false">More <span class="ms" aria-hidden="true">expand_more</span></button>
-          <div class="ps-menu" id="pr-more" role="menu" aria-label="More actions"><button role="menuitem" data-toast="Copied as new draft PR-2025-00125"><span class="ms" aria-hidden="true">content_copy</span>Duplicate</button><button role="menuitem" data-todo><span class="ms" aria-hidden="true">print</span>Print / PDF</button><hr><button role="menuitem" class="is-danger" data-open="withdraw"><span class="ms" aria-hidden="true">cancel</span>Withdraw</button></div></div>
-        <button class="ps-btn ps-btn--secondary" data-toast="Reminder sent to John Doe"><span class="ms" aria-hidden="true">notifications_active</span>Remind approver</button>
-      </div>
-    </div>
-    <dl class="ps-rec__facts">
-      <div><dt>Estimated value</dt><dd class="big">₹22,50,000</dd></div>
-      <div><dt>GST (18%)</dt><dd class="num">₹4,05,000</dd></div>
-      <div><dt>Required by</dt><dd>15 Dec 2025</dd></div>
-      <div><dt>Deliver to</dt><dd>Chennai office</dd></div>
-      <div><dt>Preferred supplier</dt><dd>ABC Technologies · C-001</dd></div>
-    </dl>
-  </div>
-
-  <div class="ps-split">
-    <div class="ps-stack">
-      <div class="ps-tabs" role="tablist" aria-label="PR sections">
-        <button class="ps-tab" role="tab" aria-selected="true" aria-controls="tp-items" id="t-items">Line items <span class="ps-count">2</span></button>
-        <button class="ps-tab" role="tab" aria-selected="false" tabindex="-1" aria-controls="tp-details" id="t-details">Details</button>
-        <button class="ps-tab" role="tab" aria-selected="false" tabindex="-1" aria-controls="tp-docs" id="t-docs">Documents <span class="ps-count">2</span></button>
-        <button class="ps-tab" role="tab" aria-selected="false" tabindex="-1" aria-controls="tp-act" id="t-act">Activity</button>
-      </div>
-
-      <section id="tp-items" role="tabpanel" aria-labelledby="t-items" class="ps-section">
-        <div class="ps-table-scroll">
-          <table class="ps-lines">
-            <thead><tr><th>#</th><th>Item</th><th class="num">Qty</th><th>UOM</th><th class="num">Unit price (₹)</th><th class="num">Amount (₹)</th><th>Source</th></tr></thead>
-            <tbody>
-              <tr><td data-l="#">10</td><td data-l="Item"><strong>Business laptop, 14"</strong><br><span class="t-body-sm ink-3">LT-001 · Core i7, 16 GB, 512 GB SSD, Windows 11 Pro</span></td><td class="num" data-l="Qty">20</td><td data-l="UOM">Each</td><td class="num" data-l="Unit price">98,500</td><td class="num" data-l="Amount">19,70,000</td><td data-l="Source"><span class="ps-chip ps-chip--success ps-chip--plain">Contract C-001</span></td></tr>
-              <tr><td data-l="#">20</td><td data-l="Item"><strong>Docking station, USB-C</strong><br><span class="t-body-sm ink-3">Free text · no catalogue match</span></td><td class="num" data-l="Qty">20</td><td data-l="UOM">Each</td><td class="num" data-l="Unit price">14,000</td><td class="num" data-l="Amount">2,80,000</td><td data-l="Source"><span class="ps-chip ps-chip--plain">Needs quotes</span></td></tr>
-            </tbody>
-            <tfoot><tr><td colspan="5" style="text-align:right;font-weight:600">Total excl. GST</td><td class="num" style="font-weight:700">22,50,000</td><td></td></tr></tfoot>
-          </table>
-        </div>
-        <div class="ps-section__body" style="padding-top:12px">
-          <div class="ps-alert"><span class="ms" aria-hidden="true">info</span><div><div class="ps-alert__title">Line 20 will go to RFQ after approval</div><div class="ps-alert__text">Line 10 converts straight to a PO on contract C-001.</div></div></div>
-        </div>
-      </section>
-
-      <section id="tp-details" role="tabpanel" aria-labelledby="t-details" class="ps-section" hidden>
-        <div class="ps-section__body">
-          <div><h2 class="t-title-sm" style="margin-bottom:8px">Why it's needed</h2><p>Procurement of 20 business laptops for the Chennai IT team to support new joiners in Q4 and replace devices older than four years.</p><p class="ps-ai-tag" style="margin-top:6px"><span class="ms" aria-hidden="true">auto_awesome</span>AI-drafted · edited by Pranav Sharma</p></div>
-          <hr class="ps-divider">
-          <dl class="ps-dl">
-            <div><dt>Company</dt><dd>ABC Corporation</dd></div><div><dt>Business unit</dt><dd>Technology</dd></div><div><dt>Plant / location</dt><dd>Chennai · IN01-CH</dd></div>
-            <div><dt>Procurement org</dt><dd>Procurement Org 1</dd></div><div><dt>Purchasing group</dt><dd>PG-IT</dd></div><div><dt>Currency</dt><dd>INR</dd></div>
-            <div><dt>Cost centre</dt><dd>IT-CH-01</dd></div><div><dt>GL account</dt><dd>520100 · IT equipment</dd></div><div><dt>Project</dt><dd>—</dd></div>
-            <div><dt>Priority</dt><dd>Normal</dd></div><div><dt>Category</dt><dd>IT Hardware · CAT-001</dd></div><div><dt>Payment terms</dt><dd>Net 30 (from contract)</dd></div>
-          </dl>
-        </div>
-      </section>
-
-      <section id="tp-docs" role="tabpanel" aria-labelledby="t-docs" class="ps-section" hidden>
-        <div class="ps-section__body">
-          <div class="ps-file"><span class="ms" aria-hidden="true">picture_as_pdf</span><span style="flex:1">laptop-spec-v2.pdf<br><span class="t-body-sm ink-3">412 KB · Pranav Sharma · 23 Nov</span></span><button class="ps-iconbtn ps-iconbtn--sm" aria-label="Download laptop-spec-v2.pdf" data-todo><span class="ms" aria-hidden="true">download</span></button></div>
-          <div class="ps-file"><span class="ms" aria-hidden="true">table_view</span><span style="flex:1">dock-station-quotes.xlsx<br><span class="t-body-sm ink-3">38 KB · Pranav Sharma · 23 Nov</span></span><button class="ps-iconbtn ps-iconbtn--sm" aria-label="Download dock-station-quotes.xlsx" data-todo><span class="ms" aria-hidden="true">download</span></button></div>
-        </div>
-      </section>
-
-      <section id="tp-act" role="tabpanel" aria-labelledby="t-act" class="ps-section" hidden>
-        <div class="ps-section__body">
-          <ol class="ps-timeline">
-            <li><span class="ps-timeline__mark"><span class="ms" aria-hidden="true">chat</span></span><div><div class="ps-timeline__title">Rohan Reddy commented</div><div class="ps-timeline__meta">23 Nov, 16:42 · "Within IT capex. OK from budget side."</div></div></li>
-            <li><span class="ps-timeline__mark ps-timeline__mark--done"><span class="ms" aria-hidden="true">check</span></span><div><div class="ps-timeline__title">Budget check passed</div><div class="ps-timeline__meta">23 Nov, 10:15 · ₹38.2 L left in IT-CH-01</div></div></li>
-            <li><span class="ps-timeline__mark ps-timeline__mark--done"><span class="ms" aria-hidden="true">send</span></span><div><div class="ps-timeline__title">Submitted by Pranav Sharma</div><div class="ps-timeline__meta">23 Nov, 10:14</div></div></li>
-            <li><span class="ps-timeline__mark"><span class="ms" aria-hidden="true">edit</span></span><div><div class="ps-timeline__title">Draft created</div><div class="ps-timeline__meta">23 Nov, 09:40</div></div></li>
-          </ol>
-        </div>
-      </section>
-    </div>
-
-    <aside class="ps-split__aside">
-      <section class="ps-card" aria-labelledby="ap-t">
-        <div class="ps-card__head"><h2 class="ps-card__title" id="ap-t"><span class="ms" aria-hidden="true">approval</span>Approval</h2><span class="t-body-sm ink-3">Step 2 of 3</span></div>
-        <div class="ps-card__body">
-          <ol class="ps-timeline">
-            <li><span class="ps-timeline__mark ps-timeline__mark--done"><span class="ms" aria-hidden="true">check</span></span><div><div class="ps-timeline__title">Budget owner · Rohan Reddy</div><div class="ps-timeline__meta">Approved 23 Nov, 16:42</div></div></li>
-            <li><span class="ps-timeline__mark ps-timeline__mark--now"><span class="ms" aria-hidden="true">hourglass_top</span></span><div><div class="ps-timeline__title">Head of IT · John Doe</div><div class="ps-timeline__meta">Since 23 Nov · SLA 28 Nov, 17:00</div></div></li>
-            <li><span class="ps-timeline__mark"><span class="ms" aria-hidden="true">more_horiz</span></span><div><div class="ps-timeline__title">Procurement · Buyer pool</div><div class="ps-timeline__meta">Above ₹20 L needs procurement review</div></div></li>
-          </ol>
-        </div>
-      </section>
-      <section class="ps-card" aria-labelledby="nx-t">
-        <div class="ps-card__head"><h2 class="ps-card__title" id="nx-t"><span class="ms" aria-hidden="true">alt_route</span>After approval</h2></div>
-        <ul class="ps-list">
-          <li><span class="ms" aria-hidden="true">receipt_long</span><div class="ps-list__main"><span class="ps-list__title">PO for line 10</span><span class="ps-list__meta">ABC Technologies · contract price</span></div></li>
-          <li><span class="ms" aria-hidden="true">request_quote</span><div class="ps-list__main"><span class="ps-list__title">RFQ for line 20</span><span class="ps-list__meta">3 IT resellers · automation rule "IT peripherals"</span></div></li>
-        </ul>
-      </section>
-    </aside>
-  </div>
-  <p class="t-body-sm ink-3">Sample data.</p>
-</main>
-<dialog class="ps-dialog" id="withdraw" aria-labelledby="wd-t">
-  <div class="ps-dialog__head"><span class="ps-dialog__icon ps-dialog__icon--danger"><span class="ms" aria-hidden="true">cancel</span></span><h2 class="ps-dialog__title" id="wd-t">Withdraw PR-2025-00123?</h2></div>
-  <div class="ps-dialog__body"><p>Approvers are notified and the PR returns to draft. You can resubmit it later.</p></div>
-  <div class="ps-dialog__foot"><button class="ps-btn ps-btn--text" data-close>Keep PR</button><button class="ps-btn ps-btn--danger" data-close data-toast="PR-2025-00123 withdrawn" data-toast-action="Undo">Withdraw</button></div>
-</dialog>
+<!-- PR record · tracking for the requester (P05). Actions follow PR workflow v5 page 4 and the status table on page 5:
+     Withdraw only while Pending approval · Edit in Draft / Returned / Withdrawn, or after approval while no line is converted (back to Draft, re-approval from L1)
+     · Cancel with a reason before any line has a PO · Rejected and Cancelled offer Copy as new PR · Clarification requested: reply, lines can't change.
+     ?id= picks the PR (default PR26000123). -->
+<body data-shell="buyer" data-root=".." data-group="requisition" data-module="pr" data-crumbs="Requisition|Purchase requests>modules/pr.html|Purchase request">
+<main id="main"><p class="t-body-md ink-3" aria-busy="true">Loading…</p></main>
 <script src="/assets/js/ps.js"></script>
+<script src="/assets/js/item-master.js"></script>
+<script src="/assets/js/item-ui.js"></script>
+<script src="/assets/js/pr-data.js"></script>
+<script>
+{
+  const { esc, inr, fd, chip } = PRD;
+  const qs = new URLSearchParams(location.search);
+  const $ = id => document.getElementById(id);
+  const SLA = { Low: 120, Medium: 72, High: 24, Critical: 8 };
+  let pr = PRD.get(qs.get('id') || 'PR26000123') || PRD.get('PR26000123');
+  let flash = qs.get('done');
+  const keep = () => PRD.put(pr);
+  const log = (action, note) => pr.history.push(PRD.h(PRD.TODAY, PRD.ME.name, action, note));
+  const converted = l => ['In RFx', 'PO created', 'Closed'].includes(l.status);
+
+  const flashMsg = () => {
+    const c = PRD.chain(pr);
+    if (flash === 'submitted') return ['success', 'check_circle', 'Submitted for approval', `${c[0].who} (L1 of ${c.length}) has until ${fd(pr.approvals[0]?.due)}. You'll be told at each step.`];
+    if (flash === 'withdrawn') return ['', 'undo', 'Withdrawn', 'Approvers were told. Edit and submit again, or cancel it.'];
+    if (flash === 'replied') return ['success', 'send', 'Reply sent', `The PR is back with ${c[0].who}; the approval clock runs again.`];
+    return null;
+  };
+  const statusAlert = () => {
+    const r = pr.reason;
+    const A = (tone, icon, title, text, extra = '') => `<div class="ps-alert${tone ? ' ps-alert--' + tone : ''}" role="status"><span class="ms" aria-hidden="true">${icon}</span><div><div class="ps-alert__title">${title}</div><div class="ps-alert__text">${text}</div>${extra}</div></div>`;
+    if (pr.status === 'Returned' && r) return A('danger', 'reply', `Sent back by ${esc(r.by)} · ${esc(r.code)}`, `${esc(r.text)} Edit and submit again; approval starts again at L1.`);
+    if (pr.status === 'Rejected' && r) return A('danger', 'block', `Rejected by ${esc(r.by)} on ${fd(r.at)} · ${esc(r.code)}`, `${esc(r.text)} This is final. If you still need it, copy it as a new PR.`);
+    if (pr.status === 'Cancelled' && r) return A('', 'cancel', `Cancelled on ${fd(r.at)}`, esc(r.text));
+    if (pr.status === 'Withdrawn' && r) return A('', 'undo', `You withdrew it on ${fd(r.at)}`, `${esc(r.text || 'No reason given.')} Edit and submit again, or cancel it.`);
+    if (pr.status === 'Approved') return A('', 'alt_route', 'Approved. Each line now moves on its own.', pr.lines.some(converted) ? 'Lines already in an RFx or on a PO change only in that RFx or PO. Lines not yet converted can still be cancelled.' : 'No line is converted yet, so you can still edit the PR (it goes back to Draft and needs approval again) or cancel it.');
+    if (pr.status === 'Closed') return A('success', 'task_alt', 'Closed', 'Every line is on a PO and received, or cancelled.');
+    return '';
+  };
+  const question = () => {
+    const q = pr.status === 'Clarification requested' && pr.approvals.find(a => a.question);
+    return q ? `<section class="pr-q" aria-labelledby="q-t"><div class="pr-q__who" id="q-t"><span class="ms" aria-hidden="true">help</span>${esc(q.askedBy)} asked on ${fd(q.at)} · approval clock paused</div><blockquote>${esc(q.question)}</blockquote>
+      <div class="ps-field"><label class="ps-field__label" for="reply">Your reply</label><textarea class="ps-textarea" id="reply" style="min-height:72px;background:var(--ps-surface)" aria-describedby="reply-h reply-e"></textarea><span class="ps-field__help" id="reply-h">You can attach a file. Lines can't be changed now; to change them, withdraw the PR.</span><span class="ps-field__error" id="reply-e" hidden></span></div>
+      <div class="pr-actions"><button type="button" class="ps-btn ps-btn--primary" data-act="send-reply">Send reply</button><button type="button" class="ps-btn ps-btn--text" data-act="attach">Attach a file</button></div></section>` : '';
+  };
+
+  const ACT = {
+    edit: ['primary', 'edit', 'Edit'], 'edit-approved': ['secondary', 'edit', 'Edit'], cancel: ['secondary', 'cancel', 'Cancel PR'],
+    withdraw: ['secondary', 'undo', 'Withdraw'], copy: ['primary', 'content_copy', 'Copy as new PR'], reply: null, 'cancel-lines': null,
+  };
+  const actionBtns = () => PRD.actions(pr).map(a => ACT[a] && `<button type="button" class="ps-btn ps-btn--${ACT[a][0]}" data-act="${a}"><span class="ms" aria-hidden="true">${ACT[a][1]}</span>${ACT[a][2]}</button>`).filter(Boolean).join('');
+
+  const srcText = l => l.hold ? chip('warning', `Waiting for item · ${l.hold}`, 'hourglass_top') : l.src === 'Catalog' ? chip('success', `Catalog · ${l.sup}`, 'lock') : l.refKind === 'contract' && !l.offReason ? chip('info', `Contract ${l.ref}`, 'handshake') : chip('', 'Non-catalog');
+  const isPre = () => ['Draft', 'Returned', 'Withdrawn', 'Pending approval', 'Clarification requested', 'Rejected'].includes(pr.status);
+  const lineStatus = l => {
+    if (l.hold) return PRD.lineChip('On hold');
+    if (isPre() && pr.status !== 'Cancelled') { const next = l.src === 'Catalog' ? 'PO to supplier' : l.refKind === 'contract' && !l.offReason ? 'Contract PO by buyer' : l.sups.length ? 'Buyer confirms price, PO' : 'RFx'; return `<span class="t-body-sm ink-3">After approval: ${next}</span>`; }
+    return PRD.lineChip(pr.status === 'Cancelled' ? 'Cancelled' : l.status) + (l.doc ? `<span class="pr-sub"><a href="${l.doc.startsWith('RFx') ? 'rfq.html' : 'grn.html'}">${esc(l.doc)}</a></span>` : '') + (l.buyer ? `<span class="pr-sub">Buyer ${esc(l.buyer)}</span>` : '');
+  };
+  const rowAct = l => pr.status === 'Approved' && !converted(l) && l.status !== 'Cancelled' ? `<button type="button" class="ps-btn ps-btn--text ps-btn--sm" data-cancel-line="${l.n}">Cancel line</button>`
+    : pr.status === 'Approved' && converted(l) ? `<span class="pr-sub"><span class="ms" aria-hidden="true">lock</span>Change in ${l.doc.startsWith('RFx') ? 'the RFx' : 'the PO'}</span>` : '';
+
+  const chainView = () => {
+    const c = PRD.chain(pr), live = !['Draft', 'Returned', 'Withdrawn', 'Cancelled'].includes(pr.status) || pr.status === 'Rejected';
+    const ap = live ? pr.approvals : [];
+    return `<ol class="pr-chain">${c.map((x, i) => {
+      const a = ap[i] || {}, st = a.state;
+      const cls = st === 'done' ? 'is-done' : st === 'now' ? 'is-now' : st === 'rejected' ? 'is-rej' : '';
+      const icon = st === 'done' ? 'check' : st === 'now' ? (pr.status === 'Clarification requested' ? 'help' : 'hourglass_top') : st === 'rejected' ? 'close' : 'person';
+      const right = st === 'done' ? `Approved ${fd(a.at).slice(0, 6)}` : st === 'rejected' ? `Rejected ${fd(a.at).slice(0, 6)}` : st === 'now' ? (pr.status === 'Clarification requested' ? 'Waiting for you' : `Due ${fd(a.due).slice(0, 6)}`) : '';
+      return `<li class="${cls}"><span class="mk"><span class="ms" aria-hidden="true">${icon}</span></span><span class="w">${x.lvl} · ${esc(x.who)}</span><span class="s">${right}</span><span class="y">${esc(x.role)} · ${esc(x.why)}</span></li>`;
+    }).join('')}</ol>${live ? '' : `<p class="t-body-sm ink-3" style="margin-top:8px">${pr.status === 'Cancelled' ? 'Not sent for approval.' : 'Preview. Approval starts at L1 when you submit.'}</p>`}`;
+  };
+
+  const draw = () => {
+    document.title = `${pr.id} ${pr.title}`;
+    const preApproval = isPre(), t = PRD.total(pr), need = pr.lines.map(l => l.need).filter(Boolean).sort()[0], f = flashMsg();
+    const pending = pr.approvals.find(a => a.state === 'now');
+    $('main').innerHTML = `
+    <div class="ps-rec">
+      <a class="ps-back" href="pr.html"><span class="ms" aria-hidden="true">arrow_back</span>Purchase requests</a>
+      <div class="ps-rec__top">
+        <div class="ps-rec__title">
+          <span class="ps-rec__id">${esc(pr.id)} · ${esc(PRD.prType(pr))} · ${esc(pr.channel)} · created ${fd(pr.created)}</span>
+          <h1 class="t-headline">${esc(pr.title || 'Untitled draft')} ${PRD.statusChip(pr)}</h1>
+          <p class="ink-2">${esc(pr.by)}${pr.onBehalf ? ` for ${esc(pr.onBehalf)}` : ''} · ${esc(pr.org.dept)} · ${esc(PRD.PLANT_NAMES[pr.org.plant])} · ${esc(pr.org.co)}</p>
+        </div>
+        <div class="ps-pagehead__actions">${actionBtns()}</div>
+      </div>
+      <dl class="ps-rec__facts">
+        <div><dt>Total (excl. tax)</dt><dd class="big">${inr(t)}</dd></div>
+        <div><dt>Lines</dt><dd>${pr.lines.length}</dd></div>
+        <div><dt>Priority</dt><dd>${esc(pr.prio)} · ${SLA[pr.prio]} h per level</dd></div>
+        <div><dt>Earliest need-by</dt><dd>${fd(need)}</dd></div>
+        ${pending && pr.status === 'Pending approval' ? `<div><dt>Approval due</dt><dd>${fd(pending.due)} · ${esc(pr.level)}</dd></div>` : pr.submitted ? `<div><dt>Submitted</dt><dd>${fd(pr.submitted)}</dd></div>` : ''}
+      </dl>
+    </div>
+    ${f ? `<div class="ps-alert${f[0] ? ' ps-alert--' + f[0] : ''}" role="status"><span class="ms" aria-hidden="true">${f[1]}</span><div><div class="ps-alert__title">${f[2]}</div><div class="ps-alert__text">${f[3]}</div></div></div>` : ''}
+    ${statusAlert()}
+    ${question()}
+    <div class="ps-split">
+      <div class="ps-stack">
+        <section class="ps-section" aria-labelledby="s-l">
+          <div class="ps-section__head"><div><h2 class="ps-section__title" id="s-l">Lines</h2></div></div>
+          <div class="ps-table-scroll"><table class="ps-lines pr-lines">
+            <thead><tr><th>#</th><th>Item</th><th class="num">Quantity</th><th>Need by</th><th class="num">Value</th><th>${preApproval ? 'Route' : 'Status'}</th><th><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody>${pr.lines.map(l => `<tr><td data-l="#">${l.n}</td>
+              <td data-l="Item"><strong>${esc(l.desc)}</strong><span class="pr-sub">${l.code ? esc(l.code) + ' · ' : ''}${srcText(l)}</span>${l.offReason ? `<span class="pr-sub">Off-catalog: ${esc(l.offReason)}</span>` : ''}${l.sups.length && l.src !== 'Catalog' ? `<span class="pr-sub">Suggested: ${esc(l.sups.join(', '))}</span>` : ''}</td>
+              <td class="num" data-l="Quantity">${l.qty} ${esc((window.IM && IM.UOM[l.uom]) || l.uom)}</td><td data-l="Need by">${fd(l.need)}</td>
+              <td class="num" data-l="Value">${l.hold ? '—' : inr(PRD.lineNet(l) + PRD.lineCharges(l))}${l.src !== 'Catalog' && !(l.refKind === 'contract' && !l.offReason) && !l.hold ? '<span class="pr-sub">estimate</span>' : ''}</td>
+              <td data-l="${preApproval ? 'Route' : 'Status'}">${lineStatus(l)}</td><td data-l="">${rowAct(l)}</td></tr>`).join('')}</tbody>
+          </table></div>
+        </section>
+        <section class="ps-section" aria-labelledby="s-d">
+          <div class="ps-section__head"><div><h2 class="ps-section__title" id="s-d">Details</h2></div></div>
+          <div class="ps-section__body">
+            <p>${esc(pr.just || '—')}</p>
+            ${pr.notes?.length ? `<ul class="pr-notes" aria-label="Answers given on submit">${pr.notes.map(n => `<li><b>${esc(n[0])}</b>${esc(n[1])}</li>`).join('')}</ul>` : ''}
+            <dl class="ps-dl">
+              <div><dt>Company</dt><dd>${esc(pr.org.co)}</dd></div><div><dt>Purchasing org</dt><dd>${esc(pr.org.porg)}</dd></div><div><dt>Department</dt><dd>${esc(pr.org.dept)}</dd></div>
+              <div><dt>Plant</dt><dd>${esc(PRD.PLANT_NAMES[pr.org.plant])} (${esc(pr.org.plant)})</dd></div><div><dt>Ship to</dt><dd>${esc(pr.org.shipTo)}</dd></div><div><dt>Bill to</dt><dd>${esc(pr.org.billTo)}</dd></div>
+              <div><dt>Currency</dt><dd>${esc(pr.org.cur)}</dd></div>${pr.wbs ? `<div><dt>Project / WBS</dt><dd>${esc(pr.wbs)}</dd></div>` : ''}${pr.onBehalf ? `<div><dt>On behalf of</dt><dd>${esc(pr.onBehalf)}</dd></div>` : ''}${pr.retro.on ? `<div><dt>Retrospective</dt><dd>Yes · ${esc(pr.retro.reason)}</dd></div>` : ''}
+            </dl>
+          </div>
+        </section>
+        <section class="ps-section" aria-labelledby="s-a">
+          <div class="ps-section__head"><div><h2 class="ps-section__title" id="s-a">Attachments <span class="ps-count">${pr.atts.length}</span></h2></div></div>
+          <div class="ps-section__body">${pr.atts.length ? pr.atts.map(a => `<div class="ps-file"><span class="ms" aria-hidden="true">picture_as_pdf</span><span style="flex:1">${esc(a[0])}<br><span class="t-body-sm ink-3">${esc(a[1])}${a[2] ? ' · shared with suppliers' : ''}</span></span><button type="button" class="ps-iconbtn ps-iconbtn--sm" aria-label="Download ${esc(a[0])}" data-toast="${esc(a[0])} downloaded"><span class="ms" aria-hidden="true">download</span></button></div>`).join('') : '<p class="ink-3">No files.</p>'}</div>
+        </section>
+      </div>
+      <aside class="ps-split__aside" aria-label="Approval and history">
+        <section class="ps-card"><div class="ps-card__body"><h2 class="t-title-sm" style="margin-bottom:6px">Approval</h2>${chainView()}</div></section>
+        <section class="ps-card"><div class="ps-card__body"><h2 class="t-title-sm" style="margin-bottom:8px">History</h2>${IMUI.history(pr.history.map(x => ({ ...x, comment: x.note })))}</div></section>
+      </aside>
+    </div>`;
+  };
+
+  /* ---------- actions ---------- */
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-act], [data-cancel-line]'); if (!b) return;
+    const a = b.dataset.act;
+    if (a === 'edit') { location.href = 'pr-create.html?id=' + pr.id; return; }
+    if (a === 'edit-approved') {
+      const r = await IMUI.confirm({ title: 'Edit an approved PR?', text: 'It goes back to Draft. When you submit again, approval starts at L1. For extra quantity, raise a new PR instead.', confirm: 'Edit PR', keep: 'Keep as is' });
+      if (r.ok) { pr.status = 'Draft'; pr.level = ''; pr.approvals = []; log('Edited after approval', 'Back to Draft'); keep(); location.href = 'pr-create.html?id=' + pr.id; } return;
+    }
+    if (a === 'withdraw') {
+      const r = await IMUI.confirm({ title: `Withdraw ${pr.id}?`, text: 'The approval task is recalled and the approvers are told. You can edit and submit it again.', confirm: 'Withdraw', keep: 'Keep in approval', comment: { label: 'Reason', required: false } });
+      if (r.ok) { pr.status = 'Withdrawn'; pr.level = ''; pr.approvals = []; pr.reason = { code: 'Withdrawn', text: r.comment, by: PRD.ME.name, at: PRD.TODAY }; log('Withdrawn', r.comment); keep(); flash = 'withdrawn'; draw(); } return;
+    }
+    if (a === 'cancel') {
+      const r = await IMUI.confirm({ title: `Cancel ${pr.id}?`, text: `Final. ${pr.status === 'Approved' ? 'Buyers and approvers are told; open RFx for these lines close. ' : ''}You can copy it as a new PR later.`, confirm: 'Cancel PR', keep: 'Keep it', danger: true, comment: { label: 'Reason', required: true } });
+      if (r.ok) { pr.status = 'Cancelled'; pr.level = ''; pr.reason = { code: 'Not needed any more', text: r.comment, by: PRD.ME.name, at: PRD.TODAY }; log('Cancelled', r.comment); keep(); flash = null; draw(); PS.toast(`${pr.id} cancelled`); } return;
+    }
+    if (a === 'copy') {
+      const n = PRD.blank(); Object.assign(n, { title: pr.title, just: pr.just, prio: pr.prio, org: { ...pr.org }, wbs: pr.wbs, atts: pr.atts.map(x => [...x]),
+        lines: pr.lines.filter(l => !l.hold).map(l => ({ ...l, status: 'Open', doc: '', buyer: '' })) });
+      n.history[0].note = 'Copied from ' + pr.id; PRD.put(n); location.href = 'pr-create.html?id=' + n.id; return;
+    }
+    if (a === 'send-reply') {
+      const v = $('reply').value.trim(); IMUI.setErr('reply', v ? '' : 'Write a reply for the approver.'); if (!v) { $('reply').focus(); return; }
+      const q = pr.approvals.find(x => x.question); q.answer = v; delete q.question; q.due = PRD.addDays(PRD.TODAY, 1);
+      pr.status = 'Pending approval'; log('Replied to clarification', v); keep(); flash = 'replied'; draw(); return;
+    }
+    if (a === 'attach') { pr.atts.push(['AMC_contract_UPS.pdf', '228 KB', false]); keep(); draw(); PS.toast('File attached to the reply'); return; }
+    if (b.dataset.cancelLine) {
+      const l = pr.lines.find(x => x.n === +b.dataset.cancelLine);
+      const r = await IMUI.confirm({ title: `Cancel line ${l.n}?`, text: `${l.desc}. The buyer is told. Other lines go on as they are.`, confirm: 'Cancel line', keep: 'Keep line', danger: true, comment: { label: 'Reason', required: true } });
+      if (!r.ok) return;
+      l.status = 'Cancelled'; log(`Line ${l.n} cancelled`, r.comment);
+      if (pr.lines.every(x => ['PO created', 'Closed', 'Cancelled'].includes(x.status))) { pr.status = pr.lines.every(x => x.status === 'Cancelled') ? 'Cancelled' : 'Closed'; log(pr.status === 'Closed' ? 'Every line on a PO or cancelled; PR closed' : 'All lines cancelled'); }
+      keep(); draw(); PS.toast(`Line ${l.n} cancelled`);
+    }
+  });
+  draw();
+}
+</script>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>
-

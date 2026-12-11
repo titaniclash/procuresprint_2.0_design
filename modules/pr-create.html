@@ -10,180 +10,423 @@
 <link rel="stylesheet" href="/src/styles/tokens.css">
 <link rel="stylesheet" href="/src/styles/ps.css">
 <style>
-.step-panel { width: 100%; }
-.rv { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
-.rv h3 { display: flex; justify-content: space-between; align-items: center; font: var(--ps-title-sm); margin-bottom: 8px; }
+.pr-org { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border: 1px solid var(--ps-line); border-radius: var(--ps-r-sm); background: var(--ps-surface-2); font: var(--ps-body-sm); color: var(--ps-ink-2); }
+.pr-org .ms { color: var(--ps-ink-3); font-size: 18px; }
+.pr-org b { color: var(--ps-ink); font-weight: 600; }
+.pr-more { border-top: 1px solid var(--ps-line); padding-top: 12px; }
+.pr-more > summary { cursor: pointer; font: var(--ps-label-lg); color: var(--ps-brand); list-style: none; display: inline-flex; align-items: center; gap: 6px; }
+.pr-more > summary::-webkit-details-marker { display: none; }
+.pr-more > summary .ms { transition: transform var(--ps-dur-2); }
+.pr-more[open] > summary .ms { transform: rotate(90deg); }
+.pr-more__body { margin-top: 12px; }
+.pr-find { max-width: 760px; }
+.pr-find .ps-combo__list { max-height: 420px; overflow: auto; padding: 6px; }
+.pr-opt { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; padding: 8px 10px; border-radius: var(--ps-r-xs); cursor: pointer; }
+.pr-opt:hover, .pr-opt.is-active { background: var(--ps-surface-3); }
+.pr-opt__t { font: var(--ps-body-md); font-weight: 600; }
+.pr-opt__s { grid-column: 1; font: var(--ps-body-sm); color: var(--ps-ink-3); }
+.pr-opt__src { grid-row: 1 / span 2; grid-column: 2; text-align: right; font: var(--ps-body-sm); color: var(--ps-ink-2); }
+.pr-opt__src b { display: block; color: var(--ps-ink); font-weight: 600; }
+.pr-opt.is-off { cursor: default; opacity: 1; }
+.pr-opt.is-off .pr-opt__t, .pr-opt.is-off .pr-opt__s { color: var(--ps-ink-3); }
+.pr-opt--new { border-top: 1px solid var(--ps-line); margin-top: 4px; border-radius: 0; padding-top: 10px; color: var(--ps-brand); font: var(--ps-label-lg); display: flex; gap: 8px; align-items: center; }
+.pr-lines td { vertical-align: top; }
+.pr-lines .ps-input { min-height: 36px; }
+.pr-lines th, .pr-lines td { padding: 10px 6px; }
+.pr-lines th:first-child, .pr-lines td:first-child { padding-left: 10px; width: 28px; }
+.pr-lines .q { width: 64px; text-align: right; padding-inline: 8px; }
+.pr-lines .p { width: 96px; text-align: right; padding-inline: 8px; }
+.pr-lines .dt { width: 136px; padding-inline: 8px; }
+.pr-lines td:last-child:not([colspan]) { white-space: nowrap; width: 1%; }
+.pr-sub { display: block; font: var(--ps-body-sm); color: var(--ps-ink-3); margin-top: 2px; }
+.pr-warn { display: flex; gap: 4px; align-items: center; font: var(--ps-body-sm); color: var(--ps-warning-fg); margin-top: 4px; }
+.pr-warn .ms, .pr-sub .ms { font-size: 14px; }
+.pr-lines tr.is-err > td:first-child { box-shadow: inset 3px 0 0 var(--ps-danger-solid); }
+.pr-lines tr.is-hold td { background: color-mix(in srgb, var(--ps-warning-bg), transparent 50%); }
+.pr-more-row > td { background: var(--ps-surface-2); padding: 14px 16px 16px !important; }
+.pr-facts { font: var(--ps-body-sm); color: var(--ps-ink-2); margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.pr-facts span { white-space: nowrap; }
+.pr-facts b { font-weight: 600; color: var(--ps-ink); }
+.pr-sups { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pr-sumcard dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; font: var(--ps-body-md); }
+.pr-sumcard dt { color: var(--ps-ink-2); }
+.pr-sumcard dd { margin: 0; text-align: right; font-weight: 600; }
+.pr-sumcard .tot { font: 600 22px/28px var(--ps-font-num); font-variant-numeric: tabular-nums; }
+.pr-route { list-style: none; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--ps-line); display: flex; flex-direction: column; gap: 6px; font: var(--ps-body-sm); color: var(--ps-ink-2); }
+.pr-route li { display: flex; gap: 8px; align-items: flex-start; }
+.pr-route .ms { font-size: 16px; color: var(--ps-ink-3); }
+.pr-chain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.pr-chain li { display: grid; grid-template-columns: 34px 1fr; gap: 2px 8px; padding: 8px 0; border-bottom: 1px solid var(--ps-line); }
+.pr-chain li:last-child { border-bottom: 0; }
+.pr-chain .lv { grid-row: span 2; font: var(--ps-label-md); font-weight: 700; color: var(--ps-ink-2); background: var(--ps-surface-3); border-radius: var(--ps-r-xs); height: 24px; display: grid; place-items: center; }
+.pr-chain .w { font: var(--ps-body-md); font-weight: 600; }
+.pr-chain .y { font: var(--ps-body-sm); color: var(--ps-ink-3); }
+.pr-aside-btns { display: flex; flex-direction: column; gap: 8px; }
+.pr-aside-btns .ps-btn { justify-content: center; }
+.pr-sugg { margin-top: 6px; }
+.pr-prompt { border: 1px solid var(--ps-line); border-radius: var(--ps-r-sm); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.pr-prompt + .pr-prompt { margin-top: 10px; }
+.pr-prompt__t { font: var(--ps-label-lg); display: flex; gap: 8px; align-items: center; }
+.pr-prompt__t .ms { color: var(--ps-warning-fg); font-size: 20px; }
+.pr-sumtable { width: 100%; border-collapse: collapse; font: var(--ps-body-sm); }
+.pr-sumtable td { padding: 4px 0; } .pr-sumtable td:last-child { text-align: right; }
 </style>
 </head>
-<!-- Detail · Create/edit pattern. Replaces the 2,320 px single page (9 sections, 3 sets of actions) with 4 steps that each fit about one screen.
-     Fields kept from Figma "pr-create-header-details / line-items / review-submit"; defaults fill from profile, catalogue and contract. -->
+<!-- Create / edit PR · one page (PR workflow v5, 10 Dec). Draft and PR number exist from the first moment (10 Dec call).
+     Header: title, priority, justification; company / purchase org / department / plant default from the user's access and sit behind "Change".
+     Lines: one search over the item master; each result shows its best source (catalog, contract, or non-catalog), so catalog / contract first (BR-P45) needs no extra step.
+     Checks run on Submit (BR-P18); prompts (single source, duplicate) come after the checks pass. ?id= edits a Draft / Returned / Withdrawn PR; ?from=cart starts from the marketplace cart. -->
 <body data-shell="buyer" data-root=".." data-group="requisition" data-module="pr" data-crumbs="Requisition|Purchase requests>modules/pr.html|New request">
-<main id="main">
+<main id="main"><p class="t-body-md ink-3" aria-busy="true">Loading…</p></main>
+<script src="/assets/js/ps.js"></script>
+<script src="/assets/js/item-master.js"></script>
+<script src="/assets/js/item-ui.js"></script>
+<script src="/assets/js/cat.js"></script>
+<script src="/assets/js/pr-data.js"></script>
+<script>
+{
+  const { esc, inr, fd, chip } = PRD;
+  const qs = new URLSearchParams(location.search);
+  const $ = id => document.getElementById(id);
+  const EDITABLE = ['Draft', 'Returned', 'Withdrawn'];
+  const SLA = { Low: 120, Medium: 72, High: 24, Critical: 8 };
+
+  /* ---------- which PR ---------- */
+  let pr = qs.get('id') && PRD.get(qs.get('id'));
+  if (pr && !EDITABLE.includes(pr.status)) { location.replace('pr-detail.html?id=' + pr.id); throw new Error('not editable'); }
+  if (!pr) {
+    pr = PRD.blank();
+    if (qs.get('from') === 'cart' && window.CAT) {
+      const cart = CAT.cartLoad(), SUP = { dell: 'Dell Technologies India', staples: 'Staples India', grainger: 'Grainger India', m3: '3M India', uline: 'Uline India', schneider: 'Schneider Electric India', godrej: 'Godrej Interio', netcore: 'NetCore IT Services', diversey: 'Diversey India', merck: 'Merck Life Science India' };
+      Object.entries(cart).filter(([, q]) => q > 0).forEach(([id, q]) => { const x = CAT.SHOP_ITEMS.find(i => i.id === id); if (!x) return;
+        pr.lines.push(PRD.line({ code: x.id, desc: x.name.toUpperCase(), type: 'Goods', uom: x.unit, status: 'Active', plants: [{ code: 'CHN1', tax: 'GST 18%' }], cat: x.cat }, { src: 'Catalog', ref: CAT.SHOP_CATALOG[x.catalog] || '', refKind: 'catalog', sup: SUP[x.catalog] || '', price: x.price, lead: x.lead, qty: q, sups: [], need: PRD.addDays(PRD.TODAY, Math.max(7, x.lead + 2)) })); });
+      CAT.cartSave({});
+      pr.channel = 'Portal form'; pr.history[0].note = 'From marketplace cart';
+    }
+    PRD.put(pr);
+    history.replaceState(null, '', '?id=' + pr.id); /* a refresh keeps the same draft */
+  }
+  const renumber = () => pr.lines.forEach((l, i) => { l.n = (i + 1) * 10; });
+  renumber();
+  const open = new Set();          /* expanded line numbers */
+  let errLines = new Set();
+  const keep = () => PRD.put(pr);
+
+  /* ---------- page ---------- */
+  const reasonAlert = pr.status === 'Returned' && pr.reason ? `<div class="ps-alert ps-alert--danger" role="status"><span class="ms" aria-hidden="true">reply</span><div><div class="ps-alert__title">Sent back by ${esc(pr.reason.by)} · ${esc(pr.reason.code)}</div><div class="ps-alert__text">${esc(pr.reason.text)} Fix it and submit again; approval starts again at L1.</div></div></div>`
+    : pr.status === 'Withdrawn' ? `<div class="ps-alert" role="status"><span class="ms" aria-hidden="true">undo</span><div><div class="ps-alert__title">You withdrew this PR on ${fd(pr.reason?.at)}</div><div class="ps-alert__text">Edit it and submit again; approval starts again at L1.</div></div></div>` : '';
+
+  $('main').innerHTML = `
   <div class="ps-pagehead">
     <div class="ps-pagehead__text">
       <a class="ps-back" href="pr.html"><span class="ms" aria-hidden="true">arrow_back</span>Purchase requests</a>
-      <h1 class="t-headline">New purchase request</h1>
-      <p class="ps-pagehead__meta">Draft PR-2025-00124 · saved 2 min ago</p>
+      <h1 class="t-headline" id="h1"></h1>
+      <p class="ps-pagehead__meta">${esc(pr.id)} · ${pr.status === 'Draft' ? 'Draft' : esc(pr.status)} · <span id="saved">saved</span></p>
     </div>
   </div>
-  <div class="ps-section" style="padding:16px 20px"><ol class="ps-stepper" id="stepper" aria-label="Progress"></ol></div>
+  ${reasonAlert}
   <div id="errs" class="ps-alert ps-alert--danger ps-errsum" role="alert" tabindex="-1" hidden></div>
+  <div class="ps-split">
+    <div class="ps-stack">
+      <section class="ps-section" aria-labelledby="s-req">
+        <div class="ps-section__head"><div><h2 class="ps-section__title" id="s-req">Request</h2></div></div>
+        <div class="ps-section__body">
+          <div class="pr-org" id="org"></div>
+          <div class="ps-formgrid" id="org-edit" hidden></div>
+          <div class="ps-formgrid">
+            <div class="ps-field span-2"><label class="ps-field__label" for="title">Title</label><input class="ps-input" id="title" maxlength="100" value="${esc(pr.title)}" aria-describedby="title-s title-e"><span class="ps-field__help" id="title-s"></span><span class="ps-field__error" id="title-e" hidden></span></div>
+            <div class="ps-field"><label class="ps-field__label" for="prio">Priority</label><select class="ps-select" id="prio" aria-describedby="prio-h">${Object.keys(SLA).map(p => `<option${p === pr.prio ? ' selected' : ''}>${p}</option>`).join('')}</select><span class="ps-field__help" id="prio-h"></span></div>
+            <div class="ps-field span-2"><label class="ps-field__label" for="just">Business justification${PRD.AI ? ' <button type="button" class="ps-btn ps-btn--text ps-btn--sm" id="ai-just" style="margin-left:6px"><span class="ms" aria-hidden="true">auto_awesome</span>Draft from lines</button>' : ''}</label><textarea class="ps-textarea" id="just" maxlength="500" placeholder="Who needs it, what for, and what happens without it" aria-describedby="just-e">${esc(pr.just)}</textarea><span class="ps-field__error" id="just-e" hidden></span></div>
+          </div>
+          <details class="pr-more" id="more">
+            <summary><span class="ms" aria-hidden="true">chevron_right</span>More options <span class="t-body-sm ink-3" id="more-sum"></span></summary>
+            <div class="pr-more__body ps-formgrid">
+              <div class="ps-field"><label class="ps-field__label" for="obo">On behalf of <span class="ps-field__opt">(optional)</span></label><input class="ps-input" id="obo" list="people" value="${esc(pr.onBehalf)}" placeholder="Name of the real requester" aria-describedby="obo-h"><datalist id="people"><option>Rajesh K</option><option>Suresh M</option><option>Divya Menon</option></datalist><span class="ps-field__help" id="obo-h">Their manager approves at L1; you both get updates.</span></div>
+              <div class="ps-field"><label class="ps-field__label" for="wbs">Project / WBS ID <span class="ps-field__opt" id="wbs-opt">(optional)</span></label><input class="ps-input" id="wbs" maxlength="40" value="${esc(pr.wbs)}" placeholder="e.g. WBS-CHN-2026-04" aria-describedby="wbs-h wbs-e"><span class="ps-field__help" id="wbs-h">Adds the project manager to the approval.</span><span class="ps-field__error" id="wbs-e" hidden></span></div>
+              <div class="ps-field span-2"><label class="ps-switch"><input type="checkbox" id="retro" ${pr.retro.on ? 'checked' : ''}> Already ordered or received (retrospective PR)</label><span class="ps-field__help">Needs a reason and adds the procurement head to the approval.</span></div>
+              <div class="ps-field span-2" id="retro-f" ${pr.retro.on ? '' : 'hidden'}><label class="ps-field__label" for="retro-r">Why was it ordered before the PR?</label><textarea class="ps-textarea" id="retro-r" style="min-height:64px" aria-describedby="retro-r-e">${esc(pr.retro.reason)}</textarea><span class="ps-field__error" id="retro-r-e" hidden></span></div>
+            </div>
+          </details>
+        </div>
+      </section>
 
-  <!-- STEP 1 -->
-  <section class="ps-section step-panel" data-step="1" aria-labelledby="s1">
-    <div class="ps-section__head"><div><h2 class="ps-section__title" id="s1">What do you need, and why?</h2><p class="ps-section__sub">Company, BU, plant and purchasing group come from your profile. <a href="#" id="edit-org">Change</a></p></div></div>
-    <div class="ps-section__body">
+      <section class="ps-section" aria-labelledby="s-lines">
+        <div class="ps-section__head"><div><h2 class="ps-section__title" id="s-lines">Lines</h2><p class="ps-section__sub">Search the item master. Catalog and contract prices are offered first.</p></div>
+          <button type="button" class="ps-btn ps-btn--text ps-btn--sm" id="import"><span class="ms" aria-hidden="true">upload</span>Import lines from Excel</button></div>
+        <div class="ps-section__body">
+          <div class="ps-combo pr-find">
+            <label class="sr-only" for="find">Find an item</label>
+            <div class="ps-inputwrap"><span class="ms" aria-hidden="true">search</span><input class="ps-input" id="find" role="combobox" aria-expanded="false" aria-controls="find-l" aria-autocomplete="list" autocomplete="off" placeholder="Item code, description or category, e.g. gloves"></div>
+            <div class="ps-combo__list" id="find-l" role="listbox" aria-label="Items" hidden></div>
+          </div>
+          <div class="ps-table-scroll">
+            <table class="ps-lines pr-lines" aria-label="Lines">
+              <thead><tr><th>#</th><th>Item</th><th class="num">Quantity</th><th>Need by</th><th class="num">Unit price</th><th class="num">Value</th><th><span class="sr-only">Details and remove</span></th></tr></thead>
+              <tbody id="lines"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="ps-section" aria-labelledby="s-att">
+        <div class="ps-section__head"><div><h2 class="ps-section__title" id="s-att">Attachments</h2><p class="ps-section__sub">Quotes, specs, drawings. Only files marked "Share with suppliers" go to the RFx or PO.</p></div></div>
+        <div class="ps-section__body">
+          <button type="button" class="ps-drop" id="drop" style="width:100%;text-align:left;cursor:pointer"><span class="ms" aria-hidden="true">upload_file</span><div><strong>Drop files or browse</strong><div class="ps-field__help">PDF, XLSX, DOCX, JPG · up to 20 MB each</div></div></button>
+          <div id="atts"></div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="ps-split__aside" aria-label="Summary and submit">
+      <section class="ps-card pr-sumcard"><div class="ps-card__body" id="sum"></div></section>
+      <section class="ps-card"><div class="ps-card__body"><h2 class="t-title-sm" style="margin-bottom:4px">Who will approve</h2><p class="t-body-sm ink-3" style="margin-bottom:6px">Worked out from the total, lines and project. Updates as you edit.</p><ol class="pr-chain" id="chain"></ol></div></section>
+      <div class="pr-aside-btns">
+        <button type="button" class="ps-btn ps-btn--primary" id="submit">Submit for approval</button>
+        <button type="button" class="ps-btn ps-btn--secondary" id="save">Save draft</button>
+        <button type="button" class="ps-btn ps-btn--text" id="discard">Cancel this PR</button>
+      </div>
+    </aside>
+  </div>`;
+
+  /* ---------- header ---------- */
+  const drawOrg = () => {
+    const o = pr.org;
+    $('org').innerHTML = `<span class="ms" aria-hidden="true">domain</span><span><b>${esc(o.co)}</b> · ${esc(o.porg)} · ${esc(o.dept)} · ${esc(PRD.PLANT_NAMES[o.plant])} (${esc(o.plant)}) · ${esc(o.cur)} · Ship to ${esc(o.shipTo)}</span><button type="button" class="ps-btn ps-btn--text ps-btn--sm" id="org-btn" aria-expanded="${!$('org-edit').hidden}" aria-controls="org-edit" style="margin-left:auto">${$('org-edit').hidden ? 'Change' : 'Done'}</button>`;
+  };
+  const sel = (id, label, opts, val, help) => `<div class="ps-field"><label class="ps-field__label" for="${id}">${label}</label><select class="ps-select" id="${id}" data-org="${id.slice(2)}">${opts.map(v => `<option${v === val ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>${help ? `<span class="ps-field__help">${help}</span>` : ''}</div>`;
+  $('org-edit').innerHTML = sel('o-co', 'Company', ['MS01 Mindsprint India', 'MS02 Mindsprint Singapore'], pr.org.co, 'Only companies you have access to.')
+    + sel('o-porg', 'Purchasing organisation', ['PO-IN01', 'PO-IN02'], pr.org.porg) + sel('o-dept', 'Department', ['Facilities', 'IT', 'Operations'], pr.org.dept)
+    + sel('o-plant', 'Plant', ['CHN1', 'BLR1', 'PNQ1'], pr.org.plant, 'Default for every line. Items must be extended to it.')
+    + sel('o-shipTo', 'Ship to', ['Chennai plant – Gate 2', 'Chennai office – Reception'], pr.org.shipTo, 'Lines can override.') + sel('o-billTo', 'Bill to', ['Mindsprint India – Finance'], pr.org.billTo);
+  const titleSugg = () => { const l = pr.lines.find(x => x.desc); return l ? l.desc.split(',').slice(0, 2).join(',').toLowerCase().replace(/^\w/, c => c.toUpperCase()) + ` – ${PRD.PLANT_NAMES[pr.org.plant]}` : ''; };
+  const drawHead = () => {
+    $('h1').textContent = pr.title || 'New purchase request';
+    const s = !pr.title && PRD.AI && titleSugg();
+    $('title-s').innerHTML = s ? `<span class="ps-ai-tag"><span class="ms" aria-hidden="true">auto_awesome</span>Suggested</span> ${esc(s)} <button type="button" class="ps-btn ps-btn--text ps-btn--sm" id="title-use">Use</button>` : '';
+    $('prio-h').textContent = `Approvers get ${SLA[pr.prio]} h per level.` + (['High', 'Critical'].includes(pr.prio) ? ' Say why it is urgent in the justification.' : '');
+    const asset = pr.lines.some(l => l.type === 'Asset');
+    $('wbs-opt').textContent = asset ? '(needed for the asset line)' : '(optional)';
+    if (asset && !pr.wbs) $('more').open = true;
+    const bits = [pr.onBehalf && `on behalf of ${pr.onBehalf}`, pr.wbs && pr.wbs, pr.retro.on && 'retrospective'].filter(Boolean);
+    $('more-sum').textContent = bits.length ? '· ' + bits.join(' · ') : '· on behalf of, project, retrospective';
+  };
+
+  /* ---------- lines ---------- */
+  const srcChip = l => l.hold ? chip('warning', `Waiting for item · ${l.hold}`, 'hourglass_top')
+    : l.src === 'Catalog' ? chip('success', `Catalog · ${l.sup}`, 'lock')
+    : usesContract(l) ? chip('info', `Contract ${l.ref} · ${l.sup}`, 'handshake')
+    : chip('', l.offing || l.offReason ? 'Non-catalog · off-catalog' : 'Non-catalog', '');
+  const usesContract = l => l.refKind === 'contract' && !l.offing && !l.offReason;
+  const locked = l => l.src === 'Catalog' || usesContract(l);
+  const lineRow = l => {
+    const isOpen = open.has(l.n), lead = l.lead && l.need < PRD.addDays(PRD.TODAY, l.lead);
+    const moqWarn = l.src === 'Catalog' && l.moq > 1 && l.qty < l.moq;
+    return `<tr class="${errLines.has(l.n) ? 'is-err' : ''}${l.hold ? ' is-hold' : ''}" id="row-${l.n}">
+      <td data-l="#">${l.n}</td>
+      <td data-l="Item"><strong>${esc(l.desc)}</strong><span class="pr-sub">${l.code ? esc(l.code) + ' · ' : ''}${srcChip(l)}</span>
+        ${l.hold ? '<span class="pr-sub">MDM is creating the item. Submit stays blocked until it is active, or remove this line and raise it later.</span>' : ''}</td>
+      <td class="num" data-l="Quantity"><label class="sr-only" for="q-${l.n}">Quantity, line ${l.n}</label><input class="ps-input q" id="q-${l.n}" inputmode="decimal" data-n="${l.n}" data-k="qty" value="${l.qty}"><span class="pr-sub">${esc((window.IM && IM.UOM[l.uom]) || l.uom || '')}</span>${moqWarn ? `<span class="pr-warn"><span class="ms" aria-hidden="true">warning</span>Minimum ${l.moq}</span>` : ''}</td>
+      <td data-l="Need by"><label class="sr-only" for="d-${l.n}">Need-by date, line ${l.n}</label><input class="ps-input dt" type="date" id="d-${l.n}" min="${PRD.TODAY}" data-n="${l.n}" data-k="need" value="${l.need}">${lead ? `<span class="pr-warn"><span class="ms" aria-hidden="true">schedule</span>Lead time ${l.lead} days</span>` : ''}</td>
+      <td class="num" data-l="Unit price">${l.hold ? '<span class="ink-3">—</span>' : locked(l) ? `${inr(l.price)}<span class="pr-sub"><span class="ms" aria-hidden="true">lock</span>${l.src === 'Catalog' ? 'catalog' : 'contract'}</span>` : `<label class="sr-only" for="p-${l.n}">Estimated unit price, line ${l.n}</label><input class="ps-input p" id="p-${l.n}" inputmode="decimal" data-n="${l.n}" data-k="price" value="${l.price || ''}" placeholder="Estimate"><span class="pr-sub">estimate${PRD.HINTS[l.code]?.last ? ` · last PO ${inr(PRD.HINTS[l.code].last)}` : ''}</span>`}</td>
+      <td class="num" data-l="Value">${l.hold ? '<span class="ink-3">—</span>' : `<strong>${inr(PRD.lineNet(l))}</strong>`}${PRD.lineCharges(l) ? `<span class="pr-sub">+ ${inr(PRD.lineCharges(l))} ${l.type === 'Asset' ? 'in asset cost' : 'charges'}</span>` : ''}</td>
+      <td data-l="" style="white-space:nowrap">${l.hold ? '' : `<button type="button" class="ps-iconbtn ps-iconbtn--sm" data-more="${l.n}" aria-expanded="${isOpen}" aria-controls="more-${l.n}" aria-label="Details for line ${l.n}"><span class="ms" aria-hidden="true">${isOpen ? 'expand_less' : 'expand_more'}</span></button>`}<button type="button" class="ps-iconbtn ps-iconbtn--sm" data-del="${l.n}" aria-label="Remove line ${l.n}"><span class="ms" aria-hidden="true">delete</span></button></td></tr>
+      ${isOpen ? `<tr class="pr-more-row" id="more-${l.n}"><td colspan="7">${lineMore(l)}</td></tr>` : ''}`;
+  };
+  const opts = (list, val) => list.map(v => `<option${v === val ? ' selected' : ''}>${esc(v)}</option>`).join('');
+  const lineMore = l => {
+    const n = l.n, sum = PRD.AI && PRD.SUP_SUMMARY;
+    const sups = locked(l) ? `<div class="ps-field span-2"><span class="ps-field__label">Supplier</span><div>${esc(l.sup)} · ${l.src === 'Catalog' ? `catalog ${esc(l.ref)}` : `contract ${esc(l.ref)}`} · lead time ${l.lead} days${l.moq > 1 ? ` · minimum ${l.moq}` : ''}</div></div>`
+      : `<div class="ps-field span-2"><span class="ps-field__label" id="sl-${n}">Suggested suppliers <span class="ps-field__opt">(optional · the buyer makes the final choice)</span></span>
+          <div class="pr-sups" role="group" aria-labelledby="sl-${n}">${l.sups.map(s => `<span class="ps-chip ps-chip--outline">${esc(s)}<button type="button" class="ps-iconbtn ps-iconbtn--sm" data-unsup="${n}|${esc(s)}" aria-label="Remove ${esc(s)}" style="margin:-4px -6px -4px 0"><span class="ms" aria-hidden="true">close</span></button></span>`).join('')}
+          ${(PRD.HINTS[l.code]?.sups || []).filter(s => !l.sups.includes(s)).length ? `<select class="ps-select" data-addsup="${n}" style="width:auto;min-height:32px" aria-label="Add a supplier"><option value="">Add a supplier</option>${opts((PRD.HINTS[l.code]?.sups || []).filter(s => !l.sups.includes(s)))}</select>` : ''}</div>
+          ${sum && l.sups.length ? `<div class="pr-sugg t-body-sm ink-2"><span class="ps-ai-tag"><span class="ms" aria-hidden="true">auto_awesome</span>Last 12 months</span> ${l.sups.map(s => { const x = sum[s]; return x ? `${esc(s)}: ${x.ontime}% on time, ${x.rej} rejections, price ${x.trend}, ${x.pos} POs` : `${esc(s)}: no history`; }).join(' · ')}</div>` : ''}
+          <span class="ps-field__help">${l.sups.length ? (l.sups.length < 3 ? 'With one supplier the buyer raises the PO directly; you will be asked why on Submit.' : 'Goes to RFx with these suppliers.') : 'No supplier: the line goes to RFx.'}</span></div>`;
+    const offTxt = l.refKind === 'contract' ? 'Don’t use the contract' : 'Buy off-catalog instead';
+    const off = l.ref ? (l.offReason !== '' || l.offing
+      ? `<div class="ps-field span-2"><label class="ps-field__label" for="off-${n}">Why not ${l.refKind === 'contract' ? `contract ${esc(l.ref)}` : `catalog ${esc(l.ref)}`} at ${inr(PRD.SOURCES[l.code]?.price || l.price)}?</label><textarea class="ps-textarea" id="off-${n}" data-n="${n}" data-k="offReason" style="min-height:56px" placeholder="Shown to the approver" aria-describedby="off-${n}-e">${esc(l.offReason)}</textarea><span class="ps-field__error" id="off-${n}-e" hidden></span><button type="button" class="ps-btn ps-btn--text ps-btn--sm" data-back="${n}" style="align-self:flex-start">Use the ${l.refKind === 'contract' ? 'contract' : 'catalog'} again</button></div>`
+      : `<div class="span-2"><button type="button" class="ps-btn ps-btn--text ps-btn--sm" data-off="${n}">${offTxt}</button></div>`) : '';
+    return `<div class="pr-facts" aria-label="From the item master"><span>${esc(l.type)}</span><span>${esc(l.cat || '')}</span><span>Account <b>${l.acct}</b></span><span>Price basis <b>${esc(l.basis)}</b></span><span>Tax <b>${esc(l.tax)}</b></span>${l.assetClass ? `<span>Asset class <b>${esc(l.assetClass)}</b></span>` : ''}</div>
       <div class="ps-formgrid">
-        <div class="ps-field span-2"><label class="ps-field__label" for="title">Title</label><input class="ps-input" id="title" value="Business laptops and docks for IT, Chennai" aria-describedby="title-e"><span class="ps-field__error" id="title-e" hidden><span class="ms" aria-hidden="true">error</span>Give the request a short title.</span></div>
-        <div class="ps-field"><label class="ps-field__label" for="ptype">Type</label><select class="ps-select" id="ptype"><option>Material</option><option>Service</option><option>Capex</option></select></div>
-        <div class="ps-field"><label class="ps-field__label" for="prio">Priority</label><select class="ps-select" id="prio"><option>Normal</option><option>Urgent · needs reason</option></select></div>
-        <div class="ps-field"><label class="ps-field__label" for="cc">Cost centre</label><select class="ps-select" id="cc" aria-describedby="cc-h cc-e"><option value="">Choose a cost centre</option><option selected>IT-CH-01 · IT Chennai</option><option>IT-PN-01 · IT Pune</option></select><span class="ps-field__help" id="cc-h">₹38.2 L left this year</span><span class="ps-field__error" id="cc-e" hidden><span class="ms" aria-hidden="true">error</span>Choose the cost centre that pays for this.</span></div>
-        <div class="ps-field"><label class="ps-field__label" for="proj">Project <span class="ps-field__opt">(optional)</span></label><input class="ps-input" id="proj" placeholder="e.g. PRJ-2025-014"></div>
-        <div class="ps-field span-2"><label class="ps-field__label" for="just">Justification</label><textarea class="ps-textarea" id="just" aria-describedby="just-e" placeholder="Who needs it, what for, and what happens without it"></textarea><span class="ps-field__error" id="just-e" hidden><span class="ms" aria-hidden="true">error</span>Add a justification so approvers know why it is needed. Write one, or use the suggestion.</span></div>
-      </div>
-      <div class="ps-ai" id="ai">
-        <div class="ps-ai__head"><span class="ms" aria-hidden="true">auto_awesome</span>Suggested justification</div>
-        <p class="ps-ai__text" id="ai-text">20 business laptops and docking stations for the Chennai IT team: 12 for Q4 new joiners and 8 to replace devices older than four years. Laptops are on contract C-001; docks need quotes.</p>
-        <p class="ps-ai__why">Based on your title, cost centre and 3 similar approved PRs. Check it before you use it.</p>
-        <div class="ps-ai__actions"><button type="button" class="ps-btn ps-btn--primary ps-btn--sm" id="ai-use">Use this</button><button type="button" class="ps-btn ps-btn--text ps-btn--sm" id="ai-hide">Dismiss</button></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- STEP 2 -->
-  <section class="ps-section step-panel" data-step="2" aria-labelledby="s2" hidden>
-    <div class="ps-section__head"><div><h2 class="ps-section__title" id="s2">Items</h2><p class="ps-section__sub">Catalogue items use contract prices and skip sourcing.</p></div></div>
-    <div class="ps-section__body">
-      <div class="ps-combo" style="max-width:min(100%, 640px)">
-        <label class="ps-field__label" for="find">Add from catalogue</label>
-        <div class="ps-inputwrap" style="margin-top:6px"><span class="ms" aria-hidden="true">search</span><input class="ps-input" id="find" role="combobox" aria-expanded="false" aria-controls="find-l" aria-autocomplete="list" placeholder="Search items or type a description"></div>
-        <ul class="ps-combo__list" id="find-l" role="listbox" hidden></ul>
-      </div>
-      <div class="ps-table-scroll">
-        <table class="ps-lines" aria-label="Line items">
-          <thead><tr><th>Item</th><th class="num">Qty</th><th>UOM</th><th class="num">Unit price (₹)</th><th class="num">Amount (₹)</th><th>Source</th><th><span class="sr-only">Remove</span></th></tr></thead>
-          <tbody id="lines"></tbody>
-        </table>
-      </div>
-      <span class="ps-field__error" id="lines-e" hidden><span class="ms" aria-hidden="true">error</span>Add at least one item with a quantity and price.</span>
-      <button type="button" class="ps-btn ps-btn--text" id="add-free" style="align-self:flex-start"><span class="ms" aria-hidden="true">add</span>Add a free-text item</button>
-    </div>
-  </section>
-
-  <!-- STEP 3 -->
-  <section class="ps-section step-panel" data-step="3" aria-labelledby="s3" hidden>
-    <div class="ps-section__head"><div><h2 class="ps-section__title" id="s3">Delivery and supplier</h2></div></div>
-    <div class="ps-section__body">
-      <div class="ps-formgrid">
-        <div class="ps-field"><label class="ps-field__label" for="loc">Deliver to</label><select class="ps-select" id="loc"><option>Chennai office · IN01-CH</option><option>Pune plant · IN01-PN</option></select></div>
-        <div class="ps-field"><label class="ps-field__label" for="by">Required by</label><input class="ps-input" id="by" type="date" value="2025-12-15" min="2025-11-25" aria-describedby="by-h by-e"><span class="ps-field__help" id="by-h">Contract lead time for laptops is 5 days</span><span class="ps-field__error" id="by-e" hidden><span class="ms" aria-hidden="true">error</span>Choose a date after today.</span></div>
-        <div class="ps-field"><label class="ps-field__label" for="sup">Preferred supplier <span class="ps-field__opt">(optional)</span></label><input class="ps-input" id="sup" value="ABC Technologies"><span class="ps-field__help">Free-text items still go to RFQ with at least 3 suppliers</span></div>
-        <div class="ps-field"><label class="ps-field__label" for="gl">GL account</label><select class="ps-select" id="gl"><option>520100 · IT equipment</option></select></div>
-        <div class="ps-field span-2"><label class="ps-field__label" for="note">Note for the buyer <span class="ps-field__opt">(optional)</span></label><textarea class="ps-textarea" id="note" style="min-height:64px"></textarea></div>
-        <div class="ps-field span-2"><span class="ps-field__label" id="att-l">Attachments <span class="ps-field__opt">(optional)</span></span><div class="ps-drop" aria-labelledby="att-l"><span class="ms" aria-hidden="true">upload_file</span><div><strong>Drop files or <a href="#" data-todo>browse</a></strong><div class="ps-field__help">Specs, quotes. PDF, DOCX, XLSX up to 10 MB</div></div></div><div class="ps-file"><span class="ms" aria-hidden="true">picture_as_pdf</span><span style="flex:1">laptop-spec-v2.pdf<br><span class="t-body-sm ink-3">412 KB</span></span><button type="button" class="ps-iconbtn ps-iconbtn--sm" aria-label="Remove laptop-spec-v2.pdf"><span class="ms" aria-hidden="true">close</span></button></div></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- STEP 4 -->
-  <section class="ps-section step-panel" data-step="4" aria-labelledby="s4" hidden>
-    <div class="ps-section__head"><div><h2 class="ps-section__title" id="s4">Review and submit</h2><p class="ps-section__sub">Check the summary. You can still edit any step.</p></div></div>
-    <div class="ps-section__body">
-      <div class="rv" id="review"></div>
-      <div><h3 class="t-title-sm" style="margin-bottom:8px">Who will approve</h3>
-        <ol class="ps-timeline"><li><span class="ps-timeline__mark"><span class="ms" aria-hidden="true">person</span></span><div><div class="ps-timeline__title">Budget owner · Rohan Reddy</div><div class="ps-timeline__meta">IT-CH-01</div></div></li><li><span class="ps-timeline__mark"><span class="ms" aria-hidden="true">person</span></span><div><div class="ps-timeline__title">Head of IT · John Doe</div><div class="ps-timeline__meta">Value above ₹5 L</div></div></li><li><span class="ps-timeline__mark"><span class="ms" aria-hidden="true">groups</span></span><div><div class="ps-timeline__title">Procurement review</div><div class="ps-timeline__meta">Value above ₹20 L</div></div></li></ol>
-        <p class="t-body-sm ink-3">Expected decision by 28 Nov based on current SLAs.</p></div>
-    </div>
-  </section>
-
-  <div class="ps-actionbar">
-    <div class="ps-actionbar__sum"><div><span>Items</span><b id="sum-n">0</b></div><div><span>Total excl. GST</span><b id="sum-v">₹0</b></div><div><span>GST 18%</span><b id="sum-g">₹0</b></div></div>
-    <div class="ps-actionbar__btns">
-      <button type="button" class="ps-btn ps-btn--text" data-toast="Draft saved">Save draft</button>
-      <button type="button" class="ps-btn ps-btn--secondary" id="back">Back</button>
-      <button type="button" class="ps-btn ps-btn--primary" id="next">Continue</button>
-    </div>
-  </div>
-</main>
-<script src="/assets/js/ps.js"></script>
-<script>
-{
-  const cat = [
-    { id: 'LT-001', n: 'Business laptop, 14"', s: 'Core i7, 16 GB, 512 GB SSD', p: 98500, u: 'Each', ct: 'C-001' },
-    { id: 'MN-024', n: '24" monitor, QHD', s: 'IPS, USB-C', p: 18400, u: 'Each', ct: 'C-001' },
-    { id: 'KB-110', n: 'Keyboard and mouse set', s: 'Wireless, Indian layout', p: 2350, u: 'Set', ct: 'C-001' },
-    { id: 'SW-001', n: 'Microsoft 365 Business', s: 'Annual, per user', p: 12400, u: 'User/yr', ct: 'C-031' },
-  ];
-  let lines = [{ id: 'LT-001', n: 'Business laptop, 14"', s: 'LT-001', q: 20, u: 'Each', p: 98500, src: 'Contract C-001' }, { id: 'free1', n: 'Docking station, USB-C', s: 'Free text', q: 20, u: 'Each', p: 14000, src: 'Free text · needs quotes', free: true }];
-  let step = 1; const done = new Set();
-  const $ = id => document.getElementById(id);
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
-  const names = ['What and why', 'Items', 'Delivery and supplier', 'Review and submit'];
-  const total = () => lines.reduce((a, l) => a + (l.q || 0) * (l.p || 0), 0);
-
-  const drawStepper = () => { $('stepper').innerHTML = names.map((n, i) => { const k = i + 1, st = k === step ? 'current' : done.has(k) ? 'done' : ''; return `<li class="ps-step${st ? ' ps-step--' + st : ''}"${k === step ? ' aria-current="step"' : ''}><button type="button" class="ps-step__btn" data-go="${k}" ${k > step && !done.has(k - 1) ? 'disabled' : ''}><span class="ps-step__mark">${st === 'done' ? '<span class="ms" aria-hidden="true">check</span>' : k}</span><span class="ps-step__text">${n}</span></button></li>`; }).join(''); };
+        <div class="ps-field"><label class="ps-field__label" for="cc-${n}">Cost centre</label><select class="ps-select" id="cc-${n}" data-n="${n}" data-k="cc">${opts(PRD.CC, l.cc)}</select></div>
+        <div class="ps-field"><label class="ps-field__label" for="gl-${n}">GL account</label><select class="ps-select" id="gl-${n}" data-n="${n}" data-k="gl" aria-describedby="gl-${n}-h">${opts([...new Set([PRD.GL[l.type] || PRD.GL.Goods, '550100 Office supplies'])], l.gl)}</select><span class="ps-field__help" id="gl-${n}-h">Only GLs allowed for the cost centre and valid today.</span></div>
+        ${l.type === 'Service' ? `<div class="ps-field"><label class="ps-field__label" for="s1-${n}">Service from</label><input class="ps-input" type="date" id="s1-${n}" data-n="${n}" data-k="svc0" value="${l.svc?.[0] || ''}"></div><div class="ps-field"><label class="ps-field__label" for="s2-${n}">Service to</label><input class="ps-input" type="date" id="s2-${n}" data-n="${n}" data-k="svc1" value="${l.svc?.[1] || ''}"></div>` : ''}
+        <div class="ps-field"><label class="ps-field__label" for="sh-${n}">Ship to</label><select class="ps-select" id="sh-${n}" data-n="${n}" data-k="shipTo"><option value="">Same as the PR · ${esc(pr.org.shipTo)}</option>${opts(['Chennai office – Reception'], l.shipTo)}</select></div>
+        ${l.charges.length ? `<div class="ps-field"><span class="ps-field__label">Charges</span><div>${l.charges.map(c => `${esc(c[0])} ${inr(c[1])}`).join(' · ')}</div><span class="ps-field__help">${l.type === 'Asset' ? 'Included in the asset cost.' : 'From the catalog; separate charge lines on the PO.'}</span></div>` : ''}
+        ${sups}
+        <div class="ps-field span-2"><label class="ps-field__label" for="rm-${n}">Note to the buyer <span class="ps-field__opt">(optional · not sent to the supplier)</span></label><input class="ps-input" id="rm-${n}" maxlength="500" data-n="${n}" data-k="remarks" value="${esc(l.remarks)}"></div>
+        ${off}
+      </div>`;
+  };
   const drawLines = () => {
-    $('lines').innerHTML = lines.map((l, i) => `<tr><td data-l="Item">${l.free ? `<label class="sr-only" for="ln${i}">Description</label><input class="ps-input" id="ln${i}" data-i="${i}" data-k="n" value="${esc(l.n)}" aria-describedby="ln${i}-h"><span class="t-body-sm ink-3" id="ln${i}-h">Free text · not in a catalogue, so you describe it and buyers get quotes</span>` : `<strong>${esc(l.n)}</strong><br><span class="t-body-sm ink-3"><span class="ms" aria-hidden="true" style="font-size:14px;vertical-align:-2px">lock</span> ${esc(l.s)} · from the catalogue; description and price are fixed by the contract</span>`}</td>
-      <td class="num" data-l="Qty"><label class="sr-only" for="q${i}">Quantity</label><input class="ps-input ps-score" id="q${i}" inputmode="numeric" data-i="${i}" data-k="q" value="${l.q}"></td><td data-l="UOM">${esc(l.u)}</td>
-      <td class="num" data-l="Unit price">${l.free ? `<label class="sr-only" for="p${i}">Estimated unit price</label><input class="ps-input" style="width:110px;text-align:right" id="p${i}" inputmode="decimal" data-i="${i}" data-k="p" value="${l.p}">` : l.p.toLocaleString('en-IN')}</td>
-      <td class="num" data-l="Amount">${((l.q || 0) * (l.p || 0)).toLocaleString('en-IN')}</td>
-      <td data-l="Source"><span class="ps-chip ${l.free ? '' : 'ps-chip--success'} ps-chip--plain">${esc(l.src)}</span></td>
-      <td data-l=""><button type="button" class="ps-iconbtn ps-iconbtn--sm" data-del="${i}" aria-label="Remove ${esc(l.n)}"><span class="ms" aria-hidden="true">delete</span></button></td></tr>`).join('') || '<tr><td colspan="7" class="ink-3" style="padding:20px">No items yet. Search the catalogue above.</td></tr>';
-    sums();
+    $('lines').innerHTML = pr.lines.map(lineRow).join('') || `<tr><td colspan="7"><div class="ps-state" style="padding:28px 12px"><div class="ps-state__art"><span class="ms" aria-hidden="true">inventory_2</span></div><div class="ps-state__title">No lines yet</div><p class="ps-state__text">Search above by item code, description or category. Catalog and contract items come first.</p></div></td></tr>`;
   };
-  const sums = () => { $('sum-n').textContent = lines.length; $('sum-v').textContent = inr(total()); $('sum-g').textContent = inr(total() * .18); };
-  const drawReview = () => {
-    $('review').innerHTML = `
-      <div class="ps-card"><div class="ps-card__body"><h3>What and why <button type="button" class="ps-btn ps-btn--text ps-btn--sm" data-go="1">Edit</button></h3><p><strong>${esc($('title').value)}</strong></p><p class="ink-2 t-body-sm">${esc($('just').value)}</p><p class="t-body-sm ink-3">${esc($('cc').value)} · ${esc($('ptype').value)}</p></div></div>
-      <div class="ps-card"><div class="ps-card__body"><h3>Items <button type="button" class="ps-btn ps-btn--text ps-btn--sm" data-go="2">Edit</button></h3>${lines.map(l => `<p class="t-body-sm">${l.q} × ${esc(l.n)} · ${inr(l.q * l.p)}</p>`).join('')}<p style="margin-top:6px"><strong>${inr(total())}</strong> <span class="t-body-sm ink-3">excl. GST</span></p></div></div>
-      <div class="ps-card"><div class="ps-card__body"><h3>Delivery <button type="button" class="ps-btn ps-btn--text ps-btn--sm" data-go="3">Edit</button></h3><p>${esc($('loc').value)}</p><p class="t-body-sm ink-3">Required by ${new Date($('by').value).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })} · ${esc($('sup').value || 'No preferred supplier')}</p></div></div>`;
+
+  /* ---------- summary rail ---------- */
+  const drawSum = () => {
+    const t = PRD.total(pr), type = PRD.prType(pr), live = pr.lines.filter(l => !l.hold);
+    const cat = live.filter(l => l.src === 'Catalog').length, ctr = live.filter(l => l.src !== 'Catalog' && usesContract(l)).length;
+    const nc = live.filter(l => l.src !== 'Catalog').length - ctr, sup1 = live.filter(l => l.src !== 'Catalog' && !usesContract(l) && l.sups.length).length;
+    const route = [
+      cat && `<li><span class="ms" aria-hidden="true">receipt_long</span>${cat} catalog line${cat > 1 ? 's' : ''} → PO to the supplier</li>`,
+      ctr && `<li><span class="ms" aria-hidden="true">handshake</span>${ctr} contract line${ctr > 1 ? 's' : ''} → buyer raises a contract PO</li>`,
+      sup1 && `<li><span class="ms" aria-hidden="true">person</span>${sup1} line${sup1 > 1 ? 's' : ''} with a supplier → buyer confirms price, PO</li>`,
+      (nc - sup1) > 0 && `<li><span class="ms" aria-hidden="true">request_quote</span>${nc - sup1} line${nc - sup1 > 1 ? 's' : ''} without a supplier → RFx</li>`,
+    ].filter(Boolean).join('');
+    $('sum').innerHTML = `<dl><dt>Total (${esc(pr.org.cur)}, excl. tax)</dt><dd class="tot">${inr(t)}</dd><dt>Lines</dt><dd>${pr.lines.length}${pr.lines.some(l => l.hold) ? ` <span class="t-body-sm ink-3">(${pr.lines.filter(l => l.hold).length} on hold)</span>` : ''}</dd><dt>PR type</dt><dd>${esc(type)}</dd></dl>${route ? `<ul class="pr-route" aria-label="After approval">${route}</ul>` : ''}`;
+    const c = PRD.chain(pr);
+    $('chain').innerHTML = c.map(x => `<li><span class="lv">${x.lvl}</span><span class="w">${esc(x.role)} · ${esc(x.who)}</span><span class="y">${esc(x.why)}</span></li>`).join('');
   };
-  const show = k => {
-    step = k; document.querySelectorAll('[data-step]').forEach(p => p.hidden = +p.dataset.step !== k);
-    $('back').disabled = k === 1; $('next').textContent = k === 4 ? 'Submit for approval' : 'Continue';
-    if (k === 4) drawReview();
-    drawStepper(); $('errs').hidden = true; window.scrollTo({ top: 0 });
+  const draw = () => { drawHead(); drawOrg(); drawLines(); drawSum(); drawAtts(); $('saved').textContent = 'saved'; };
+
+  /* ---------- attachments ---------- */
+  const drawAtts = () => { $('atts').innerHTML = pr.atts.map((a, i) => `<div class="ps-file" style="margin-top:8px"><span class="ms" aria-hidden="true">${/\.pdf$/i.test(a[0]) ? 'picture_as_pdf' : 'description'}</span><span style="flex:1">${esc(a[0])}<br><span class="t-body-sm ink-3">${esc(a[1])}</span></span><label class="ps-check t-body-sm"><input type="checkbox" data-share="${i}" ${a[2] ? 'checked' : ''}> Share with suppliers</label><button type="button" class="ps-iconbtn ps-iconbtn--sm" data-unatt="${i}" aria-label="Remove ${esc(a[0])}"><span class="ms" aria-hidden="true">close</span></button></div>`).join(''); };
+
+  /* ---------- search ---------- */
+  let active = -1;
+  const findDraw = () => {
+    const q = $('find').value.trim().toLowerCase(), list = $('find-l');
+    if (!q) { list.hidden = true; $('find').setAttribute('aria-expanded', 'false'); return; }
+    const m = PRD.items().filter(i => (i.code + ' ' + i.desc + ' ' + PRD.catPath(i)).toLowerCase().includes(q))
+      .map(i => ({ i, a: PRD.availability(i, pr.org.plant), s: PRD.SOURCES[i.code], h: PRD.HINTS[i.code] }))
+      .sort((x, y) => (y.a.ok - x.a.ok) || (!!y.s - !!x.s)).slice(0, 8);
+    list.innerHTML = m.map(({ i, a, s, h }, k) => {
+      const src = !a.ok ? `${chip(a.why === 'Blocked' ? 'danger' : '', a.why)}${a.act ? `<br><button type="button" class="ps-btn ps-btn--text ps-btn--sm" data-req="${esc(i.code)}|${esc(a.act)}">${esc(a.act)}</button>` : ''}${i.replacement ? `<br><button type="button" class="ps-btn ps-btn--text ps-btn--sm" data-pick="${esc(i.replacement)}">Use ${esc(i.replacement)} instead</button>` : ''}`
+        : s ? `<b>${inr(s.price)}</b>${s.kind === 'catalog' ? `Catalog · ${esc(s.sup)} · ${s.lead} d` : `Contract ${esc(s.ref)} · ${esc(s.sup)}`}`
+        : `<b>${h?.last ? inr(h.last) : '—'}</b>Non-catalog${h?.last ? ' · last PO' : ''}`;
+      return `<div class="pr-opt${a.ok ? '' : ' is-off'}${k === active ? ' is-active' : ''}" role="option" id="opt-${k}" aria-selected="${k === active}" ${a.ok ? `data-pick="${esc(i.code)}"` : 'aria-disabled="true"'}><span class="pr-opt__t">${esc(i.desc)}</span><span class="pr-opt__src">${src}</span><span class="pr-opt__s">${esc(i.code)} · ${esc(i.type)} · ${esc(PRD.catPath(i))}</span></div>`;
+    }).join('') + `<div class="pr-opt pr-opt--new" role="option" aria-selected="false" data-newitem><span class="ms" aria-hidden="true">add_circle</span>${m.length ? 'Not the right item?' : 'No item found.'} Request a new item</div>`;
+    list.hidden = false; $('find').setAttribute('aria-expanded', 'true');
   };
-  /* message text only: the error span also holds an icon whose ligature text ("error") must not reach the summary */
-  const errText = el => { const c = el.cloneNode(true); c.querySelectorAll('.ms').forEach(x => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); };
-  const fieldErr = (id, bad) => { $(id).setAttribute('aria-invalid', String(bad)); $(id + '-e').hidden = !bad; return bad ? [id, errText($(id + '-e'))] : null; };
-  const validate = k => {
-    let e = [];
-    if (k === 1) e = [fieldErr('title', !$('title').value.trim()), fieldErr('cc', !$('cc').value), fieldErr('just', $('just').value.trim().length < 10)];
-    if (k === 2) { const bad = !lines.length || lines.some(l => !(l.q > 0) || !(l.p > 0) || !String(l.n).trim()); $('lines-e').hidden = !bad; e = [bad ? ['find', 'Add at least one item with a quantity and price.'] : null]; }
-    if (k === 3) e = [fieldErr('by', !$('by').value || $('by').value < '2025-11-25')];
-    e = e.filter(Boolean);
-    if (e.length) { $('errs').innerHTML = `<span class="ms" aria-hidden="true">error</span><div><div class="ps-alert__title">${e.length} ${e.length === 1 ? 'thing needs' : 'things need'} attention</div><ul>${e.map(([id, m]) => `<li><a href="#${id}">${esc(m)}</a></li>`).join('')}</ul></div>`; $('errs').hidden = false; $('errs').focus(); }
-    return !e.length;
+  const closeFind = () => { $('find-l').hidden = true; $('find').setAttribute('aria-expanded', 'false'); active = -1; };
+  const addItem = code => {
+    const it = PRD.byCode(code); if (!it) return;
+    const l = PRD.line(it, { shipTo: '' }); pr.lines.push(l); renumber();
+    $('find').value = ''; closeFind(); keep(); draw();
+    PS.toast(`Line ${l.n} added · ${l.src === 'Catalog' ? 'catalog price' : l.refKind === 'contract' ? 'contract ' + l.ref : 'non-catalog, add an estimate'}`);
+    (document.getElementById(l.src === 'Catalog' || l.refKind === 'contract' ? 'q-' + l.n : 'p-' + l.n))?.focus();
   };
-  $('next').addEventListener('click', () => {
-    if (!validate(step)) return;
-    done.add(step);
-    if (step < 4) show(step + 1);
-    else { const b = $('next'); b.classList.add('is-loading'); setTimeout(() => { b.classList.remove('is-loading'); PS.toast('PR-2025-00124 submitted to Rohan Reddy for approval'); setTimeout(() => { location.href = 'pr.html'; }, 1600); }, 700); }
+
+  /* ---------- submit: checks first (BR-P18), then prompts ---------- */
+  const SHOW = (id, msg) => IMUI.setErr(id, msg);
+  const checks = () => {
+    const e = []; errLines = new Set();
+    const lineErr = (l, field, msg) => { e.push({ id: field, msg: `Line ${l.n}: ${msg}` }); errLines.add(l.n); };
+    SHOW('title', pr.title.trim() ? '' : 'Give the PR a short title.'); if (!pr.title.trim()) e.push({ id: 'title', msg: 'Give the PR a short title.' });
+    const jm = pr.just.trim().length < 10 ? 'Say why this is needed, so approvers can decide.' : ''; SHOW('just', jm); if (jm) e.push({ id: 'just', msg: jm });
+    if (!pr.lines.length) e.push({ id: 'find', msg: 'Add at least one line.' });
+    pr.lines.forEach(l => {
+      if (l.hold) { lineErr(l, 'row-' + l.n, `waiting for item ${l.hold}. Remove the line to submit the rest.`); return; }
+      if (!(l.qty > 0)) lineErr(l, 'q-' + l.n, 'quantity must be more than 0.');
+      if (!l.need || l.need < PRD.TODAY) lineErr(l, 'd-' + l.n, 'need-by date can’t be in the past.');
+      if (!locked(l) && !(l.price > 0)) lineErr(l, 'p-' + l.n, 'add an estimated unit price.');
+      if (l.svc && l.svc[1] < l.svc[0]) { open.add(l.n); lineErr(l, 's2-' + l.n, 'service end date is before the start date.'); }
+      if (l.ref && (l.offReason !== '' || l.offing) && !l.offReason.trim()) { open.add(l.n); lineErr(l, 'off-' + l.n, `say why you are not using ${l.refKind === 'contract' ? 'the contract' : 'the catalog'}.`); }
+    });
+    const asset = pr.lines.find(l => l.type === 'Asset');
+    const wm = asset && !pr.wbs.trim() ? `Add a Project / WBS ID: line ${asset.n} is an asset.` : ''; SHOW('wbs', wm); if (wm) { $('more').open = true; e.push({ id: 'wbs', msg: wm }); }
+    const rm = pr.retro.on && !pr.retro.reason.trim() ? 'Say why it was ordered before the PR.' : ''; SHOW('retro-r', rm); if (rm) { $('more').open = true; e.push({ id: 'retro-r', msg: rm }); }
+    const big = pr.lines.find(l => !locked(l) && !l.hold && PRD.lineNet(l) > 100000);
+    if (big && !pr.atts.length) e.push({ id: 'drop', msg: `Attach a quote: line ${big.n} is non-catalog above ₹1,00,000.` });
+    return e;
+  };
+  const prompts = () => {
+    const p = [];
+    pr.lines.filter(l => !l.hold && !locked(l) && l.sups.length > 0 && l.sups.length < 3).forEach(l => p.push({ key: 'ss-' + l.n, t: `Line ${l.n} names ${l.sups.length} supplier${l.sups.length > 1 ? 's' : ''}`, d: `Policy asks for 3. Why ${l.sups.join(', ')}?`, label: 'Single-source justification' }));
+    const dup = PRD.db().prs.find(o => o.id !== pr.id && ['Pending approval', 'Clarification requested', 'Approved'].includes(o.status) && o.submitted >= PRD.addDays(PRD.TODAY, -7) && o.lines.some(x => pr.lines.some(l => l.code && l.code === x.code)));
+    if (dup) { const same = pr.lines.find(l => dup.lines.some(x => x.code === l.code)); p.push({ key: 'dup', t: `You raised ${dup.id} for the same item ${dup.submitted === PRD.TODAY ? 'today' : 'on ' + fd(dup.submitted)}`, d: `${same.desc} is also on ${dup.id} (${esc(dup.status)}). Is this a separate need?`, label: 'Why is this not a duplicate?', link: dup.id }); }
+    return p;
+  };
+  const finish = notes => {
+    pr.status = 'Pending approval'; pr.level = 'L1'; pr.submitted = PRD.TODAY; pr.reason = null;
+    pr.approvals = [{ state: 'now', due: PRD.addDays(PRD.TODAY, Math.ceil(SLA[pr.prio] / 24)) }];
+    pr.notes = notes; pr.history.push(PRD.h(PRD.TODAY, PRD.ME.name, 'Submitted', notes.length ? notes.map(n => n[0]).join(' · ') : ''));
+    keep(); location.href = `pr-detail.html?id=${pr.id}&done=submitted`;
+  };
+  const submit = () => {
+    const e = checks(); drawLines();
+    if (e.length) { IMUI.errsum($('errs'), e); $('errs').hidden = false; $('errs').focus(); return; }
+    $('errs').hidden = true;
+    const p = prompts(), c = PRD.chain(pr);
+    const dlg = document.createElement('dialog'); dlg.className = 'ps-dialog'; dlg.setAttribute('aria-labelledby', 'sd-t');
+    dlg.innerHTML = `<form method="dialog"><div class="ps-dialog__head"><h2 class="ps-dialog__title" id="sd-t">Submit ${esc(pr.id)}?</h2></div><div class="ps-dialog__body">
+      <table class="pr-sumtable"><tr><td>${pr.lines.length} line${pr.lines.length > 1 ? 's' : ''} · ${esc(PRD.prType(pr))}</td><td><strong>${inr(PRD.total(pr))}</strong></td></tr><tr><td>First approver</td><td>${esc(c[0].who)} (L1 of ${c.length})</td></tr></table>
+      ${p.length ? `<p class="t-body-sm ink-2" style="margin:12px 0 8px">${p.length === 1 ? 'One thing' : p.length + ' things'} the approver will see:</p>` + p.map(x => `<div class="pr-prompt"><div class="pr-prompt__t"><span class="ms" aria-hidden="true">warning</span>${esc(x.t)}</div><div class="t-body-sm ink-2">${x.d}</div><label class="sr-only" for="pp-${x.key}">${esc(x.label)}</label><textarea class="ps-textarea" id="pp-${x.key}" data-pp="${x.key}" style="min-height:56px" placeholder="${esc(x.label)}" required></textarea><span class="ps-field__error" id="pp-${x.key}-e" hidden></span></div>`).join('') : ''}
+      </div><div class="ps-dialog__foot"><button class="ps-btn ps-btn--text" type="button" data-no>Back to the PR</button><button class="ps-btn ps-btn--primary" type="submit">Submit for approval</button></div></form>`;
+    document.body.append(dlg); dlg.showModal();
+    dlg.querySelector('[data-no]').addEventListener('click', () => { dlg.close(); dlg.remove(); });
+    dlg.addEventListener('close', () => dlg.remove());
+    dlg.querySelector('form').addEventListener('submit', ev => {
+      ev.preventDefault();
+      const bad = [...dlg.querySelectorAll('[data-pp]')].filter(t => !t.value.trim());
+      dlg.querySelectorAll('[data-pp]').forEach(t => { t.setAttribute('aria-invalid', String(!t.value.trim())); const er = dlg.querySelector('#' + t.id + '-e'); er.hidden = !!t.value.trim(); er.innerHTML = '<span class="ms" aria-hidden="true">error</span>Answer this to submit.'; });
+      if (bad.length) { bad[0].focus(); return; }
+      finish(p.map(x => [x.t, dlg.querySelector('#pp-' + x.key).value.trim()]));
+    });
+  };
+
+  /* ---------- events ---------- */
+  const lineOf = n => pr.lines.find(l => l.n === +n);
+  document.addEventListener('input', e => {
+    const t = e.target;
+    if (t.id === 'find') { active = -1; findDraw(); return; }
+    if (['title', 'just', 'obo', 'wbs', 'retro-r'].includes(t.id)) {
+      if (t.id === 'title') pr.title = t.value; if (t.id === 'just') pr.just = t.value; if (t.id === 'obo') pr.onBehalf = t.value.trim(); if (t.id === 'wbs') pr.wbs = t.value.trim(); if (t.id === 'retro-r') pr.retro.reason = t.value;
+      $('saved').textContent = 'saving…'; keep(); drawHead(); drawSum(); setTimeout(() => { $('saved').textContent = 'saved'; }, 400);
+    }
+    if (t.dataset.k === 'offReason') { lineOf(t.dataset.n).offReason = t.value; keep(); }
   });
-  $('back').addEventListener('click', () => show(Math.max(1, step - 1)));
-  document.addEventListener('click', e => {
-    const g = e.target.closest('[data-go]'); if (g && !g.disabled) { show(+g.dataset.go); return; }
-    const d = e.target.closest('[data-del]'); if (d) { const [l] = lines.splice(+d.dataset.del, 1); drawLines(); PS.toast(`Removed ${l.n}`); return; }
-    const o = e.target.closest('[data-pick]'); if (o) { const c = cat.find(x => x.id === o.dataset.pick); lines.push({ id: c.id, n: c.n, s: c.id, q: 1, u: c.u, p: c.p, src: 'Contract ' + c.ct }); $('find').value = ''; $('find-l').hidden = true; $('find').setAttribute('aria-expanded', 'false'); drawLines(); return; }
-    if (e.target.id === 'ai-use') { $('just').value = $('ai-text').textContent; $('ai').hidden = true; fieldErr('just', false); PS.toast('Suggestion added. Edit it if needed.'); }
-    if (e.target.id === 'ai-hide') $('ai').hidden = true;
-    if (e.target.id === 'add-free') { lines.push({ id: 'free' + Date.now(), n: '', s: 'Free text', q: 1, u: 'Each', p: 0, src: 'Free text · needs quotes', free: true }); drawLines(); $('ln' + (lines.length - 1)).focus(); }
-    if (e.target.id === 'edit-org') { e.preventDefault(); PS.toast('Organisation fields open in Phase 5 detail.'); }
+  document.addEventListener('change', e => {
+    const t = e.target;
+    if (t.id === 'prio') { pr.prio = t.value; keep(); drawHead(); return; }
+    if (t.id === 'retro') { pr.retro.on = t.checked; $('retro-f').hidden = !t.checked; keep(); drawHead(); drawSum(); return; }
+    if (t.dataset.org) { pr.org[t.dataset.org] = t.value; keep(); drawOrg(); drawLines(); return; }
+    if (t.dataset.share != null) { pr.atts[+t.dataset.share][2] = t.checked; keep(); return; }
+    if (t.dataset.addsup) { if (t.value) lineOf(t.dataset.addsup).sups.push(t.value); keep(); drawLines(); drawSum(); return; }
+    const n = t.dataset.n, k = t.dataset.k; if (n == null || k === 'offReason') return;
+    const l = lineOf(n);
+    if (k === 'qty' || k === 'price') l[k] = Number(String(t.value).replace(/[,₹\s]/g, '')) || 0;
+    else if (k === 'svc0' || k === 'svc1') l.svc[+k.slice(3)] = t.value;
+    else l[k] = t.value;
+    keep(); drawLines(); drawSum(); document.getElementById(t.id)?.focus();
   });
-  document.addEventListener('change', e => { const i = e.target.dataset.i; if (i == null) return; const k = e.target.dataset.k; lines[+i][k] = k === 'n' ? e.target.value : Number(String(e.target.value).replace(/,/g, '')); drawLines(); });
-  $('find').addEventListener('input', e => {
-    const q = e.target.value.trim().toLowerCase(), l = $('find-l');
-    const m = q ? cat.filter(c => (c.n + c.s + c.id).toLowerCase().includes(q)) : [];
-    l.innerHTML = m.map(c => `<li class="ps-combo__opt" role="option" aria-selected="false" data-pick="${c.id}"><span>${esc(c.n)}</span><span class="ps-combo__sub">${c.id} · ₹${c.p.toLocaleString('en-IN')} · ${c.ct}</span></li>`).join('') || (q ? '<li class="ps-combo__opt" role="option" aria-selected="false" aria-disabled="true">No catalogue match. Use "Add a free-text item".</li>' : '');
-    l.hidden = !q; e.target.setAttribute('aria-expanded', String(!!q));
+  $('find').addEventListener('keydown', e => {
+    const opts = [...$('find-l').querySelectorAll('[data-pick], [data-newitem]')];
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!opts.length) return; active = (active + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length; $('find-l').querySelectorAll('.pr-opt').forEach(o => { o.classList.remove('is-active'); o.setAttribute('aria-selected', 'false'); }); opts[active].classList.add('is-active'); opts[active].setAttribute('aria-selected', 'true'); opts[active].scrollIntoView({ block: 'nearest' }); }
+    if (e.key === 'Enter') { e.preventDefault(); const o = opts[Math.max(0, active)]; o?.click(); }
+    if (e.key === 'Escape') closeFind();
   });
-  drawLines(); show(1);
+  document.addEventListener('click', async e => {
+    const t = e.target;
+    if (!t.closest('.pr-find')) closeFind();
+    const pick = t.closest('[data-pick]'); if (pick) { addItem(pick.dataset.pick); return; }
+    const rq = t.closest('[data-req]'); if (rq) { const [code, act] = rq.dataset.req.split('|'); closeFind(); PS.toast(`${act} raised for ${code} (IR26000092). You'll be told when MDM finishes; then add the line.`); return; }
+    if (t.closest('[data-newitem]')) {
+      const desc = $('find').value.trim(); closeFind();
+      const r = await IMUI.confirm({ title: 'Request a new item', text: 'MDM creates the item. The line waits on this PR until it is active; you can submit the other lines without it.', confirm: 'Request item and add line', keep: 'Cancel', comment: { label: 'What do you need? Describe it as you would to the MDM team', required: true } });
+      if (r.ok) { const comment = r.comment || desc; pr.lines.push({ ...PRD.line({ code: '', desc: comment.toUpperCase().slice(0, 60), type: 'Goods', uom: 'EA', status: 'Active', plants: [{ code: pr.org.plant, tax: 'GST 18%' }], cat: '' }), code: '', hold: 'IR26000093', status: 'On hold', price: 0, sups: [] }); renumber(); $('find').value = ''; keep(); draw(); PS.toast('Item request IR26000093 sent to MDM. The line is on hold.'); }
+      return;
+    }
+    const more = t.closest('[data-more]'); if (more) { const n = +more.dataset.more; open.has(n) ? open.delete(n) : open.add(n); drawLines(); document.querySelector(`[data-more="${n}"]`)?.focus(); return; }
+    const del = t.closest('[data-del]'); if (del) { const l = lineOf(del.dataset.del); pr.lines = pr.lines.filter(x => x !== l); open.clear(); renumber(); keep(); draw(); PS.toast(`Removed ${l.desc.toLowerCase()}`); return; }
+    const off = t.closest('[data-off]'); if (off) { const l = lineOf(off.dataset.off); l.offing = true; if (l.src === 'Catalog') { l.src = 'Non-catalog'; l.sups = [l.sup]; l.charges = []; } keep(); drawLines(); drawSum(); $('off-' + l.n)?.focus(); return; }
+    const back = t.closest('[data-back]'); if (back) { const l = lineOf(back.dataset.back), s = PRD.SOURCES[l.code]; Object.assign(l, { offing: false, offReason: '', price: s.price, sup: s.sup, sups: [], charges: s.charges.map(c => [...c]), src: s.kind === 'catalog' ? 'Catalog' : 'Non-catalog' }); keep(); drawLines(); drawSum(); return; }
+    const us = t.closest('[data-unsup]'); if (us) { const [n, s] = us.dataset.unsup.split('|'); const l = lineOf(n); l.sups = l.sups.filter(x => x !== s); keep(); drawLines(); drawSum(); return; }
+    const ua = t.closest('[data-unatt]'); if (ua) { pr.atts.splice(+ua.dataset.unatt, 1); keep(); drawAtts(); return; }
+    if (t.closest('#org-btn')) { $('org-edit').hidden = !$('org-edit').hidden; drawOrg(); if (!$('org-edit').hidden) $('o-co').focus(); return; }
+    if (t.closest('#title-use')) { pr.title = titleSugg(); $('title').value = pr.title; keep(); drawHead(); return; }
+    if (t.closest('#ai-just')) { const l = pr.lines.filter(x => !x.hold); pr.just = l.length ? `${l.map(x => `${x.qty} ${((window.IM && IM.UOM[x.uom]) || x.uom || '').toLowerCase()} ${x.desc.split(',')[0].toLowerCase()}`).join(', ')} for ${pr.org.dept}, ${PRD.PLANT_NAMES[pr.org.plant]}, needed by ${fd(l.map(x => x.need).sort()[0])}.` : ''; $('just').value = pr.just; keep(); PS.toast(l.length ? 'Drafted from the lines. Add why it is needed.' : 'Add a line first.'); $('just').focus(); return; }
+    if (t.closest('#drop')) { pr.atts.push([pr.atts.length ? 'spec_sheet.pdf' : 'Supplier_quote.pdf', '412 KB', false]); keep(); drawAtts(); PS.toast('File attached'); return; }
+    if (t.closest('#import')) { PS.toast('Lines template downloaded. Upload it here: valid rows are added, failing rows are listed with a reason.'); return; }
+    if (t.closest('#save')) { keep(); PS.toast(`${pr.id} saved as draft`); return; }
+    if (t.closest('#submit')) { submit(); return; }
+    if (t.closest('#discard')) {
+      const r = await IMUI.confirm({ title: `Cancel ${pr.id}?`, text: 'The PR is kept as Cancelled for the record. You can copy it as a new PR later.', confirm: 'Cancel PR', keep: 'Keep editing', danger: true, comment: { label: 'Reason', required: true } });
+      if (r.ok) { pr.status = 'Cancelled'; pr.reason = { code: 'Cancelled by requester', text: r.comment, by: PRD.ME.name, at: PRD.TODAY }; pr.history.push(PRD.h(PRD.TODAY, PRD.ME.name, 'Cancelled', r.comment)); keep(); location.href = 'pr-detail.html?id=' + pr.id; }
+    }
+  });
+  draw();
 }
 </script>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>
-

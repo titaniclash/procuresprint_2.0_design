@@ -278,7 +278,7 @@
       "name": "Purchase Request",
       "route": "/modules/pr.html",
       "file": "modules/pr.html",
-      "purpose": "Find the purchase requests that need attention and act on them [knowledge: modules/pr.html]",
+      "purpose": "P01 My PRs: find the PRs that need your action (sent back, clarification), drafts, PRs in approval and approved PRs whose lines are moving [knowledge: modules/pr.html; PR workflow v5]",
       "archetype": "workbench",
       "shell": "buyer",
       "features": [
@@ -308,8 +308,8 @@
       "name": "Create Purchase Request",
       "route": "/modules/pr-create.html",
       "file": "modules/pr-create.html",
-      "purpose": "Raise a purchase request with header, lines and attachments [knowledge: modules/pr-create.html]",
-      "archetype": "single-column form with summary rail",
+      "purpose": "P02-P04 on one page: create or edit a PR. Draft and PR number on open, org defaults behind Change, catalog-first item search, request new item / extension, checks and prompts on Submit [knowledge: modules/pr-create.html; PR workflow v5]",
+      "archetype": "one-page form with summary rail",
       "shell": "buyer",
       "features": [
         "F-05"
@@ -323,13 +323,15 @@
         "success"
       ],
       "components": [
-        "stepper",
+        "org default strip with Change",
         "header fields",
-        "line items table with add and remove",
+        "More options disclosure",
+        "item search combobox with source per result",
+        "lines table with expandable line details",
         "attachments",
         "error summary",
-        "summary rail with totals",
-        "confirm dialog",
+        "summary rail with route and approval chain preview",
+        "submit dialog with prompts",
         "toast"
       ]
     },
@@ -338,7 +340,7 @@
       "name": "Purchase request",
       "route": "/modules/pr-detail.html",
       "file": "modules/pr-detail.html",
-      "purpose": "Read PR-2025-00123 Business laptops and approve, return or reject it [knowledge: modules/pr-detail.html]",
+      "purpose": "P05 PR record: status, line routing and line status with RFx / PO links, approval chain, history; withdraw, edit, cancel, copy and clarification reply as the status allows (?id=) [knowledge: modules/pr-detail.html; PR workflow v5]",
       "archetype": "record: header, sections, action rail",
       "shell": "buyer",
       "features": [
@@ -1130,10 +1132,10 @@
     },
     {
       "id": "S-42",
-      "name": "Users",
+      "name": "User Management",
       "route": "/modules/users.html",
       "file": "modules/users.html",
-      "purpose": "Invite, filter and manage users [knowledge: modules/users.html]",
+      "purpose": "User tab of User Management (tabs User | Group & Scope, as in the live admin): KPIs, icon search and filter, upload and create, 200 rows a page. Invite, filter and manage users [knowledge: modules/users.html]",
       "archetype": "workbench",
       "shell": "buyer",
       "features": [
@@ -1162,8 +1164,8 @@
       "name": "Roles & Permissions",
       "route": "/modules/roles.html",
       "file": "modules/roles.html",
-      "purpose": "See the nine roles, what each can do and how many users hold it [knowledge: modules/roles.html]",
-      "archetype": "workbench",
+      "purpose": "Roles by name and description as in the live admin, with the sub-processes each role covers per module, and the groups and people that have it [PS-212 FR3]",
+      "archetype": "master-detail: role list and permission matrix",
       "shell": "buyer",
       "features": [
         "F-02",
@@ -1173,17 +1175,16 @@
         "J-07"
       ],
       "states": [
+        "success",
         "loading",
         "empty",
-        "success"
+        "error"
       ],
       "components": [
-        "page head with title, meta line and page actions",
-        "tiles that filter the roles table (count, meta, tone)",
-        "view tabs",
-        "table of roles with search, sortable columns, sticky id column, row selection and bulk bar",
-        "preview drawer: title, subtitle, alert, fields, timeline, primary action",
-        "pager"
+        "role list",
+        "permission matrix",
+        "assigned people and groups",
+        "floating action bar"
       ]
     },
     {
@@ -1788,6 +1789,499 @@
         "upload again",
         "submit valid rows"
       ]
+    },
+    {
+      "id": "S-66",
+      "name": "User profile",
+      "route": "/modules/user.html",
+      "file": "modules/user.html",
+      "purpose": "Profile view and edit, activate / suspend / reactivate with confirm, roles & groups, out of office, delegations, sessions, change history [PS-180, PS-128, PS-212]",
+      "archetype": "record: header, tabs, actions",
+      "shell": "buyer",
+      "features": [
+        "F-02",
+        "F-04"
+      ],
+      "journeys": [
+        "J-07"
+      ],
+      "states": [
+        "success",
+        "loading",
+        "empty",
+        "error"
+      ],
+      "components": [
+        "user management"
+      ]
+    },
+    {
+      "id": "S-67",
+      "name": "Bulk user upload",
+      "route": "/modules/user-bulk.html",
+      "file": "modules/user-bulk.html",
+      "purpose": "Template, upload, validation preview, results, error report, upload history [PS-127]",
+      "archetype": "stepper with history tab",
+      "shell": "buyer",
+      "features": [
+        "F-02",
+        "F-04"
+      ],
+      "journeys": [
+        "J-07"
+      ],
+      "states": [
+        "success",
+        "loading",
+        "empty",
+        "error"
+      ],
+      "components": [
+        "user management"
+      ]
+    },
+    {
+      "id": "S-68",
+      "name": "Group & Scope (User Management tab)",
+      "route": "/modules/user-groups.html",
+      "file": "modules/user-groups.html",
+      "purpose": "Group & Scope as in the live admin: groups by code and description; per group the Scope (Read, Write, Delete, Upload, Download, Send per module and sub-process) and its Roles [PS-130, PS-212 FR3]",
+      "archetype": "master-detail: group list with scope matrix and roles",
+      "shell": "buyer",
+      "features": [
+        "F-02",
+        "F-04"
+      ],
+      "journeys": [
+        "J-07"
+      ],
+      "states": [
+        "success",
+        "loading",
+        "empty",
+        "error"
+      ],
+      "components": [
+        "user management"
+      ]
+    },
+    {
+      "id": "S-69",
+      "name": "User group",
+      "route": "/modules/group.html",
+      "file": "modules/group.html",
+      "purpose": "Create and edit a group, add and remove members, group roles, deactivate, history [PS-130]",
+      "archetype": "record: header, tabs, actions",
+      "shell": "buyer",
+      "features": [
+        "F-02",
+        "F-04"
+      ],
+      "journeys": [
+        "J-07"
+      ],
+      "states": [
+        "success",
+        "loading",
+        "empty",
+        "error"
+      ],
+      "components": [
+        "user management"
+      ]
+    },
+    {
+      "id": "S-70",
+      "name": "Authentication & security",
+      "route": "/modules/user-security.html",
+      "file": "modules/user-security.html",
+      "purpose": "SSO, MFA, password policy and reset, lockout, session rules, Keycloak connection [PS-212 FR2, FR5]",
+      "archetype": "admin settings with tabs",
+      "shell": "buyer",
+      "features": [
+        "F-02",
+        "F-04"
+      ],
+      "journeys": [
+        "J-07"
+      ],
+      "states": [
+        "success",
+        "loading",
+        "empty",
+        "error"
+      ],
+      "components": [
+        "user management"
+      ]
+    },
+    {
+      "id": "S-71",
+      "name": "Session Management",
+      "route": "/modules/user-sessions.html",
+      "file": "modules/user-sessions.html",
+      "purpose": "Active sessions; end one or all [PS-212 FR4]",
+      "archetype": "workbench",
+      "shell": "buyer",
+      "features": [
+        "F-02",
+        "F-04"
+      ],
+      "journeys": [
+        "J-07"
+      ],
+      "states": [
+        "success",
+        "loading",
+        "empty",
+        "error"
+      ],
+      "components": [
+        "user management"
+      ]
+    },
+    {
+      "id": "S-72",
+      "name": "Delegations",
+      "route": "/modules/delegations.html",
+      "file": "modules/delegations.html",
+      "purpose": "Delegations with Scheduled / Active / Expired / Cancelled [PS-128]",
+      "archetype": "workbench",
+      "shell": "buyer",
+      "features": [
+        "F-02",
+        "F-04"
+      ],
+      "journeys": [
+        "J-07"
+      ],
+      "states": [
+        "success",
+        "loading",
+        "empty",
+        "error"
+      ],
+      "components": [
+        "user management"
+      ]
+    },
+    {
+      "id": "S-73",
+      "name": "Delegation",
+      "route": "/modules/delegation.html",
+      "file": "modules/delegation.html",
+      "purpose": "Create, edit and cancel a delegation [PS-128]",
+      "archetype": "form",
+      "shell": "buyer",
+      "features": [
+        "F-02",
+        "F-04"
+      ],
+      "journeys": [
+        "J-07"
+      ],
+      "states": [
+        "success",
+        "loading",
+        "empty",
+        "error"
+      ],
+      "components": [
+        "user management"
+      ]
+    },
+    {
+      "id": "S-74",
+      "name": "Audit Logs",
+      "route": "/modules/user-audit.html",
+      "file": "modules/user-audit.html",
+      "purpose": "Access changes with before and after values [PS-129]",
+      "archetype": "workbench",
+      "shell": "buyer",
+      "features": [
+        "F-02",
+        "F-04"
+      ],
+      "journeys": [
+        "J-07"
+      ],
+      "states": [
+        "success",
+        "loading",
+        "empty",
+        "error"
+      ],
+      "components": [
+        "user management"
+      ]
+    },
+    {
+      "id": "S-75",
+      "name": "Create catalog",
+      "route": "/modules/catalog-create.html",
+      "file": "modules/catalog-create.html",
+      "purpose": "Choose how (six channels), header, linked contract / RFx award, price backing with document reading, compliance checks Pass / Warn / Block [catalog BRD v5: C11, C12, C14, C16]",
+      "archetype": "chooser, then form with compliance panel",
+      "shell": "buyer",
+      "features": [
+        "F-02"
+      ],
+      "journeys": [
+        "J-02"
+      ],
+      "states": [
+        "success"
+      ],
+      "components": [
+        "catalog"
+      ]
+    },
+    {
+      "id": "S-76",
+      "name": "Catalog detail",
+      "route": "/modules/catalog.html",
+      "file": "modules/catalog.html",
+      "purpose": "Header with price backing, lines with SIN, charges, total at MOQ, plants and preferred; actions by status Active / Blocked / Expired / Terminated; price history; requests with the approval task [catalog BRD v5: C02, C05, C06, C18]",
+      "archetype": "record: header, tiles, items",
+      "shell": "buyer",
+      "features": [
+        "F-02"
+      ],
+      "journeys": [
+        "J-02"
+      ],
+      "states": [
+        "success"
+      ],
+      "components": [
+        "catalog"
+      ]
+    },
+    {
+      "id": "S-77",
+      "name": "Catalog marketplace",
+      "route": "/modules/catalog-marketplace.html",
+      "file": "modules/catalog-marketplace.html",
+      "purpose": "Recommended for you and featured catalogs as horizontal rows; categories, type and supplier in the side card; all approved catalogs",
+      "archetype": "marketplace landing",
+      "shell": "buyer",
+      "features": [
+        "F-02"
+      ],
+      "journeys": [
+        "J-02"
+      ],
+      "states": [
+        "success"
+      ],
+      "components": [
+        "catalog"
+      ]
+    },
+    {
+      "id": "S-78",
+      "name": "Identity configuration",
+      "route": "/modules/user-identity.html",
+      "file": "modules/user-identity.html",
+      "purpose": "Keycloak realm and client, sync status and sync errors; its own menu item per PS-212 admin navigation [PS-212 FR5, FR6]",
+      "archetype": "settings",
+      "shell": "buyer",
+      "features": [
+        "F-02"
+      ],
+      "journeys": [
+        "J-07"
+      ],
+      "states": [
+        "success",
+        "loading",
+        "empty",
+        "error"
+      ],
+      "components": [
+        "user management"
+      ]
+    },
+    {
+      "id": "S-79",
+      "name": "Catalog requests",
+      "route": "/modules/catalog-requests.html",
+      "file": "modules/catalog-requests.html",
+      "purpose": "Every catalog request with the PR state model; approver inbox; opens the approval task [catalog BRD v5: C05, Stages & Statuses]",
+      "archetype": "workbench",
+      "shell": "buyer",
+      "features": [
+        "F-02",
+        "F-04"
+      ],
+      "journeys": [
+        "J-02"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "success"
+      ],
+      "components": [
+        "page head with title, meta line and page actions",
+        "tiles that filter the catalog requests table (count, meta, tone)",
+        "view tabs",
+        "table of catalog requests with search, sortable columns, sticky id column, row selection and bulk bar",
+        "preview drawer: title, subtitle, alert, fields, timeline, primary action",
+        "pager"
+      ]
+    },
+    {
+      "id": "S-80",
+      "name": "Upload price list",
+      "route": "/modules/catalog-upload.html",
+      "file": "modules/catalog-upload.html",
+      "purpose": "Template, upload, row validation, matching to item master codes, error file, backing and submit [catalog BRD v5: C17, C03, BR-C17 – C19, BR-C46 – C47]",
+      "archetype": "stepped upload with row table",
+      "shell": "buyer",
+      "features": [
+        "F-02"
+      ],
+      "journeys": [
+        "J-02"
+      ],
+      "states": [
+        "success",
+        "error"
+      ],
+      "components": [
+        "catalog"
+      ]
+    },
+    {
+      "id": "S-81",
+      "name": "Catalog buyer review",
+      "route": "/modules/catalog-review.html",
+      "file": "modules/catalog-review.html",
+      "purpose": "Check a supplier upload against its quotation; forward, return to supplier or decline [catalog BRD v5: C03, BR-C38, BR-C45]",
+      "archetype": "review: lines and decision bar",
+      "shell": "buyer",
+      "features": [
+        "F-02"
+      ],
+      "journeys": [
+        "J-02"
+      ],
+      "states": [
+        "success"
+      ],
+      "components": [
+        "catalog"
+      ]
+    },
+    {
+      "id": "S-82",
+      "name": "Supplier invitations (catalog)",
+      "route": "/modules/catalog-invite.html",
+      "file": "modules/catalog-invite.html",
+      "purpose": "Invite an eligible supplier to upload for his registered categories; invitation statuses; send, revoke, extend [catalog BRD v5: C13, BR-C33, BR-C43]",
+      "archetype": "list with create dialog",
+      "shell": "buyer",
+      "features": [
+        "F-02"
+      ],
+      "journeys": [
+        "J-02"
+      ],
+      "states": [
+        "success",
+        "empty"
+      ],
+      "components": [
+        "catalog"
+      ]
+    },
+    {
+      "id": "S-83",
+      "name": "Catalog settings",
+      "route": "/modules/catalog-settings.html",
+      "file": "modules/catalog-settings.html",
+      "purpose": "Approval thresholds and matrix, validity and grace, buying rules, channels and document limits [catalog BRD v5: C08]",
+      "archetype": "settings form",
+      "shell": "buyer",
+      "features": [
+        "F-02"
+      ],
+      "journeys": [
+        "J-02"
+      ],
+      "states": [
+        "success"
+      ],
+      "components": [
+        "catalog"
+      ]
+    },
+    {
+      "id": "S-84",
+      "name": "Supplier catalog uploads",
+      "route": "/modules/supplier-catalog.html",
+      "file": "modules/supplier-catalog.html",
+      "purpose": "Supplier portal: my catalog invitations; upload prices for locked item codes of the invited categories, quotation and declaration [catalog BRD v5: C04, C15, BR-C43 – C45]",
+      "archetype": "list, then upload form",
+      "shell": "supplier",
+      "features": [
+        "F-03"
+      ],
+      "journeys": [
+        "J-06"
+      ],
+      "states": [
+        "success",
+        "empty"
+      ],
+      "components": [
+        "catalog"
+      ]
+    },
+    {
+      "id": "S-85",
+      "name": "Catalog item",
+      "route": "/modules/catalog-item.html",
+      "file": "modules/catalog-item.html",
+      "purpose": "One catalog line: price, SIN, MOQ and multiple, lead time, charges, plants, preferred; price check for a quantity; price history; item master summary with a link [catalog BRD v5 fields 22–47]",
+      "archetype": "record: tiles and sections",
+      "shell": "buyer",
+      "features": [
+        "F-02"
+      ],
+      "journeys": [
+        "J-02"
+      ],
+      "states": [
+        "success",
+        "error"
+      ],
+      "components": [
+        "catalog"
+      ]
+    },
+    {
+      "id": "S-86",
+      "name": "My tasks",
+      "route": "/modules/my-tasks.html",
+      "file": "modules/my-tasks.html",
+      "purpose": "Header tasks: search by document name, a tab per module with counts, tasks with due date, priority and status; each opens where it is done [Figma: Prototype › My Tasks]",
+      "archetype": "tabbed task list",
+      "shell": "buyer",
+      "features": [
+        "F-04"
+      ],
+      "journeys": [
+        "J-01"
+      ],
+      "states": [
+        "success",
+        "empty"
+      ],
+      "components": [
+        "tasks"
+      ]
     }
   ],
   "navigation": {
@@ -1828,6 +2322,15 @@
         "screens": [
           "S-11",
           "S-15",
+          "S-75",
+          "S-76",
+          "S-77",
+          "S-79",
+          "S-80",
+          "S-81",
+          "S-82",
+          "S-83",
+          "S-85",
           "S-17",
           "S-18",
           "S-20"
@@ -1881,7 +2384,17 @@
         "label": "User Management",
         "screens": [
           "S-42",
-          "S-43"
+          "S-43",
+          "S-66",
+          "S-67",
+          "S-68",
+          "S-69",
+          "S-70",
+          "S-71",
+          "S-72",
+          "S-73",
+          "S-74",
+          "S-78"
         ],
         "shell": "buyer"
       },
@@ -1914,6 +2427,11 @@
       {
         "label": "Invitations",
         "screen": "S-47",
+        "shell": "supplier"
+      },
+      {
+        "label": "Catalog Uploads",
+        "screen": "S-84",
         "shell": "supplier"
       },
       {
