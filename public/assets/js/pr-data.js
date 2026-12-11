@@ -51,6 +51,8 @@
   };
   const GL = { Goods: '530200 Consumables', Service: '620100 IT repair services', Asset: '210500 Capital work in progress' };
   const CC = ['CC-CHN-FAC · Facilities Chennai', 'CC-CHN-IT · IT Chennai', 'CC-CHN-OPS · Operations Chennai'];
+  const SLOC = { CHN1: ['CHN1-STORE · Main store', 'CHN1-MAINT · Maintenance store'], BLR1: ['BLR1-STORE · Main store'], PNQ1: ['PNQ1-STORE · Main store'] };
+  const CHARGE_TYPES = ['Freight', 'Installation', 'Loading', 'Other'];
 
   /* items: the item master when it is loaded, plus one asset extended to Chennai so the asset rules can be shown */
   const EXTRA = [{ code: 'A-200140', desc: 'UPS, ONLINE, 10 KVA, 3 PHASE', type: 'Asset', uom: 'EA', status: 'Active', plants: [{ code: 'CHN1', tax: 'GST 18%' }], assetClass: 'plant', cat: 'Electrical › Power' }];
@@ -69,7 +71,8 @@
       price: s ? s.price : (h.last || 0), lead: s?.lead || 0, moq: s?.moq || 1, charges: s ? s.charges.map(c => [...c]) : [],
       need: addDays(TODAY, Math.max(7, (s?.lead || 0) + 2)), svc: it.type === 'Service' ? [addDays(TODAY, 20), addDays(TODAY, 385)] : null,
       cc: CC[0], gl: GL[it.type] || GL.Goods, tax: it.plants[0]?.tax || 'GST 18%', acct: it.type === 'Asset' ? 'A' : 'K', basis: it.type === 'Service' ? 'Flat amount' : 'Quantity',
-      assetClass: it.type === 'Asset' ? 'Plant and machinery' : '', shipTo: '', remarks: '', offReason: '', status: 'Open', doc: '', buyer: '', hold: '',
+      assetClass: it.type === 'Asset' ? 'Plant and machinery' : '', mfr: it.mfr || '', mpn: it.mpn || '', plants: (it.plants || []).map(p => p.code).filter(c => PLANT_NAMES[c]),
+      plant: ORG.plant, sloc: '', shipTo: '', billTo: '', recv: '', recvPhone: '', remarks: '', offReason: '', status: 'Open', doc: '', buyer: '', hold: '',
     };
     if (base.src === 'Catalog' && s.kind === 'contract') base.src = 'Non-catalog'; /* a contract line is non-catalog with the contract locked on it */
     return { ...base, ...o };
@@ -164,6 +167,6 @@
   const next = () => { db.seq += 1; save(); return 'PR26' + String(db.seq).padStart(6, '0'); };
   const blank = () => pr({ id: next(), title: '', just: '', prio: 'Medium', status: 'Draft', created: TODAY, lines: [], history: [h(TODAY, ME.name, 'Draft created', 'Portal form')] });
 
-  window.PRD = { db: () => db, get, put, next, blank, reset, save, TODAY, ME, ORG, PLANT_NAMES, STATUS, LINE_STATUS, REASONS, SOURCES, HINTS, SUP_SUMMARY, GL, CC,
+  window.PRD = { db: () => db, get, put, next, blank, reset, save, TODAY, ME, ORG, PLANT_NAMES, STATUS, LINE_STATUS, REASONS, SOURCES, HINTS, SUP_SUMMARY, GL, CC, SLOC, CHARGE_TYPES,
     items, byCode, availability, line, L, catPath, lineNet, lineCharges, total, prType, chain, actions, addDays, fd, inr, esc, chip, statusChip, lineChip, h, AI: true };
 }
