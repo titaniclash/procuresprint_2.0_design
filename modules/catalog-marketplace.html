@@ -59,6 +59,10 @@ html.cm-noscroll { scrollbar-width: none; } html.cm-noscroll::-webkit-scrollbar,
 .cm .cm-rail label { display: flex; align-items: center; gap: 10px; min-height: 32px; font: var(--ps-body-md); color: var(--ps-ink); cursor: pointer; }
 .cm .cm-rail input { width: 18px; height: 18px; margin: 0; accent-color: var(--ps-brand); flex: none; }
 .cm .cm-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.cm .cm-lists { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.cm .cm-list { display: flex; gap: 12px; align-items: center; padding: 14px 16px; text-decoration: none; color: inherit; }
+.cm .cm-list:hover { border-color: var(--ps-brand); }
+.cm .cm-list > .ms { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--ps-r-sm); background: var(--ps-brand-tint); color: var(--ps-brand); flex: none; }
 .cm .cm-card { display: flex; flex-direction: column; background: var(--ps-surface); border: 1px solid var(--ps-line); border-radius: var(--ps-r-sm); overflow: hidden; }
 .cm .cm-card:hover { border-color: var(--ps-line-strong); }
 .cm .cm-card .cm-art { height: 152px; }
@@ -75,13 +79,17 @@ html.cm-noscroll { scrollbar-width: none; } html.cm-noscroll::-webkit-scrollbar,
 </head>
 <!-- E-Catalog · Catalog Marketplace (buyer), built to the Figma frame 2333:5014, with the 10 Dec review: the category bar is replaced by a
      Recommended for you row; categories live only in the side card (at its top); five featured catalogs scroll sideways like the recommended row.
-     Browse approved catalogs by category, type and supplier; Explore catalog opens its items (e-catalogue-marketplace.html?catalog=…) where items go to the cart and become PR lines. -->
+     Browse approved catalogs by category, type and supplier; Explore catalog opens its items (e-catalogue-marketplace.html?catalog=…) where items go to the cart and become PR lines.
+     BRD v1.1 (C19, FR-140): a 'Your lists' strip for favourites (with price-change alerts), buy again, team lists and kits (C22, C26), and
+     'Can't find it? Request it' (FR-184), also offered when a search finds nothing. -->
 <body data-shell="buyer" data-root=".." data-group="procurement" data-module="catalog-marketplace" data-crumbs="Procurement|Marketplace">
 <main id="main"><p class="t-body-md ink-3" aria-busy="true">Loading…</p></main>
 <script src="/assets/js/ps.js"></script>
 <script src="/assets/js/item-ui.js"></script>
 <script src="/assets/img/marketplace/photos.js"></script>
 <script src="/assets/js/cat.js"></script>
+<script src="/assets/js/cat-req.js"></script>
+<script src="/assets/js/mkt.js"></script>
 <script>
 {
   const { esc, d, db, CATEGORIES } = CAT;
@@ -137,8 +145,13 @@ html.cm-noscroll { scrollbar-width: none; } html.cm-noscroll::-webkit-scrollbar,
     main.querySelectorAll('[name=cat]').forEach(i => { i.checked = st.cats.includes(i.value); });
   };
 
+  /* your lists (C22): one tile each, with what's new */
+  const favAlerts = Object.entries(MKT.favs()).filter(([id, f]) => { const o = MKT.best(id); return !o || o.price !== f.price; }).length;
+  const LISTS = [['favourites', 'favorite', 'Favourites', `${Object.keys(MKT.favs()).length} items${favAlerts ? ` · ${favAlerts} changed` : ''}`, favAlerts], ['again', 'replay', 'Buy Again', `Last: ${MKT.PAST[0].pr}`, 0], ['shortlists', 'bookmarks', 'Shortlists', `${MKT.shortlists().length} lists`, 0], ['team', 'groups', 'Team Lists', `${MKT.TEAM.length} from your buyers`, 0], ['kits', 'inventory', 'Kits', `${MKT.KITS.length} ready-made bundles`, 0]];
   main.innerHTML = `<h1 class="t-headline">Catalog Marketplace</h1>
     <div class="cm ps-stack" style="gap:40px">
+    <section class="cm-sec" aria-labelledby="cm-ls-t"><div class="cm-sechead"><div><h2 class="t-title-lg" id="cm-ls-t">Your lists</h2><p class="t-body-sm ink-3">Always at today's price and availability</p></div><button type="button" class="ps-btn ps-btn--text" data-requestit=""><span class="ms" aria-hidden="true">add_circle</span>Can't find it? Request it</button></div>
+      <div class="cm-lists">${LISTS.map(([k, i, l, sub, alert]) => `<a class="ps-card cm-list" href="catalog-lists.html?tab=${k}"><span class="ms" aria-hidden="true">${i}</span><span><strong>${l}</strong><br><small class="${alert ? 'ink-warning' : 'ink-3'}">${esc(sub)}</small></span></a>`).join('')}</div></section>
     <section class="cm-sec" aria-labelledby="cm-rec-t">${rowHead('cm-rec', 'Recommended for you', `From what you order and what's used at ${PLANT}`)}
       <div class="cm-row" id="cm-rec" tabindex="0" aria-label="Recommended catalogs, scrolls sideways">${REC.map(recCard).join('')}</div><div class="cm-dots" data-for="cm-rec" role="group" aria-label="Recommended pages"></div></section>
     <section class="cm-sec" aria-labelledby="cm-feat-t">${rowHead('cm-feat', 'Featured catalogs', 'Curated from preferred suppliers')}
@@ -165,6 +178,7 @@ html.cm-noscroll { scrollbar-width: none; } html.cm-noscroll::-webkit-scrollbar,
   /* one search bar, both ways (PS-232, 1 Dec): catalog or supplier names filter the catalogs here; an item search opens item results */
   form.addEventListener('submit', e => { e.preventDefault(); const raw = form.querySelector('#cm-q').value.trim(); st.q = raw.toLowerCase(); draw();
     if (raw && !list().length && CAT.SHOP_ITEMS.some(x => [x.id, x.name, x.spec].join(' ').toLowerCase().includes(st.q))) location.href = `e-catalogue-marketplace.html?q=${encodeURIComponent(raw)}`;
+    else if (raw && !list().length) { PS.toast(`Nothing in the catalogs matches “${raw}”. You can ask for it to be added.`); MKT.requestIt(raw); }
     else main.querySelector('#cm-a-t').scrollIntoView({ behavior: 'smooth' }); });
   form.addEventListener('input', e => { st.q = e.target.value.trim().toLowerCase(); if (!st.q) st.sortTouched = false; draw(); });
   main.addEventListener('change', e => { const t = e.target;

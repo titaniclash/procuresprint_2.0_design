@@ -66,6 +66,10 @@
 .cart-line__meta { grid-area: meta; font: var(--ps-body-sm); color: var(--ps-ink-3); }
 .cart-line__qty { grid-area: qty; display: flex; align-items: center; gap: 8px; margin-top: 4px; }
 .cart-total { display: flex; justify-content: space-between; gap: 12px; padding-top: 12px; font: var(--ps-label-lg); }
+.mk-item .mk-fav { position: absolute; top: 6px; right: 6px; background: var(--ps-surface); border: 1px solid var(--ps-line); }
+.mk-item .mk-fav[aria-pressed="true"] .ms { color: var(--ps-danger); }
+.mk-item h3 a { color: inherit; text-decoration: none; }
+.mk-item h3 a:hover { color: var(--ps-brand); text-decoration: underline; }
 .cart-note { font: var(--ps-body-sm); color: var(--ps-ink-3); margin-right: auto; align-self: center; }
 @media (max-width: 904px) {
   .mk { grid-template-columns: minmax(0, 1fr); }
@@ -77,14 +81,17 @@
 }
 </style>
 </head>
-<!-- E-Catalog marketplace · redesigned: one search, facets that filter, sort that sorts, cart with quantities -->
+<!-- E-Catalog marketplace · redesigned: one search, facets that filter, sort that sorts, cart with quantities.
+     BRD v1.1: each item shows its best offer for you and how many suppliers offer it (FR-81); the title opens the product page with every offer (C20);
+     favourite and compare on the card (FR-143, FR-145); items with no offer for your plant or team are hidden (FR-80, FR-181); the cart is by offer
+     and previews the PO split by supplier and currency (FR-149); a search with no result offers 'Request a catalog item' (FR-184). -->
 <body data-shell="buyer" data-root=".." data-module="e-catalogue-marketplace" data-crumbs="Procurement|Marketplace|Catalog Items">
 <main id="main">
 
 <div class="ps-pagehead">
   <div class="ps-pagehead__text"><a class="ps-back" href="catalog-marketplace.html"><span class="ms" aria-hidden="true">arrow_back</span>Marketplace</a><h1 class="t-headline">Catalog Items</h1>
     <p class="ps-pagehead__meta" id="mk-sub" hidden></p></div>
-  <div class="ps-pagehead__actions" role="group" aria-label="Page actions"><button class="ps-btn ps-btn--secondary" type="button" data-open="mk-cart"><span class="ms" aria-hidden="true">shopping_cart</span>Cart <span class="ps-count" id="mk-cartn" aria-label="0 items in cart">0</span></button></div>
+  <div class="ps-pagehead__actions" role="group" aria-label="Page actions"><a class="ps-btn ps-btn--secondary" href="catalog-lists.html"><span class="ms" aria-hidden="true">bookmarks</span>My Lists</a><button class="ps-btn ps-btn--secondary" type="button" data-open="mk-cart"><span class="ms" aria-hidden="true">shopping_cart</span>Cart <span class="ps-count" id="mk-cartn" aria-label="0 items in cart">0</span></button></div>
 </div>
 
 <div class="mk">
@@ -119,7 +126,7 @@
 <p class="t-body-sm ink-3">Sample data: the 12 items designed in Figma “Catalog Marketplace”. Counts are computed from these items, so facets and results always agree.</p>
 
 <dialog class="ps-drawer" id="mk-cart" aria-labelledby="mk-cart-t">
-  <div class="ps-drawer__head"><div style="flex:1"><h2 class="ps-drawer__title" id="mk-cart-t">Cart</h2><p class="t-body-sm ink-3">Items become lines on a purchase request at contract prices.</p></div><button class="ps-iconbtn" type="button" data-close aria-label="Close cart"><span class="ms" aria-hidden="true">close</span></button></div>
+  <div class="ps-drawer__head"><div style="flex:1"><h2 class="ps-drawer__title" id="mk-cart-t">Cart</h2><p class="t-body-sm ink-3">Grouped by the purchase order each supplier will get.</p></div><button class="ps-iconbtn" type="button" data-close aria-label="Close cart"><span class="ms" aria-hidden="true">close</span></button></div>
   <div class="ps-drawer__body" id="mk-cartbody"></div>
   <div class="ps-drawer__foot"><span class="cart-note" id="mk-cartnote"></span><button class="ps-btn ps-btn--text" type="button" data-close>Continue shopping</button><a class="ps-btn ps-btn--primary" id="mk-createpr" href="pr-create.html">Create PR from cart</a></div>
 </dialog>
@@ -127,7 +134,10 @@
 </main>
 <script src="/assets/js/ps.js"></script>
 <script src="/assets/img/marketplace/photos.js"></script>
+<script src="/assets/js/item-ui.js"></script>
 <script src="/assets/js/cat.js"></script>
+<script src="/assets/js/cat-req.js"></script>
+<script src="/assets/js/mkt.js"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -138,14 +148,15 @@
   const CATALOGS = Object.fromEntries(Object.entries(CAT.SHOP_CATALOG).map(([k, id]) => { const c = CAT.get(id);
     return [k, { id, name: c.name, supplier: CAT.supName(c.supplier).replace(/ India$/, ''), type: c.type === 'contract' ? 'Contract' : 'Internal', validTo: CAT.d(c.end) }]; }));
   /* item data lives in cat.js so the E-Catalog grid view and this page show the same items and share one cart */
-  const CATS = CAT.SHOP_CATS, ITEMS = CAT.SHOP_ITEMS;
+  const CATS = CAT.SHOP_CATS, ITEMS = CAT.SHOP_ITEMS.filter(x => MKT.offersAll(x.id).some(o => MKT.visible(o.catalog)));   /* only what this requester's plant and team can buy */
+  const price = x => MKT.best(x.id)?.price ?? x.price;
   const leadText = d => d === 0 ? 'Instant' : `${d} day${d === 1 ? '' : 's'}`;
   const stockTone = s => s === 'Low stock' ? 'warning' : 'success';
 
   /* ---------- facets (counts computed from the items, so they always agree with the grid) ---------- */
   const facet = (id, name, options, type) => {
     const count = (k) => ITEMS.filter(x => (id === 'mk-f-cat' ? x.cat : id === 'mk-f-catalog' ? x.catalog : x.stock) === k).length;
-    $(id).insertAdjacentHTML('beforeend', options.map(([k, label, sub]) => `<label><input type="${type}" name="${name}" value="${esc(k)}">${sub ? `<span class="mk-facet__text">${esc(label)}<small>${esc(sub)}</small></span>` : `<span>${esc(label)}</span>`}<span class="ps-count">${count(k)}</span></label>`).join(''));
+    $(id).insertAdjacentHTML('beforeend', options.filter(([k]) => count(k) > 0).map(([k, label, sub]) => `<label><input type="${type}" name="${name}" value="${esc(k)}">${sub ? `<span class="mk-facet__text">${esc(label)}<small>${esc(sub)}</small></span>` : `<span>${esc(label)}</span>`}<span class="ps-count">${count(k)}</span></label>`).join(''));
   };
   facet('mk-f-cat', 'cat', Object.entries(CATS).map(([k, [l]]) => [k, l]), 'checkbox');
   facet('mk-f-catalog', 'catalog', Object.entries(CATALOGS).map(([k, c]) => [k, c.name, `${c.supplier} · ${c.type} · valid to ${c.validTo}`]), 'checkbox');
@@ -160,11 +171,15 @@
     && (!state.catalog.length || state.catalog.includes(x.catalog))
     && (!state.stock.length || state.stock.includes(x.stock))
     && (!state.q || [x.id, x.name, x.spec, CATS[x.cat][0], x.catalog && CATALOGS[x.catalog].name, x.catalog && CATALOGS[x.catalog].supplier].filter(Boolean).join(' ').toLowerCase().includes(state.q));
-  const sorters = { relevance: () => 0, 'price-asc': (a, b) => a.price - b.price, 'price-desc': (a, b) => b.price - a.price, rating: (a, b) => b.rating - a.rating, lead: (a, b) => a.lead - b.lead };
-  const card = x => { const c = x.catalog && CATALOGS[x.catalog]; const n = cart[x.id] || 0; return `<article class="mk-item" aria-labelledby="mk-i-${esc(x.id)}">
-    <div class="mk-item__art"><span class="mk-item__code">${esc(x.id)}</span>${CAT.art(x.id, CATS[x.cat][1])}<span class="mk-item__stock ps-chip ps-chip--${stockTone(x.stock)}">${esc(x.stock)}</span></div>
-    <div class="mk-item__body"><h3 id="mk-i-${esc(x.id)}">${esc(x.name)}</h3><p class="mk-item__spec">${esc(x.spec)}</p><span class="mk-item__rate"><span class="ms" aria-hidden="true">star</span>${x.rating.toFixed(1)}<span class="sr-only"> out of 5</span></span>${c ? `<p class="mk-item__src">${esc(c.name)} · ${esc(c.supplier)}</p>` : ''}</div>
-    <div class="mk-item__foot"><span class="mk-item__price">${inr(x.price)}<small>per ${esc(x.unit)} · ${leadText(x.lead)}</small></span>${n ? `<span class="mk-item__qty" role="group" aria-label="Quantity of ${esc(x.name)} in cart"><button class="ps-iconbtn ps-iconbtn--sm" type="button" data-qty="${esc(x.id)}" data-delta="-1" aria-label="Remove one"><span class="ms" aria-hidden="true">remove</span></button><output aria-live="polite">${n}</output><button class="ps-iconbtn ps-iconbtn--sm" type="button" data-qty="${esc(x.id)}" data-delta="1" aria-label="Add one"><span class="ms" aria-hidden="true">add</span></button></span>` : `<button class="ps-btn ps-btn--secondary ps-btn--sm" type="button" data-qty="${esc(x.id)}" data-delta="1" aria-label="Add ${esc(x.name)} to cart"><span class="ms" aria-hidden="true">add</span>Add</button>`}</div></article>`; };
+  const sorters = { relevance: () => 0, 'price-asc': (a, b) => price(a) - price(b), 'price-desc': (a, b) => price(b) - price(a), rating: (a, b) => b.rating - a.rating, lead: (a, b) => a.lead - b.lead };
+  const card = x => { const o = MKT.best(x.id); const all = MKT.offers(x.id).ok; const n = o ? (MKT.cart()[o.key] || 0) : 0; const fav = MKT.isFav(x.id); const inCmp = o && MKT.cmp().includes(o.key);
+    return `<article class="mk-item" aria-labelledby="mk-i-${esc(x.id)}">
+    <div class="mk-item__art"><span class="mk-item__code">${esc(x.id)}</span>${CAT.art(x.id, CATS[x.cat][1])}<button type="button" class="ps-iconbtn ps-iconbtn--sm mk-fav" data-fav="${esc(x.id)}" aria-pressed="${fav}" aria-label="${fav ? 'Remove from' : 'Add to'} favourites"><span class="ms${fav ? ' ms--fill' : ''}" aria-hidden="true">favorite</span></button></div>
+    <div class="mk-item__body"><h3 id="mk-i-${esc(x.id)}"><a href="catalog-product.html?id=${esc(x.id)}">${esc(x.name)}</a></h3><p class="mk-item__spec">${esc(x.spec)}</p>
+      ${o ? `<p class="mk-item__src">${esc(CAT.supName(o.supplier))}${all.length > 1 ? ` · <a href="catalog-product.html?id=${esc(x.id)}">${all.length} offers</a>` : ''}</p><p style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">${MKT.badges(o)}</p>` : '<p class="mk-item__src ink-danger">No offer you can buy today</p>'}</div>
+    <div class="mk-item__foot"><span class="mk-item__price">${o ? inr(o.price) : '—'}<small>per ${esc(x.unit)} · ${o ? leadText(o.lead) : 'unavailable'}</small></span>
+      <span style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">${o ? (n ? `<span class="mk-item__qty" role="group" aria-label="Quantity of ${esc(x.name)} in cart"><button class="ps-iconbtn ps-iconbtn--sm" type="button" data-qty="${esc(x.id)}" data-delta="-1" aria-label="Remove one"><span class="ms" aria-hidden="true">remove</span></button><output aria-live="polite">${n}</output><button class="ps-iconbtn ps-iconbtn--sm" type="button" data-qty="${esc(x.id)}" data-delta="1" aria-label="Add one"><span class="ms" aria-hidden="true">add</span></button></span>` : `<button class="ps-btn ps-btn--secondary ps-btn--sm" type="button" data-qty="${esc(x.id)}" data-delta="1" aria-label="Add ${esc(x.name)} to cart"><span class="ms" aria-hidden="true">add</span>Add</button>`) : `<a class="ps-btn ps-btn--text ps-btn--sm" href="catalog-product.html?id=${esc(x.id)}">Alternatives</a>`}
+      ${o ? `<label class="ps-check t-body-sm"><input type="checkbox" data-cmp="${esc(o.key)}"${inCmp ? ' checked' : ''}><span>Compare</span></label>` : ''}</span></div></article>`; };
   const chip = (k, v, label) => `<button class="ps-fchip" type="button" aria-pressed="true" data-clear="${k}" data-value="${esc(v)}" aria-label="Remove filter ${esc(label)}">${esc(label)}<span class="ms" aria-hidden="true">close</span></button>`;
   const draw = () => {
     const list = ITEMS.filter(matches).sort(sorters[state.sort]);
@@ -172,35 +187,32 @@
     chips.innerHTML = active.length ? active.join('') + '<button class="ps-btn ps-btn--text ps-btn--sm" type="button" data-clear="all">Clear all</button>' : '';
     chips.hidden = !active.length;
     meta.innerHTML = `<strong>${list.length}</strong> of ${ITEMS.length} items${active.length ? ' match your filters' : ' across approved catalogs'}`;
-    box.innerHTML = list.length ? list.map(card).join('') : `<div class="ps-state" style="grid-column:1/-1"><div class="ps-state__art"><span class="ms" aria-hidden="true">search_off</span></div><div class="ps-state__title">No items match</div><p class="ps-state__text">${state.q ? `Nothing in the approved catalogs matches “${esc(state.q)}”` : 'No catalog item fits every filter you chose'}. Clear a filter or ask the catalog manager to add the item.</p><div class="ps-state__actions"><button class="ps-btn ps-btn--secondary" type="button" data-clear="all">Clear all filters</button><a class="ps-btn ps-btn--text" href="pr-create.html">Raise a free-text request</a></div></div>`;
+    box.innerHTML = list.length ? list.map(card).join('') : `<div class="ps-state" style="grid-column:1/-1"><div class="ps-state__art"><span class="ms" aria-hidden="true">search_off</span></div><div class="ps-state__title">No items match</div><p class="ps-state__text">${state.q ? `Nothing in the approved catalogs matches “${esc(state.q)}”` : 'No catalog item fits every filter you chose'}. Clear a filter, or ask for it to be added to a catalog.</p><div class="ps-state__actions"><button class="ps-btn ps-btn--secondary" type="button" data-clear="all">Clear all filters</button><button class="ps-btn ps-btn--primary" type="button" data-requestit="${esc(state.q)}">Request This Item</button><a class="ps-btn ps-btn--text" href="pr-create.html">Raise a free-text request</a></div></div>`;
     box.setAttribute('aria-busy', 'false');
   };
   const skeleton = () => { box.setAttribute('aria-busy', 'true'); meta.textContent = 'Loading catalog items'; box.innerHTML = Array.from({ length: 8 }, () => '<div class="mk-skel" aria-hidden="true"><span class="ps-skel"></span><span class="ps-skel" style="width:70%;height:16px"></span><span class="ps-skel" style="width:90%"></span><span class="ps-skel" style="width:40%;height:22px"></span></div>').join(''); };
   const failed = (err) => { box.setAttribute('aria-busy', 'false'); meta.textContent = ''; box.innerHTML = `<div class="ps-state" style="grid-column:1/-1"><div class="ps-state__art ps-state__art--danger"><span class="ms" aria-hidden="true">cloud_off</span></div><div class="ps-state__title">Couldn't load catalog items</div><p class="ps-state__text">${esc(err && err.message ? err.message : 'The catalog feed did not answer')}. Your cart is kept.</p><div class="ps-state__actions"><button class="ps-btn ps-btn--secondary" type="button" id="mk-retry"><span class="ms" aria-hidden="true">refresh</span>Try again</button></div></div>`; $('mk-retry').addEventListener('click', load); };
   const load = () => { skeleton(); setTimeout(() => { try { draw(); } catch (err) { failed(err); } }, 350); };
 
-  /* ---------- cart ---------- */
-  const cart = CAT.cartLoad();
-  const cartCount = () => Object.values(cart).reduce((a, n) => a + n, 0);
-  const cartTotal = () => Object.entries(cart).reduce((a, [k, n]) => a + ITEMS.find(i => i.id === k).price * n, 0);
-  const drawCart = () => {
-    CAT.cartSave(cart);
-    const n = cartCount(); const ids = Object.keys(cart);
+  /* ---------- cart: by offer, previewed as one PO per supplier and currency (mkt.js) ---------- */
+  const drawCart = () => { const n = MKT.count();
     $('mk-cartn').textContent = n; $('mk-cartn').setAttribute('aria-label', `${n} item${n === 1 ? '' : 's'} in cart`);
-    $('mk-cartbody').innerHTML = ids.length ? ids.map(k => { const x = ITEMS.find(i => i.id === k); return `<div class="cart-line"><strong>${esc(x.name)}</strong><span class="num">${inr(x.price * cart[k])}</span><span class="cart-line__meta">${esc(x.id)} · ${inr(x.price)} per ${esc(x.unit)} · ${leadText(x.lead)}</span><span class="cart-line__qty"><span class="mk-item__qty" role="group" aria-label="Quantity of ${esc(x.name)}"><button class="ps-iconbtn ps-iconbtn--sm" type="button" data-qty="${esc(k)}" data-delta="-1" aria-label="Remove one"><span class="ms" aria-hidden="true">remove</span></button><output>${cart[k]}</output><button class="ps-iconbtn ps-iconbtn--sm" type="button" data-qty="${esc(k)}" data-delta="1" aria-label="Add one"><span class="ms" aria-hidden="true">add</span></button></span><button class="ps-btn ps-btn--text ps-btn--sm" type="button" data-qty="${esc(k)}" data-delta="-${cart[k]}">Remove</button></span></div>`; }).join('') + `<p class="cart-total">Total <span class="num">${inr(cartTotal())}</span></p>`
-      : '<div class="ps-state"><div class="ps-state__art"><span class="ms" aria-hidden="true">shopping_cart</span></div><div class="ps-state__title">Your cart is empty</div><p class="ps-state__text">Add items from the catalog grid. Quantities can be changed here before you create the request.</p></div>';
-    const go = $('mk-createpr'); go.setAttribute('aria-disabled', String(!n)); go.tabIndex = n ? 0 : -1;
-    $('mk-cartnote').textContent = n ? `${n} item${n === 1 ? '' : 's'} · ${inr(cartTotal())}` : 'Add an item to create a request';
-  };
-  $('mk-createpr').addEventListener('click', e => { if (!cartCount()) e.preventDefault(); });
+    $('mk-cartbody').innerHTML = MKT.cartHtml();
+    const go = $('mk-createpr'); const blocked = MKT.cartBlocked(); go.setAttribute('aria-disabled', String(!n || blocked)); go.tabIndex = n && !blocked ? 0 : -1;
+    $('mk-cartnote').textContent = !n ? 'Add an item to create a request' : blocked ? 'Fix the lines marked in red first' : `${n} item${n === 1 ? '' : 's'} · ${inr(Math.round(MKT.cartTotal()))} incl. charges`; };
+  $('mk-createpr').addEventListener('click', e => { if ($('mk-createpr').getAttribute('aria-disabled') === 'true') { e.preventDefault(); if (MKT.count()) PS.toast('Some lines can\'t be ordered as they are. Fix them or remove them first.'); } });
   document.addEventListener('click', e => {
+    const m = e.target.closest('[data-mq]'); if (m) { const c = MKT.cart(); MKT.setQty(m.dataset.mq, (c[m.dataset.mq] || 0) + Number(m.dataset.d)); return; }
+    const f = e.target.closest('[data-fav]'); if (f) { const on = MKT.toggleFav(f.dataset.fav); PS.toast(on ? 'Saved to favourites.' : 'Removed from favourites.'); draw(); return; }
     const b = e.target.closest('[data-qty]'); if (!b) return;
-    const id = b.dataset.qty, x = ITEMS.find(i => i.id === id); const next = (cart[id] || 0) + Number(b.dataset.delta);
-    if (next <= 0) { delete cart[id]; PS.toast(`${x.name} removed from cart`); } else { cart[id] = next; if (!b.closest('#mk-cart') && next === 1) PS.toast(`${x.name} added to cart`, { action: 'View cart' }); }
-    drawCart(); draw();
+    const id = b.dataset.qty, x = ITEMS.find(i => i.id === id); const o = MKT.best(id); if (!o) return; const c = MKT.cart(); const cur = c[o.key] || 0;
+    const next = cur === 0 && +b.dataset.delta > 0 ? Math.max(1, o.moq) : cur + Number(b.dataset.delta);
+    MKT.setQty(o.key, next); if (next <= 0) PS.toast(`${x.name} removed from cart`); else if (cur === 0) PS.toast(`${x.name} added to cart${o.moq > 1 ? ` (minimum ${o.moq})` : ''}`, { action: 'View cart' });
     if (b.closest('#mk-items')) document.querySelector(`#mk-items [data-qty="${CSS.escape(id)}"][data-delta="1"]`)?.focus();
   });
+  document.addEventListener('change', e => { const c = e.target.closest('[data-cmp]'); if (c && !c.closest('dialog')) { if (!MKT.toggleCmp(c.dataset.cmp)) c.checked = false; } });
   document.addEventListener('click', e => { if (e.target.closest('.ps-toast__action')) $('mk-cart').showModal(); });
+  MKT.onChange(() => { drawCart(); draw(); });
 
   /* ---------- controls ---------- */
   $('mk-form').addEventListener('change', () => { readForm(); draw(); });
@@ -231,6 +243,7 @@
     document.body.dataset.crumbs = `Procurement|Marketplace|${c.name}`;
     const last = document.querySelector('li[aria-current="page"]'); if (last) last.textContent = c.name; }
   drawCart();
+  MKT.tray();
   load();
   if (new URLSearchParams(location.search).get('cart') === '1') $('mk-cart').showModal();
 }
