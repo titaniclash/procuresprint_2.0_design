@@ -10,7 +10,10 @@
 <link rel="stylesheet" href="/src/styles/tokens.css">
 <link rel="stylesheet" href="/src/styles/ps.css">
 </head>
-<!-- Catalog Management workbench (story screen 1) · archetype: Workbench -->
+<!-- Catalog Management workbench (story screen 1, C01) · archetype: Workbench.
+     BRD v1.1: the health dashboard (C09, FR-163) lives here instead of a separate expiry dashboard: a health score per catalog (17.6) as a column,
+     a 'Needs action' view and a breakdown per catalog with the action that fixes it; bulk actions on selected rows (C23, FR-130 – FR-134): Extend,
+     Block, Unblock, Terminate (one request per catalog, batch approval) and owner reassignment; a link to Catalog Opportunities (C25 / C29 / C31). -->
 <body data-shell="buyer" data-root=".." data-group="procurement" data-module="e-catalogue" data-crumbs="Procurement|E-Catalog">
 <main id="main"><p class="t-body-md ink-3">Loading…</p></main>
 <script src="/assets/js/ps.js"></script>
@@ -23,7 +26,9 @@
   /* Catalog workbench (story screen 1). New catalogs start here only (BR-C13). Rows open the Catalog Detail page. */
   const { db, esc, d, TYPE, supName, left } = CAT;
   /* C01: expiry badges and an Expiring view (30 days); open request shown on the row (one at a time, BR-C51) */
-  const rows = db.catalogs.map(c => { const p = CAT.pending(c.id)[0]; return { ...c, sup: supName(c.supplier), req: p, tags: [c.status, c.type, c.status === 'active' && left(c) <= 30 ? 'soon' : '', p ? 'openreq' : ''].filter(Boolean).join(' ') }; });
+  const rows = db.catalogs.map(c => { const p = CAT.pending(c.id)[0]; const h = CAT.health(c); return { ...c, sup: supName(c.supplier), req: p, hscore: h ? h.score : -1, tags: [c.status, c.type, c.status === 'active' && left(c) <= 30 ? 'soon' : '', p ? 'openreq' : '', h && h.score < 60 ? 'hact' : h && h.score < 80 ? 'hwatch' : ''].filter(Boolean).join(' ') }; });
+  const scored = rows.filter(r => r.hscore >= 0); const avg = scored.length ? Math.round(scored.reduce((t, r) => t + r.hscore, 0) / scored.length) : 0;
+  const opps = CAT.opps(); const oppN = CAT.CANDIDATES.filter(x => !opps.dismissed[x.id] && !opps.converted[x.id]).length + opps.demand.filter(x => x.status === 'open').length;
   const reqs = db.requests.filter(r => CAT.OPEN.includes(r.status));
   const n = s => rows.filter(r => r.status === s).length;
   const sups = new Set(rows.map(r => r.supplier)).size;
@@ -31,9 +36,9 @@
     title: 'Catalog Management',
     meta: () => 'Every catalog by status. New catalogs start here; inside a catalog only Update, Extend, Block / Unblock and Terminate, each a request through the approval matrix.',
     statuses: CAT.STATUS,
-    pageActions: [{ label: `Requests (${reqs.length} open)`, icon: 'assignment', href: 'catalog-requests.html' }, { label: 'Supplier Invitations', icon: 'forward_to_inbox', href: 'catalog-invite.html' }, { label: 'Settings', icon: 'settings', href: 'catalog-settings.html' }, { label: 'Go to Marketplace', icon: 'storefront', href: 'catalog-marketplace.html', kind: 'primary' }],
+    pageActions: [{ label: `Requests (${reqs.length} open)`, icon: 'assignment', href: 'catalog-requests.html' }, { label: `Opportunities (${oppN})`, icon: 'lightbulb', href: 'catalog-opportunities.html' }, { label: 'Supplier Invitations', icon: 'forward_to_inbox', href: 'catalog-invite.html' }, { label: 'Settings', icon: 'settings', href: 'catalog-settings.html' }, { label: 'Go to Marketplace', icon: 'storefront', href: 'catalog-marketplace.html', kind: 'primary' }],
     kpis: [
-      { label: 'Total catalogs', value: String(rows.length), sub: `Across ${sups} suppliers`, icon: 'inventory_2', tone: 'info' },
+      { label: 'Catalog health', value: `${avg} / 100`, match: 'hact', icon: 'monitor_heart', tone: avg >= 80 ? 'success' : 'warning', meta: () => `${rows.filter(r => r.tags.includes('hact')).length} need action · ${rows.filter(r => r.tags.includes('hwatch')).length} to watch · ${rows.length} catalogs` },
       { label: 'Active catalogs', match: 'active', icon: 'check_circle', tone: 'success', meta: () => `${rows.filter(r => r.tags.includes('soon')).length} expire within 30 days` },
       { label: 'Open requests', match: 'openreq', icon: 'assignment', tone: 'warning', meta: () => `${reqs.filter(r => r.status === 'pending').length} pending approval · ${reqs.filter(r => ['returned', 'clarification', 'validation'].includes(r.status)).length} need you` },
       { label: 'Blocked or expired', value: String(n('blocked') + n('expired')), icon: 'event_busy', tone: 'danger', sub: `${n('blocked')} blocked · ${n('expired')} expired` },
@@ -41,7 +46,7 @@
     tableTitle: 'All catalogs', search: 'Search by catalog name, number or supplier…',
     create: [{ label: 'New Catalog', icon: 'add', href: 'catalog-create.html' }],
     gridActions: [{ label: 'Upload Price List', icon: 'upload_file', href: 'catalog-upload.html' }],
-    views: [{ label: 'All', match: '' }, { label: 'Active', match: 'active' }, { label: 'Expiring in 30 days', match: 'soon' }, { label: 'Draft', match: 'draft' }, { label: 'Blocked', match: 'blocked' }, { label: 'Expired', match: 'expired' }, { label: 'Terminated', match: 'terminated' }, { label: 'Open request', match: 'openreq' }, { label: 'Contract', match: 'contract' }, { label: 'Internal', match: 'internal' }],
+    views: [{ label: 'All', match: '' }, { label: 'Needs action', match: 'hact' }, { label: 'Active', match: 'active' }, { label: 'Expiring in 30 days', match: 'soon' }, { label: 'Draft', match: 'draft' }, { label: 'Blocked', match: 'blocked' }, { label: 'Expired', match: 'expired' }, { label: 'Terminated', match: 'terminated' }, { label: 'Open request', match: 'openreq' }, { label: 'Contract', match: 'contract' }, { label: 'Internal', match: 'internal' }],
     columns: [
       { key: 'id', label: 'Catalog Number', sticky: true, sort: true, render: r => `<a class="cell-id" href="catalog.html?id=${esc(r.id)}">${esc(r.id)}</a>` },
       { key: 'name', label: 'Catalog Name', sort: true, render: r => `<a href="catalog.html?id=${esc(r.id)}">${esc(r.name)}</a>` },
@@ -52,12 +57,13 @@
       { key: 'start', label: 'Start Date', sort: true, render: r => esc(d(r.start)) },
       /* validity source: contract catalogs end no later than their contract; internal catalogs carry their own end date (max from catalog settings) */
       { key: 'end', label: 'End Date', sort: true, render: r => `<span class="cell-2line">${esc(d(r.end))}<small>${r.type === 'contract' ? 'Contract ' + esc(r.contract) + ' limit' : 'Set on the catalog'}</small></span>` + (r.tags.includes('soon') ? H.age(left(r) + ' days left', 'soon') : '') },
+      { key: 'hscore', label: 'Health', sort: true, render: r => r.hscore < 0 ? '<span class="ink-3">—</span>' : `<button type="button" class="ps-btn ps-btn--text ps-btn--sm" data-health="${esc(r.id)}" aria-label="Health ${r.hscore}, show breakdown" style="padding:0 4px">${CAT.healthChip(r)}</button>` },
       { key: 'status', label: 'Status', render: r => H.status(r) + (r.status === 'expired' && CAT.graceLeft(r) > 0 ? `<br><small class="ink-3">${CAT.graceLeft(r)} grace days left</small>` : '') },
       { key: 'req', label: 'Open Request', render: r => r.req ? `<a href="catalog.html?id=${esc(r.id)}&req=${esc(r.req.id)}" class="cell-2line">${esc(r.req.kind)} · ${esc(r.req.id)}<small>${CREQ.chip(r.req)}</small></a>` : '<span class="ink-3">—</span>' },
       { opt: true, key: 'channel', label: 'Channel', render: r => esc(CREQ.channel(r.channel)) },
       { opt: true, key: 'created', label: 'Created', sort: true, render: r => esc(d(r.created)) },
     ],
-    bulk: ['Export selected'],
+    bulk: [{ id: 'extend', label: 'Extend', icon: 'event_repeat' }, { id: 'block', label: 'Block', icon: 'block' }, { id: 'unblock', label: 'Unblock', icon: 'lock_open' }, { id: 'owner', label: 'Reassign Owner', icon: 'person' }, { id: 'terminate', label: 'Terminate', icon: 'cancel', danger: true }, 'Export selected'],
     rows,
     rowAction: r => `<a class="ps-iconbtn ps-iconbtn--sm" href="catalog.html?id=${esc(r.id)}" aria-label="Open ${esc(r.name)}"><span class="ms" aria-hidden="true">visibility</span></a>`,
     rowMenu: r => r.status === 'draft' ? [
@@ -126,6 +132,62 @@
   if (acts && kp) { acts.style.justifyContent = 'flex-end'; kp.after(acts); }
   let saved = 'list'; try { saved = localStorage.getItem('cat-v1:layout') || 'list'; } catch { /* ignore */ }
   if (saved === 'grid' || new URLSearchParams(location.search).get('view') === 'grid') setLayout(true);
+
+  /* ---------- health breakdown (C09) ---------- */
+  const SET = db.settings;
+  const mk = (title, sub, body, foot) => { const dlg = document.createElement('dialog'); dlg.className = 'ps-dialog ps-dialog--wide'; dlg.setAttribute('aria-labelledby', 'wb-dt');
+    dlg.innerHTML = `<div class="ps-dialog__head"><div style="flex:1"><h2 class="ps-dialog__title" id="wb-dt">${title}</h2><p class="t-body-sm ink-3">${sub}</p></div><button class="ps-iconbtn" type="button" data-x aria-label="Close"><span class="ms" aria-hidden="true">close</span></button></div><div class="ps-dialog__body">${body}</div><div class="ps-dialog__foot">${foot}</div>`;
+    document.body.append(dlg); dlg.showModal(); dlg.addEventListener('close', () => dlg.remove()); dlg.addEventListener('click', e => { if (e.target.closest('[data-x]')) dlg.close(); }); return dlg; };
+  const FIX = { 'Validity': c => [`catalog.html?id=${c.id}&do=extend`, 'Extend'], 'Price freshness': c => [`catalog.html?id=${c.id}&do=update`, 'Update Prices'], 'Usage': c => [`catalog.html?id=${c.id}`, 'Review Lines'], 'Preferred coverage': c => [`catalog.html?id=${c.id}&do=update`, 'Set Preferred'],
+    'Contract ceiling': c => [`contract-detail.html?id=${c.contract}`, 'Open Contract'], 'Open request age': c => [`catalog.html?id=${c.id}&req=${CAT.pending(c.id)[0]?.id || ''}`, 'Open Request'], 'Compliance': c => [`catalog.html?id=${c.id}`, 'Check Documents'] };
+  const healthDialog = id => { const c = CAT.get(id); const h = CAT.health(c);
+    mk(`${esc(c.name)} · health ${h.score}`, `${esc(c.id)} · ${esc(CAT.supName(c.supplier))} · ${CAT.chip(h.band[0], h.band[1])} · 80–100 healthy, 60–79 watch, under 60 action needed`,
+      `<div class="ps-table-scroll"><table class="ps-table ps-table--stack"><thead><tr><th>Factor</th><th>Why</th><th class="num">Points</th><th><span class="sr-only">Fix</span></th></tr></thead><tbody>${h.rows.map(f => { const full = f.points === f.weight; const fx = FIX[f.name] && f.points != null && !full ? FIX[f.name](c) : null;
+        return `<tr><td data-l="Factor"><strong>${esc(f.name)}</strong></td><td data-l="Why">${esc(f.why)}</td><td data-l="Points" class="num">${f.points == null ? '<span class="ink-3">n/a</span>' : `<span class="${full ? '' : f.points ? 'ink-warning' : 'ink-danger'}">${f.points}</span> / ${f.weight}`}</td><td>${fx ? `<a class="ps-btn ps-btn--text ps-btn--sm" href="${esc(fx[0])}">${esc(fx[1])}</a>` : ''}</td></tr>`; }).join('')}</tbody></table></div><p class="t-body-sm ink-3" style="margin-top:8px">Recalculated nightly and on every status change. Weights and bands are set by the admin (17.6).</p>`,
+      `<a class="ps-btn ps-btn--secondary" href="catalog.html?id=${esc(c.id)}">Open Catalog</a><button class="ps-btn ps-btn--primary" type="button" data-x>Done</button>`); };
+
+  /* ---------- bulk actions (C23): one request per catalog, a batch id, exclusions named ---------- */
+  const picked = () => [...document.querySelectorAll('#wb-table tbody input[data-row-id]:checked')].map(i => CAT.get(i.dataset.rowId)).filter(Boolean);
+  const nextBatch = () => 'BULK-' + String(1 + db.requests.filter(r => r.batch).map(r => +r.batch.slice(5)).reduce((a, b) => Math.max(a, b), 0)).padStart(4, '0');
+  const lim = c => [CAT.ctr(c.contract)?.end, CAT.addMonths(c.start, SET.maxMonths), c.backing?.to].filter(Boolean).sort()[0];
+  const why = (act, c, o = {}) => { if (act !== 'owner' && CAT.pending(c.id)[0]) return `Request ${CAT.pending(c.id)[0].id} is open (one at a time)`;
+    if (act === 'extend') { if (['draft', 'terminated'].includes(c.status)) return `It is ${CAT.STATUS[c.status][1].toLowerCase()}`; if (c.status === 'expired' && !(CAT.graceLeft(c) > 0)) return 'Grace period over; only a new catalog';
+      if (CAT.renewalOf(c)) return `Renewal invitation ${CAT.renewalOf(c).id} is open`; if (o.to && o.to <= c.end) return 'Already valid to that date'; if (o.to && lim(c) < o.to) return `Backing or contract only covers to ${d(lim(c))}`; }
+    if (act === 'block' && c.status !== 'active') return 'Not active';
+    if (act === 'unblock' && (c.status !== 'blocked' || c.blockReason?.includes('automatic'))) return c.status !== 'blocked' ? 'Not blocked' : 'Blocked automatically; unblocks with the supplier';
+    if (act === 'terminate' && ['terminated', 'draft'].includes(c.status)) return c.status === 'draft' ? 'Draft; cancel its request instead' : 'Already terminated';
+    if (act === 'owner' && c.status === 'terminated') return 'Terminated';
+    return ''; };
+  const LABEL = { extend: 'Extend', block: 'Block', unblock: 'Unblock', terminate: 'Terminate', owner: 'Reassign Owner' };
+  const bulk = act => { const sel = picked(); if (!sel.length) { PS.toast('Select catalogs first.'); return; }
+    if (act === 'terminate' && new Set(sel.map(c => c.supplier)).size > 1) { PS.toast('Bulk Terminate works on one supplier at a time (FR-131). Select catalogs of a single supplier.'); return; }
+    const st = { to: CAT.addMonths(CAT.TODAY, 12), code: '', note: '', owner: CAT.OWNERS[2] };
+    const body = () => { const inc = sel.filter(c => !why(act, c, st)), exc = sel.filter(c => why(act, c, st)); const docs = inc.reduce((t, c) => t + (c.orders ? 4 : 0), 0);
+      return `<div class="ps-alert ps-alert--danger" id="bk-e" hidden></div>
+        <div class="ps-formgrid">${act === 'extend' ? IMUI.field('bk-to', 'New Valid To', `<input class="ps-input" type="date" id="bk-to" value="${st.to}" min="${CAT.TODAY}">`, { help: 'Catalogs whose backing or contract does not cover it are listed below and left out (BR-C60).' }) : ''}
+          ${['block', 'terminate'].includes(act) ? IMUI.field('bk-code', 'Reason Code', `<select class="ps-select" id="bk-code"><option value="">Choose a reason</option>${CREQ.REASONS[act].map(x => `<option${x === st.code ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>`) : ''}
+          ${act === 'owner' ? IMUI.field('bk-own', 'New Owner', `<select class="ps-select" id="bk-own">${CAT.OWNERS.map(o => `<option${o === st.owner ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`, { help: 'Open drafts and requests move too. Both owners are told. No approval needed (FR-133).' }) : ''}
+          ${act !== 'owner' ? IMUI.field('bk-note', 'Comment', `<textarea class="ps-textarea" id="bk-note" style="min-height:64px">${esc(st.note)}</textarea>`, { help: 'Goes on every request in the batch; approvers see it.' }) : ''}</div>
+        <h3 class="t-title-sm" style="margin:16px 0 8px">${inc.length} included</h3>${inc.length ? `<ul style="margin:0;padding-left:20px">${inc.map(c => `<li>${esc(c.name)} <small class="ink-3">${esc(c.id)} · ${esc(CAT.supName(c.supplier))}${act === 'extend' ? ` · ${d(c.end)} → ${d(st.to)}` : act === 'owner' ? ` · ${esc(c.owner)}` : ''}</small></li>`).join('')}</ul>` : '<p class="t-body-md ink-3">None of the selected catalogs can take this action.</p>'}
+        ${exc.length ? `<h3 class="t-title-sm" style="margin:16px 0 8px">${exc.length} left out</h3><ul style="margin:0;padding-left:20px">${exc.map(c => `<li>${esc(c.name)} <small class="ink-danger">${esc(why(act, c, st))}</small></li>`).join('')}</ul>` : ''}
+        ${act === 'terminate' && inc.length ? `<div class="ps-alert ps-alert--danger" style="margin-top:16px"><span class="ms" aria-hidden="true">warning</span><div class="ps-alert__text"><strong>Final for every catalog.</strong> Combined impact: ${docs} open PRs and POs use these lines. PRs pending approval are blocked, approved PRs without a PO go to the buyer queue, POs continue.</div></div>` : ''}
+        ${act !== 'owner' ? `<p class="t-body-sm ink-3" style="margin-top:12px">Creates one ${LABEL[act]} request per catalog, logged on its own catalog, with one batch id. ${act === 'terminate' ? 'The procurement manager' : 'The category buyer lead'} can approve the batch from one screen. Price changes are never a bulk action.</p>` : ''}`; };
+    const dlg = mk(`Bulk ${LABEL[act]} · ${sel.length} catalog${sel.length === 1 ? '' : 's'}`, act === 'terminate' ? `${esc(CAT.supName(sel[0].supplier))}` : 'Selected on the workbench', body(), `<button class="ps-btn ps-btn--text" type="button" data-x>Cancel</button><button class="ps-btn ps-btn--${act === 'terminate' ? 'danger' : 'primary'}" type="button" id="bk-ok">${act === 'owner' ? 'Reassign' : 'Submit Batch'}</button>`);
+    const redraw = () => { dlg.querySelector('.ps-dialog__body').innerHTML = body(); };
+    dlg.addEventListener('change', e => { if (e.target.id === 'bk-to') { st.to = e.target.value; redraw(); } if (e.target.id === 'bk-code') st.code = e.target.value; if (e.target.id === 'bk-own') { st.owner = e.target.value; redraw(); } });
+    dlg.addEventListener('input', e => { if (e.target.id === 'bk-note') st.note = e.target.value; });
+    dlg.addEventListener('click', e => { if (!e.target.closest('#bk-ok')) return; const inc = sel.filter(c => !why(act, c, st)); const err = msg => { const b = dlg.querySelector('#bk-e'); b.hidden = false; b.innerHTML = `<span class="ms" aria-hidden="true">error</span><div>${esc(msg)}</div>`; };
+      if (!inc.length) return err('Nothing to do: every selected catalog is left out.');
+      if (['block', 'terminate'].includes(act) && !st.code) return err('Choose a reason code.'); if (st.code === 'Other' && !st.note.trim()) return err('You chose Other, so describe the reason.');
+      if (act !== 'owner' && !st.note.trim()) return err('Give a comment.');
+      if (act === 'owner') { inc.forEach(c => { c.owner = st.owner; c.modified = [CAT.TODAY, 'John Doe', `owner changed to ${st.owner.split(' · ')[0]}`]; db.requests.filter(r => r.cat === c.id && CAT.OPEN.includes(r.status)).forEach(r => CREQ.log(r, `Owner changed to ${st.owner}`, 'John Doe')); }); CAT.persist('catalogs'); CAT.persist('requests'); dlg.close(); PS.toast(`${inc.length} catalogs now owned by ${st.owner.split(' · ')[0]}.`); setTimeout(() => location.reload(), 900); return; }
+      const batch = nextBatch(); const K = { extend: 'Extend', block: 'Block', unblock: 'Unblock', terminate: 'Terminate' }[act];
+      inc.forEach(c => CREQ.raise({ cat: c.id, kind: K, batch, reason: st.note, code: st.code, what: act === 'extend' ? `Valid to ${d(c.end)} → ${d(st.to)} · ${batch}` : `${K}${st.code ? ' · ' + st.code : ''} · ${batch}`, patch: act === 'extend' ? { end: st.to, plants: [] } : undefined, backing: act === 'extend' ? c.backing : undefined }));
+      dlg.close(); PS.toast(`${batch}: ${inc.length} ${K} requests raised. Approvers can approve the batch together.`); setTimeout(() => { location.href = 'catalog-requests.html'; }, 1200); }); };
+
+  document.addEventListener('click', e => { const h = e.target.closest('[data-health]'); if (h) { e.preventDefault(); healthDialog(h.dataset.health); return; }
+    const b = e.target.closest('[data-bulk]'); if (b) { e.preventDefault(); bulk(b.dataset.bulk); } });
+  const v = new URLSearchParams(location.search).get('health'); if (v) document.querySelector('.ps-tabs [data-match="hact"]')?.click();
 })();
 </script>
 <script type="module" src="/src/main.js"></script>
