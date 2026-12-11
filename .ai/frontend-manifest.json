@@ -326,6 +326,111 @@
       "path": "/modules/item-bulk-results.html",
       "screen": "S-65",
       "file": "modules/item-bulk-results.html"
+    },
+    {
+      "path": "/modules/user.html",
+      "screen": "S-66",
+      "file": "modules/user.html"
+    },
+    {
+      "path": "/modules/user-bulk.html",
+      "screen": "S-67",
+      "file": "modules/user-bulk.html"
+    },
+    {
+      "path": "/modules/user-groups.html",
+      "screen": "S-68",
+      "file": "modules/user-groups.html"
+    },
+    {
+      "path": "/modules/group.html",
+      "screen": "S-69",
+      "file": "modules/group.html"
+    },
+    {
+      "path": "/modules/user-security.html",
+      "screen": "S-70",
+      "file": "modules/user-security.html"
+    },
+    {
+      "path": "/modules/user-sessions.html",
+      "screen": "S-71",
+      "file": "modules/user-sessions.html"
+    },
+    {
+      "path": "/modules/delegations.html",
+      "screen": "S-72",
+      "file": "modules/delegations.html"
+    },
+    {
+      "path": "/modules/delegation.html",
+      "screen": "S-73",
+      "file": "modules/delegation.html"
+    },
+    {
+      "path": "/modules/user-audit.html",
+      "screen": "S-74",
+      "file": "modules/user-audit.html"
+    },
+    {
+      "path": "/modules/catalog-create.html",
+      "screen": "S-75",
+      "file": "modules/catalog-create.html"
+    },
+    {
+      "path": "/modules/catalog.html",
+      "screen": "S-76",
+      "file": "modules/catalog.html"
+    },
+    {
+      "path": "/modules/catalog-marketplace.html",
+      "screen": "S-77",
+      "file": "modules/catalog-marketplace.html"
+    },
+    {
+      "path": "/modules/user-identity.html",
+      "screen": "S-78",
+      "file": "modules/user-identity.html"
+    },
+    {
+      "path": "/modules/catalog-requests.html",
+      "screen": "S-79",
+      "file": "modules/catalog-requests.html"
+    },
+    {
+      "path": "/modules/catalog-upload.html",
+      "screen": "S-80",
+      "file": "modules/catalog-upload.html"
+    },
+    {
+      "path": "/modules/catalog-review.html",
+      "screen": "S-81",
+      "file": "modules/catalog-review.html"
+    },
+    {
+      "path": "/modules/catalog-invite.html",
+      "screen": "S-82",
+      "file": "modules/catalog-invite.html"
+    },
+    {
+      "path": "/modules/catalog-settings.html",
+      "screen": "S-83",
+      "file": "modules/catalog-settings.html"
+    },
+    {
+      "path": "/modules/supplier-catalog.html",
+      "screen": "S-84",
+      "file": "modules/supplier-catalog.html"
+    },
+    {
+      "path": "/modules/catalog-item.html",
+      "screen": "S-85",
+      "file": "modules/catalog-item.html"
+    },
+    {
+      "path": "/modules/my-tasks.html",
+      "screen": "S-86",
+      "file": "modules/my-tasks.html"
     }
   ],
   "components": [
@@ -391,7 +496,28 @@
         "S-62",
         "S-63",
         "S-64",
-        "S-65"
+        "S-65",
+        "S-66",
+        "S-67",
+        "S-68",
+        "S-69",
+        "S-70",
+        "S-71",
+        "S-72",
+        "S-73",
+        "S-74",
+        "S-75",
+        "S-76",
+        "S-77",
+        "S-78",
+        "S-79",
+        "S-80",
+        "S-81",
+        "S-82",
+        "S-83",
+        "S-84",
+        "S-85",
+        "S-86"
       ]
     },
     {
@@ -416,12 +542,15 @@
         "S-39",
         "S-41",
         "S-42",
-        "S-43",
         "S-47",
         "S-49",
         "S-50",
         "S-53",
-        "S-60"
+        "S-60",
+        "S-71",
+        "S-72",
+        "S-74",
+        "S-79"
       ]
     },
     {
@@ -505,7 +634,28 @@
         "S-62",
         "S-63",
         "S-64",
-        "S-65"
+        "S-65",
+        "S-66",
+        "S-67",
+        "S-68",
+        "S-69",
+        "S-70",
+        "S-71",
+        "S-72",
+        "S-73",
+        "S-74",
+        "S-75",
+        "S-76",
+        "S-77",
+        "S-78",
+        "S-79",
+        "S-80",
+        "S-81",
+        "S-82",
+        "S-83",
+        "S-84",
+        "S-85",
+        "S-86"
       ]
     },
     {
@@ -588,7 +738,28 @@
         "S-62",
         "S-63",
         "S-64",
-        "S-65"
+        "S-65",
+        "S-66",
+        "S-67",
+        "S-68",
+        "S-69",
+        "S-70",
+        "S-71",
+        "S-72",
+        "S-73",
+        "S-74",
+        "S-75",
+        "S-76",
+        "S-77",
+        "S-78",
+        "S-79",
+        "S-80",
+        "S-81",
+        "S-82",
+        "S-83",
+        "S-84",
+        "S-85",
+        "S-86"
       ]
     },
     {
@@ -659,7 +830,28 @@
         "S-62",
         "S-63",
         "S-64",
-        "S-65"
+        "S-65",
+        "S-66",
+        "S-67",
+        "S-68",
+        "S-69",
+        "S-70",
+        "S-71",
+        "S-72",
+        "S-73",
+        "S-74",
+        "S-75",
+        "S-76",
+        "S-77",
+        "S-78",
+        "S-79",
+        "S-80",
+        "S-81",
+        "S-82",
+        "S-83",
+        "S-84",
+        "S-85",
+        "S-86"
       ]
     },
     {
@@ -737,7 +929,28 @@
         "S-62",
         "S-63",
         "S-64",
-        "S-65"
+        "S-65",
+        "S-66",
+        "S-67",
+        "S-68",
+        "S-69",
+        "S-70",
+        "S-71",
+        "S-72",
+        "S-73",
+        "S-74",
+        "S-75",
+        "S-76",
+        "S-77",
+        "S-78",
+        "S-79",
+        "S-80",
+        "S-81",
+        "S-82",
+        "S-83",
+        "S-84",
+        "S-85",
+        "S-86"
       ]
     },
     {

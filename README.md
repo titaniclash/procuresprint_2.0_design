@@ -52,6 +52,18 @@ Built from the Item Master BRD pack (v5, 26 Nov 2026) and its prototype, revised
 
 The 52-field registry, the sample items and requests, the workflow rules, the duplicate check and the data quality score live in `public/assets/js/item-master.js` (`window.IM`). They are saved in this browser under the key `ps-im-v1`; use More, Reset sample data on Item requests to start again. To connect a real API, replace the functions on `IM` (`act`, `saveRequest`, `dupCheck`, `getReq`, `getItem`) with service calls.
 
+## Purchase requisition
+
+Rebuilt on 11 Dec 2026 from the PR BRD pack and PR workflow v5 (10 Dec), with the 10 Dec review call. Visual prototype: sample data and the requester loop only. Where the BRD sheets and the v5 flow disagree, the v5 flow wins (Send back gives Returned, Reject is final; budget check is out of MVP; contract is a reference on a line, not a third line source).
+
+| Page | What it does |
+|---|---|
+| `modules/pr.html` | P01 My PRs: need your action, drafts, in approval, approved; lines after approval per PR |
+| `modules/pr-create.html` | P02–P04 on one page. Draft and PR number on open; company, purchase org, department and plant default from the user and sit behind Change; item search shows each item's best source (catalog, contract, non-catalog) and greys out items not active or not extended to the plant with the request to raise; Request new item puts the line on hold; checks on Submit, then single-source and duplicate prompts; approval chain preview |
+| `modules/pr-detail.html` | P05 record: line routing and status with RFx / PO links, approval chain, history; Withdraw, Edit, Cancel, Copy as new PR and clarification reply as page 4 of the flow allows |
+
+Sample PRs and statuses live in `public/assets/js/pr-data.js` (`window.PRD`), saved under `ps-pr-v1`; Purchase requests > More > Reset sample PRs restores them. Not built yet: approver mode, buyer queue (P07), approval rules (P08), PR settings (P09), Teams / Ask Me cards (P10), bulk PR creation.
+
 ## Install, run, test, build
 
 ```
