@@ -59,7 +59,7 @@
       groups: [
         { id: 'home', label: 'Home', icon: 'home', href: 'modules/supplier-home.html' },
         { id: 'supplier-invitations', label: 'Invitations', icon: 'mail', badge: 3, href: 'modules/supplier-invitations.html', also: ['rfx'] },
-        { id: 'supplier-catalog', label: 'Catalog Uploads', icon: 'inventory_2', badge: 1, href: 'modules/supplier-catalog.html' },
+        { id: 'supplier-catalog', label: 'Catalogs', icon: 'inventory_2', badge: 1, href: 'modules/supplier-catalog.html' },
         { id: 'supplier-orders', label: 'Orders', icon: 'receipt_long', href: 'modules/supplier-orders.html' },
         { id: 'supplier-shipments', label: 'Shipments', icon: 'local_shipping', href: 'modules/supplier-shipments.html', also: ['shipments'] },
       ],

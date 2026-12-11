@@ -101,6 +101,9 @@
       <fieldset class="mk-facet" id="mk-f-cat"><legend>Category</legend></fieldset>
       <fieldset class="mk-facet" id="mk-f-catalog"><legend>Catalog</legend></fieldset>
       <fieldset class="mk-facet" id="mk-f-stock"><legend>Availability</legend></fieldset>
+      <fieldset class="mk-facet" id="mk-f-price"><legend>Price</legend></fieldset>
+      <fieldset class="mk-facet" id="mk-f-lead"><legend>Delivery</legend></fieldset>
+      <fieldset class="mk-facet" id="mk-f-offer"><legend>Offer</legend></fieldset>
       <button class="ps-btn ps-btn--text" type="reset" id="mk-reset">Clear all filters</button>
     </form>
   </details>
@@ -162,15 +165,33 @@
   facet('mk-f-catalog', 'catalog', Object.entries(CATALOGS).map(([k, c]) => [k, c.name, `${c.supplier} · ${c.type} · valid to ${c.validTo}`]), 'checkbox');
   facet('mk-f-stock', 'stock', ['In stock', 'Low stock', 'Available'].map(s => [s, s]), 'checkbox');
 
-  const state = { q: '', sort: 'relevance', cat: [], catalog: [], stock: [] };
-  const readForm = () => { for (const k of ['cat', 'catalog', 'stock']) state[k] = [...document.querySelectorAll(`[name="${k}"]:checked`)].map(x => x.value); };
+  /* FR-141 facets on the best offer for this requester: price range, lead time, preferred, contract-backed */
+  const PF = { price: [['p1', 'Under ₹1,000', o => o.price < 1000], ['p2', '₹1,000 – ₹10,000', o => o.price >= 1000 && o.price < 10000], ['p3', '₹10,000 – ₹1,00,000', o => o.price >= 10000 && o.price < 100000], ['p4', '₹1,00,000 and above', o => o.price >= 100000]],
+    lead: [['l3', 'Within 3 days', o => o.lead <= 3], ['l7', 'Within a week', o => o.lead <= 7]], offer: [['pref', 'Preferred supplier', o => o.preferred], ['ctr', 'Contract-backed', o => o.contract], ['multi', 'More than one supplier', (o, x) => MKT.offers(x.id).ok.length > 1]] };
+  const pf = (name, k, x) => { const o = MKT.best(x.id); const f = PF[name].find(z => z[0] === k); return !!(o && f && f[2](o, x)); };
+  Object.keys(PF).forEach(name => { $('mk-f-' + name).insertAdjacentHTML('beforeend', PF[name].map(([k, l]) => { const n = ITEMS.filter(x => pf(name, k, x)).length; return n ? `<label><input type="checkbox" name="${name}" value="${k}"><span>${esc(l)}</span><span class="ps-count">${n}</span></label>` : ''; }).join('')); });
+  const PFL = k => Object.values(PF).flat().find(z => z[0] === k)?.[1] || k;
+  const state = { q: '', sort: 'relevance', cat: [], catalog: [], stock: [], price: [], lead: [], offer: [] };
+  const readForm = () => { for (const k of ['cat', 'catalog', 'stock', 'price', 'lead', 'offer']) state[k] = [...document.querySelectorAll(`[name="${k}"]:checked`)].map(x => x.value); };
+  /* search (15.4): exact codes first, then words; synonyms from the admin's list; typo tolerance of 1 edit for 4–7 letters, 2 for 8 or more, none on codes */
+  const SYN = [['gloves', 'hand protection'], ['laptop', 'notebook', 'latitude', 'thinkpad', 'elitebook', 'macbook'], ['chair', 'seating'], ['tape', 'adhesive'], ['cleaner', 'detergent'], ['light', 'lamp', 'led'], ['paper', 'ream']];
+  const ed = (a, b) => { if (Math.abs(a.length - b.length) > 2) return 9; const m = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]); for (let j = 1; j <= b.length; j++) m[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) { m[i][j] = Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) m[i][j] = Math.min(m[i][j], m[i - 2][j - 2] + 1); } return m[a.length][b.length]; };   /* a swap of two letters counts as one edit */
+  const hay = x => [x.id, x.name, x.spec, CATS[x.cat][0], x.catalog && CATALOGS[x.catalog].name, x.catalog && CATALOGS[x.catalog].supplier, ...MKT.offers(x.id).ok.map(o => CAT.supName(o.supplier))].filter(Boolean).join(' ').toLowerCase();
+  const wordHit = (t, text, words) => { if (text.includes(t)) return true; if (/\d/.test(t) || t.length < 4) return false; const lim = t.length >= 8 ? 2 : 1; return words.some(w => ed(t, w) <= lim); };
+  const qHit = x => { const text = hay(x); const words = text.split(/[^a-z0-9]+/).filter(Boolean); let q = state.q;
+    for (const g of SYN) { const hit = g.find(w => q.includes(w)); if (hit) { if (!g.some(w => text.includes(w))) return false; q = q.replace(hit, ' '); } }   /* a synonym group matches as one phrase */
+    return q.split(/\s+/).filter(Boolean).every(t => wordHit(t, text, words)); };
+  const suggest = () => { const all = [...new Set(ITEMS.flatMap(x => hay(x).split(/[^a-z0-9]+/)).filter(w => w.length > 3))]; const t = state.q.split(/\s+/).at(-1); let bestW = '', bd = 9; all.forEach(w => { const e = ed(t, w); if (e < bd) { bd = e; bestW = w; } }); return bd <= 3 ? state.q.replace(new RegExp(t + '$'), bestW) : ''; };
+  const logNoResult = q => { try { const k = 'cat-v2:mkt:noresult'; const L = JSON.parse(localStorage.getItem(k) || '[]'); L.push({ q, plant: MKT.ME.plant, user: MKT.ME.name, at: CAT.TODAY }); localStorage.setItem(k, JSON.stringify(L.slice(-50))); } catch { /* ignore */ } };
 
   /* ---------- results ---------- */
   const box = $('mk-items'), meta = $('mk-meta'), chips = $('mk-chips');
   const matches = x => (!state.cat.length || state.cat.includes(x.cat))
     && (!state.catalog.length || state.catalog.includes(x.catalog))
     && (!state.stock.length || state.stock.includes(x.stock))
-    && (!state.q || [x.id, x.name, x.spec, CATS[x.cat][0], x.catalog && CATALOGS[x.catalog].name, x.catalog && CATALOGS[x.catalog].supplier].filter(Boolean).join(' ').toLowerCase().includes(state.q));
+    && ['price', 'lead', 'offer'].every(n => !state[n].length || state[n].some(k => pf(n, k, x)))
+    && (!state.q || qHit(x));
   const sorters = { relevance: () => 0, 'price-asc': (a, b) => price(a) - price(b), 'price-desc': (a, b) => price(b) - price(a), rating: (a, b) => b.rating - a.rating, lead: (a, b) => a.lead - b.lead };
   const card = x => { const o = MKT.best(x.id); const all = MKT.offers(x.id).ok; const n = o ? (MKT.cart()[o.key] || 0) : 0; const fav = MKT.isFav(x.id); const inCmp = o && MKT.cmp().includes(o.key);
     return `<article class="mk-item" aria-labelledby="mk-i-${esc(x.id)}">
@@ -181,13 +202,15 @@
       <span style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">${o ? (n ? `<span class="mk-item__qty" role="group" aria-label="Quantity of ${esc(x.name)} in cart"><button class="ps-iconbtn ps-iconbtn--sm" type="button" data-qty="${esc(x.id)}" data-delta="-1" aria-label="Remove one"><span class="ms" aria-hidden="true">remove</span></button><output aria-live="polite">${n}</output><button class="ps-iconbtn ps-iconbtn--sm" type="button" data-qty="${esc(x.id)}" data-delta="1" aria-label="Add one"><span class="ms" aria-hidden="true">add</span></button></span>` : `<button class="ps-btn ps-btn--secondary ps-btn--sm" type="button" data-qty="${esc(x.id)}" data-delta="1" aria-label="Add ${esc(x.name)} to cart"><span class="ms" aria-hidden="true">add</span>Add</button>`) : `<a class="ps-btn ps-btn--text ps-btn--sm" href="catalog-product.html?id=${esc(x.id)}">Alternatives</a>`}
       ${o ? `<label class="ps-check t-body-sm"><input type="checkbox" data-cmp="${esc(o.key)}"${inCmp ? ' checked' : ''}><span>Compare</span></label>` : ''}</span></div></article>`; };
   const chip = (k, v, label) => `<button class="ps-fchip" type="button" aria-pressed="true" data-clear="${k}" data-value="${esc(v)}" aria-label="Remove filter ${esc(label)}">${esc(label)}<span class="ms" aria-hidden="true">close</span></button>`;
+  let lastLogged = '';
   const draw = () => {
     const list = ITEMS.filter(matches).sort(sorters[state.sort]);
-    const active = [...state.cat.map(k => chip('cat', k, CATS[k][0])), ...state.catalog.map(k => chip('catalog', k, CATALOGS[k].name)), ...state.stock.map(s => chip('stock', s, s)), ...(state.q ? [chip('q', state.q, `“${state.q}”`)] : [])];
+    const active = [...state.cat.map(k => chip('cat', k, CATS[k][0])), ...state.catalog.map(k => chip('catalog', k, CATALOGS[k].name)), ...state.stock.map(s => chip('stock', s, s)), ...['price', 'lead', 'offer'].flatMap(n => state[n].map(k => chip(n, k, PFL(k)))), ...(state.q ? [chip('q', state.q, `“${state.q}”`)] : [])];
     chips.innerHTML = active.length ? active.join('') + '<button class="ps-btn ps-btn--text ps-btn--sm" type="button" data-clear="all">Clear all</button>' : '';
     chips.hidden = !active.length;
     meta.innerHTML = `<strong>${list.length}</strong> of ${ITEMS.length} items${active.length ? ' match your filters' : ' across approved catalogs'}`;
-    box.innerHTML = list.length ? list.map(card).join('') : `<div class="ps-state" style="grid-column:1/-1"><div class="ps-state__art"><span class="ms" aria-hidden="true">search_off</span></div><div class="ps-state__title">No items match</div><p class="ps-state__text">${state.q ? `Nothing in the approved catalogs matches “${esc(state.q)}”` : 'No catalog item fits every filter you chose'}. Clear a filter, or ask for it to be added to a catalog.</p><div class="ps-state__actions"><button class="ps-btn ps-btn--secondary" type="button" data-clear="all">Clear all filters</button><button class="ps-btn ps-btn--primary" type="button" data-requestit="${esc(state.q)}">Request This Item</button><a class="ps-btn ps-btn--text" href="pr-create.html">Raise a free-text request</a></div></div>`;
+    const sg = !list.length && state.q ? suggest() : ''; if (!list.length && state.q && state.q !== lastLogged) { lastLogged = state.q; logNoResult(state.q); }
+    box.innerHTML = list.length ? list.map(card).join('') : `<div class="ps-state" style="grid-column:1/-1"><div class="ps-state__art"><span class="ms" aria-hidden="true">search_off</span></div><div class="ps-state__title">No items match</div>${sg && sg !== state.q ? `<p class="ps-state__text">Did you mean <button type="button" class="ps-btn ps-btn--text ps-btn--sm" data-didyou="${esc(sg)}">${esc(sg)}</button>?</p>` : ''}<p class="ps-state__text">${state.q ? `Nothing in the approved catalogs matches “${esc(state.q)}”` : 'No catalog item fits every filter you chose'}. Clear a filter, or ask for it to be added to a catalog.</p><div class="ps-state__actions"><button class="ps-btn ps-btn--secondary" type="button" data-clear="all">Clear all filters</button><button class="ps-btn ps-btn--primary" type="button" data-requestit="${esc(state.q)}">Request This Item</button><a class="ps-btn ps-btn--text" href="pr-create.html">Raise a free-text request</a></div></div>`;
     box.setAttribute('aria-busy', 'false');
   };
   const skeleton = () => { box.setAttribute('aria-busy', 'true'); meta.textContent = 'Loading catalog items'; box.innerHTML = Array.from({ length: 8 }, () => '<div class="mk-skel" aria-hidden="true"><span class="ps-skel"></span><span class="ps-skel" style="width:70%;height:16px"></span><span class="ps-skel" style="width:90%"></span><span class="ps-skel" style="width:40%;height:22px"></span></div>').join(''); };
@@ -218,6 +241,7 @@
   $('mk-form').addEventListener('change', () => { readForm(); draw(); });
   $('mk-form').addEventListener('reset', () => setTimeout(() => { readForm(); draw(); }, 0));
   $('mk-q').addEventListener('input', e => { state.q = e.target.value.trim().toLowerCase(); draw(); });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-didyou]'); if (b) { $('mk-q').value = b.dataset.didyou; state.q = b.dataset.didyou; draw(); } });
   $('mk-sort').addEventListener('change', e => { state.sort = e.target.value; draw(); });
   document.querySelector('.mk-results .ps-seg').addEventListener('click', e => { const b = e.target.closest('[data-layout]'); if (b) box.classList.toggle('is-list', b.dataset.layout === 'list'); });
   document.addEventListener('click', e => {

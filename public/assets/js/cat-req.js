@@ -110,7 +110,11 @@
       if (ed) { Object.assign(c, ed.header || {}); c.applied = [...(c.applied || []), { lines: ed.lines, added: ed.added }]; }
       (c.priceHistory = c.priceHistory || []).push(...(r.changes || []).filter(x => x.kind === 'price').map(x => ({ ...x, at: CAT.TODAY, req: r.id, v: c.version + 1 })));
       c.version += 1; stamp('approved'); }
-    if (r.kind === 'Extend') { if (r.patch?.end) c.end = r.patch.end; if (r.patch?.plants) c.plants = [...new Set([...c.plants, ...r.patch.plants])]; if (c.status === 'expired') c.status = 'active'; c.version += 1; stamp('extended'); }
+    /* a renewal comes back as an Extend; its price changes take effect from the new period as a Scheduled version (FR-121) */
+    if (r.kind === 'Extend' && (r.changes || []).some(x => x.kind === 'price')) { const from = r.effective || (() => { const x = new Date(c.end); x.setDate(x.getDate() + 1); return x.toISOString().slice(0, 10); })();
+      c.scheduled = { from, req: r.id, v: c.version + 2, approved: CAT.TODAY, changes: r.changes.filter(x => x.kind === 'price') }; }
+    if (r.kind === 'Extend') { const rv = db.invites.find(v => v.renewal === c.id && v.req === r.id); if (rv) { rv.status = 'closed'; CAT.persistInvites(); }
+      if (r.patch?.end) c.end = r.patch.end; if (r.patch?.plants) c.plants = [...new Set([...c.plants, ...r.patch.plants])]; if (c.status === 'expired') c.status = 'active'; c.version += 1; stamp('extended'); }
     /* Block and Terminate revoke an open renewal invitation (BR-C59) */
     if (['Block', 'Terminate'].includes(r.kind)) { const v = CAT.renewalOf(c); if (v) { v.status = 'revoked'; (v.log = v.log || []).push({ at: CAT.TODAY, what: `Revoked · catalog ${r.kind === 'Block' ? 'blocked' : 'terminated'}`, who: 'System' }); CAT.persistInvites(); } }
     if (r.kind === 'Block') { c.status = 'blocked'; c.blockReason = r.code || r.reason; stamp('blocked'); }
