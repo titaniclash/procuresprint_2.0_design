@@ -6,6 +6,9 @@
    v5 FINAL (BRD pack + process flow, 10 Dec): catalog statuses Active / Blocked / Expired / Terminated (Draft = a new-catalog request not yet completed);
    requests follow the PR state model (cat-req.js); lines carry SIN, price unit, order multiple, five charges with a model, preferred, warranty, plants;
    catalog settings (C08) hold every configurable number.
+   BRD v1.1 (consolidated, gap-review decisions D16–D38 of 10 Dec): no matrix rule → auto-approve (AM-13); effective dates and a Scheduled version;
+   contract ceiling; renewal invitations; price benchmark and outlier check; catalog value with its basis; line availability derived (lines carry no
+   status); visibility by requester group; compliance documents per line; optional ERP price sync. Helpers for all of these are at the end of this file.
    Sample data only. Changes made while clicking through are kept in localStorage. */
 {
   const TODAY = '2026-12-02';
@@ -109,9 +112,18 @@
       backing: contract ? { type: 'Contract in Procuresprint', ref: contract, from: c.start, to: c.end, file: `${contract}_signed.pdf` }
         : { type: id === 'CAT2600005' ? 'Supplier quotation' : 'Signed price agreement / MSA', ref: 'Q-' + id.slice(-4), from: start, to: end, file: `${id}_price-backing.pdf` },
       blockReason: id === 'CAT2600015' ? 'Supplier Bosch Industrial is purchase-blocked in the supplier master (automatic, BR-C24)' : '',
+      /* v1.1: auto-renewal invitation (on by default for supplier-upload catalogs, FR-120), visibility by requester group (FR-181) */
+      autoRenew: id === 'CAT2600022' || (!contract && { CAT2600005: 1 }[id] === 1),
+      visibility: { CAT2600017: ['Department · IT'], CAT2600024: ['User group · Lab QC team', 'Role · Lab analyst'] }[id] || [],
       termReason: id === 'CAT2500007' ? ['Vendor dispute', '2026-02-12', 'John Doe · Procurement manager'] : null };
   });
 
+  /* v1.1 samples: earlier versions of the MRO catalog (for version comparison) and a Scheduled price change on Electrical (FR-101) */
+  const PH0 = [{ kind: 'price', code: 'G-100244', label: 'G-100244 · Unit price', from: 390, to: 410, pct: 5.1, at: '2026-04-10', req: 'CR26000011', by: 'Meera Iyer', v: 2 },
+    { kind: 'price', code: 'G-100263', label: 'G-100263 · Unit price', from: 170, to: 180, pct: 5.9, at: '2026-08-02', req: 'CR26000027', by: 'Ananya Rao', v: 3 },
+    { kind: 'price', code: 'G-100336', label: 'G-100336 · Unit price', from: 49, to: 45, pct: -8.2, at: '2026-08-02', req: 'CR26000027', by: 'Ananya Rao', v: 3 }];
+  CATALOGS.forEach(c => { if (c.id === 'CAT2600003') c.priceHistory = PH0.map(x => ({ ...x }));
+    if (c.id === 'CAT2600009') c.scheduled = { from: '2027-01-01', req: 'CR26000040', v: 2, approved: '2026-11-26', changes: [{ kind: 'price', code: 'G-2000208', label: 'G-2000208 · Unit price', from: 395, to: 419, pct: 6.1 }, { kind: 'price', code: 'G-2100215', label: 'G-2100215 · Unit price', from: 1240, to: 1290, pct: 4 }, { kind: 'price', code: 'G-2300230', label: 'G-2300230 · Unit price', from: 2975, to: 2890, pct: -2.9 }] }; });
   const MORE = { CAT2600016: [8600000, 58, ['Chennai', 'Pune', 'Bangalore']], CAT2600017: [3200000, 41, ['Chennai', 'Pune', 'Bangalore']], CAT2600018: [940000, 176, ['Chennai', 'Pune']], CAT2600019: [410000, 22, ['Pune']],
     CAT2600020: [2280000, 233, ['Chennai', 'Pune']], CAT2600021: [1150000, 129, ['Chennai']], CAT2600022: [1720000, 47, ['Chennai', 'Bangalore']], CAT2600023: [5400000, 12, ['Chennai', 'Pune']],
     CAT2600024: [880000, 81, ['Chennai', 'Pune']], CAT2600025: [2640000, 268, ['Chennai', 'Pune', 'Bangalore']], CAT2600026: [690000, 355, ['Chennai', 'Pune']], CAT2600027: [1950000, 6, ['Pune', 'Bangalore']] };
@@ -144,12 +156,12 @@
 
   /* change requests (PS-325 update/extend, PS-326 block/unblock/retire) */
   /* approver roles from the approval matrix (BR-C49) and who holds them in the sample */
-  const ROLES = { lead: ['Category buyer lead', 'Meera Iyer'], manager: ['Category manager', 'Ananya Rao'], head: ['Procurement head', 'Vikram Sen'], pm: ['Procurement manager', 'John Doe'] };
-  const L = (role, rule, done) => ({ role: ROLES[role][0], person: ROLES[role][1], rule, ...(done ? { decided: 'approved', at: done[0], note: done[1] || '' } : {}) });
+  const ROLES = { lead: ['Category buyer lead', 'Meera Iyer', 'Karthik Menon'], manager: ['Category manager', 'Ananya Rao', 'Meera Iyer'], head: ['Procurement head', 'Vikram Sen', 'Ananya Rao'], pm: ['Procurement manager', 'John Doe', 'Vikram Sen'] };
+  const L = (role, rule, done) => ({ role: ROLES[role][0], person: ROLES[role][1], backup: ROLES[role][2], rule, ...(done ? { decided: 'approved', at: done[0], note: done[1] || '' } : {}) });
   const BK = (type, ref, file, from = '2026-11-01', to = '2027-10-31') => ({ type, ref, file, from, to });
   /* one request per status of the PR state model, so every screen has something to show */
   const REQ0 = [
-    { id: 'CR26000042', cat: 'CAT2600003', kind: 'Update', channel: 'form', what: 'Price revision for 18 items', by: 'Priya Nair', at: '2026-11-12', status: 'completed', levels: [L('manager', 'AM-04 · price increase above 5%', ['2026-11-14'])], level: 1, backing: BK('Contract amendment', 'CTR-2002-A1', 'CTR-2002_amendment-1.pdf'),
+    { id: 'CR26000042', cat: 'CAT2600003', kind: 'Update', channel: 'form', what: 'Price revision for 18 items', by: 'Priya Nair', at: '2026-11-12', status: 'completed', v: 4, levels: [L('manager', 'AM-04 · price increase above 5%', ['2026-11-14'])], level: 1, backing: BK('Contract amendment', 'CTR-2002-A1', 'CTR-2002_amendment-1.pdf'),
       changes: [{ kind: 'price', code: 'G-100208', label: 'G-100208 · Unit price', from: 365, to: 395, pct: 8.2 }, { kind: 'price', code: 'G-100221', label: 'G-100221 · Unit price', from: 6600, to: 6850, pct: 3.8 }] },
     { id: 'CR26000043', cat: 'CAT2600002', kind: 'Update', channel: 'form', what: '3 price changes · v1 → v2', by: 'Rahul Verma', at: '2026-11-28', status: 'pending', level: 1, levels: [L('manager', 'AM-04 · price increase above 5% (highest +7.4%)')],
       backing: BK('Supplier quotation', 'STP-Q-88213', 'Staples_quote_88213.pdf'), reason: 'Q4 price revision from Staples; paper mill price rise.', maxRise: 7.4,
@@ -161,11 +173,17 @@
       backing: BK('Supplier quotation', 'JCI-Q-2026-117', 'JohnsonControls_quote_117.pdf'), reason: 'Facility maintenance consumables for Pune.',
       thread: [{ who: 'Meera Iyer · Category buyer lead', at: '2026-11-29', text: 'Freight is per order on the quote but per unit on 6 lines here. Which is right?' }] },
     { id: 'CR26000046', cat: 'CAT2600008', kind: 'New', channel: 'contract', what: 'New catalog from contract CTR-2005 · 24 lines', by: 'Rahul Verma', at: '2026-11-20', status: 'returned', level: 1, levels: [L('lead', 'AM-11 · contract catalog with longer validity')], value: 2400000,
-      backing: BK('Contract in Procuresprint', 'CTR-2005', 'CTR-2005_signed.pdf', '2026-07-01', '2027-06-30'), returned: { code: 'Missing or wrong information', note: 'Bangalore isn\'t in the contract scope. Remove it or attach the amendment.', by: 'Meera Iyer', at: '2026-11-22' } },
+      backing: BK('Contract in Procuresprint', 'CTR-2005', 'CTR-2005_signed.pdf', '2026-07-01', '2027-06-30'), returned: { code: 'Wrong item or plant', note: 'Bangalore isn\'t in the contract scope. Remove it or attach the amendment.', by: 'Meera Iyer', at: '2026-11-22' } },
     { id: 'CR26000047', cat: 'CAT2600005', kind: 'Update', channel: 'supplier', what: 'Supplier upload · 3M India · 6 lines', by: '3M India (supplier portal)', at: '2026-12-01', status: 'buyer_review', level: 0, levels: [], invite: 'INV2600003', supplier: 'SUP-00218',
       backing: BK('Supplier quotation', '3M-Q-55102', '3M_quotation_55102.pdf', '2026-12-01', '2027-11-30'), reason: 'Revised safety prices and two new lines for Chennai and Pune (invitation INV2600003).' },
     { id: 'CR26000048', cat: '', kind: 'New', channel: 'upload', what: 'Price list upload · Aster Components · 12 rows, 6 need fixing', by: 'Rahul Verma', at: '2026-12-02', status: 'validation', level: 0, levels: [], supplier: 'SUP-00480', upload: 'aster_pricelist_dec.xlsx', errors: ['6 of 12 rows failed the checks. Fix them, or submit the valid rows only.'] },
-    { id: 'CR26000041', cat: 'CAT2600012', kind: 'Block', channel: 'form', what: 'Block for stock-take', by: 'Rahul Verma', at: '2026-12-01', status: 'withdrawn', level: 1, levels: [L('lead', 'AM-07 · block / unblock')], reason: 'Stock-take at Pune.', withdrawn: { code: 'Raised by mistake', at: '2026-10-02' } },
+    { id: 'CR26000041', cat: 'CAT2600012', kind: 'Block', channel: 'form', what: 'Block for stock-take', by: 'Rahul Verma', at: '2026-12-01', status: 'withdrawn', level: 1, levels: [L('lead', 'AM-07 · block / unblock')], reason: 'Stock-take at Pune.', withdrawn: { code: 'Raised in error', at: '2026-10-02' } },
+    { id: 'CR26000040', cat: 'CAT2600009', kind: 'Update', channel: 'form', what: '3 price changes · effective 1 Jan 2027', by: 'Rahul Verma', at: '2026-11-24', status: 'completed', effective: '2027-01-01', done: '2026-11-26', level: 1, levels: [L('manager', 'AM-04 · price increase above 5% (highest +6.1%)', ['2026-11-26', 'Copper price rise; Jan list confirmed.'])],
+      backing: BK('Supplier quotation', 'SE-Q-7719', 'Schneider_quote_7719.pdf', '2027-01-01', '2027-09-30'), reason: 'Schneider January price list.', changes: [{ kind: 'price', code: 'G-2000208', label: 'G-2000208 · Unit price', from: 395, to: 419, pct: 6.1 }, { kind: 'price', code: 'G-2100215', label: 'G-2100215 · Unit price', from: 1240, to: 1290, pct: 4 }, { kind: 'price', code: 'G-2300230', label: 'G-2300230 · Unit price', from: 2975, to: 2890, pct: -2.9 }] },
+    { id: 'CR26000049', cat: 'CAT2600018', kind: 'Update', channel: 'supplier', what: 'Supplier price change · Honeywell Safety · 4 lines', by: 'Honeywell Safety India (supplier portal)', at: '2026-11-30', status: 'supplier_q', level: 0, levels: [], supplier: 'SUP-00305', effective: '2027-01-15', initiated: 'supplier', code: 'Raw material cost',
+      backing: BK('Supplier price letter', 'HSI-PL-2027-01', 'Honeywell_price_letter_Jan27.pdf', '2027-01-15', '2027-02-28'), reason: 'Nitrile and polycarbonate input costs up 9% since June.', replyDue: '2026-12-04',
+      changes: [{ kind: 'price', code: 'G-2000208', label: 'G-2000208 · Unit price', from: 395, to: 431, pct: 9.1 }, { kind: 'price', code: 'G-2100215', label: 'G-2100215 · Unit price', from: 1240, to: 1330, pct: 7.3 }, { kind: 'price', code: 'G-2200221', label: 'G-2200221 · Unit price', from: 6850, to: 7290, pct: 6.4 }, { kind: 'price', code: 'G-2400244', label: 'G-2400244 · Unit price', from: 410, to: 432, pct: 5.4 }],
+      thread: [{ who: 'Rahul Verma · catalog owner', at: '2026-12-01', text: 'Your letter says 9% on all lines, but the safety goggles go up only 5.4%. Which is right for G-2400244?', to: 'supplier' }] },
     { id: 'CR26000039', cat: 'CAT2500007', kind: 'Terminate', channel: 'form', what: 'Terminate · vendor dispute', by: 'Rahul Verma', at: '2026-02-09', status: 'completed', level: 1, levels: [L('pm', 'AM-09 · terminate', ['2026-02-12', 'Dispute confirmed by legal.'])], code: 'Vendor dispute' },
   ];
 
@@ -208,8 +226,11 @@
   const load = (k, seed) => { try { const v = localStorage.getItem(KEY + k); return v ? JSON.parse(v) : seed; } catch { return seed; } };
   const save = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch { /* storage unavailable */ } };
   /* catalog settings (C08). Defaults from the BRD; the admin changes them on catalog-settings.html */
-  const SETTINGS0 = { riseThreshold: 5, valueThresholdUSD: 50000, usdRate: 83, maxMonths: 24, graceDays: 90, contractSkip: true, approvalRequired: true, recheckBeforePO: false,
-    alerts: [30, 15, 7], moqAction: 'warn', remindH: 24, escalateH: 48, retentionYears: 8, ocrConfidence: 90, matchConfidence: 85, aiOn: true, supplierUpload: true, maxFileMB: 20, inviteDays: 14 };
+  const SETTINGS0 = { riseThreshold: 5, valueThresholdUSD: 50000, usdRate: 83, maxMonths: 24, graceDays: 90, contractSkip: true, approvalRequired: false, recheckBeforePO: false,
+    alerts: [30, 15, 7], moqAction: 'warn', remindH: 24, escalateH: 48, retentionYears: 8, ocrConfidence: 90, matchConfidence: 85, aiOn: true, supplierUpload: true, maxFileMB: 20, inviteDays: 14,
+    /* v1.1 configuration register (21.5) */
+    backingMandatory: true, quoteMonths: 6, outlierLast: 20, outlierPeer: 25, ceilingWarn: 80, ceilingAction: 'block', renewalOn: true, renewalDays: 45, renewalDueBefore: 15,
+    supplierChange: true, noticeDays: 30, replyDays: 3, erpSync: false, complianceAction: 'block', complianceRemind: 30, retentionDeclined: 8, compareLimit: 4, maxLines: 5000, deactivateTo: 'Category buyer lead' };
   /* supplier upload invitations (C13 / C15): Draft → Sent → Viewed → Uploaded → Closed; Expired after the due date; Revoked by the buyer */
   const INV0 = [
     ['INV2600001', 'SUP-00480', ['mro', 'safety'], ['Chennai', 'Pune'], 'selected', ['G-100208', 'G-100215', 'G-100221', 'G-100244', 'G-100263', 'S-200110', 'S-200118', 'S-200140'], '2026-11-28', '2026-12-12', 'viewed', ''],
@@ -220,9 +241,15 @@
     ['INV2600006', 'SUP-00270', ['facilities'], ['Pune'], 'selected', [], '2026-10-10', '2026-10-24', 'revoked', ''],
     ['INV2600007', 'SUP-00231', ['lab'], ['Chennai', 'Pune'], 'all', [], '2026-12-02', '2026-12-16', 'draft', ''],
   ].map(([id, supplier, cats, plants, scope, items, sent, due, status, req]) => ({ id, supplier, cats, plants, scope, items, sent, due, status, req, currency: 'INR', from: '2027-01-01', to: '2027-12-31', by: 'Rahul Verma', log: [] }));
+  /* v1.1 sample: the renewal invitation sent 45 days before Seating & Workstations expires (FR-120) */
+  INV0.push({ id: 'INV2600008', supplier: 'SUP-00325', cats: ['furniture'], plants: ['Chennai', 'Bangalore'], scope: 'own', items: [], sent: '2026-11-25', due: '2026-12-25', status: 'viewed', req: '', currency: 'INR', from: '2027-01-10', to: '2028-01-09', by: 'System (auto-renewal)', log: [], renewal: 'CAT2600022' });
   const db = { catalogs: load('catalogs', CATALOGS), requests: load('requests', REQ0), settings: { ...SETTINGS0, ...load('settings', {}) }, invites: load('invites', INV0) };
-  /* a browser that saved catalogs before new sample catalogs were added gets them too, and their marketplace flag */
-  CATALOGS.forEach(c => { const x = db.catalogs.find(k => k.id === c.id); if (!x) db.catalogs.push(c); else if (c.mkt && !x.mkt) { x.mkt = true; x.desc = x.desc || c.desc; } });
+  /* a browser that saved catalogs before new sample catalogs were added gets them too, and their marketplace flag; same for new v1.1 sample fields, requests and invitations */
+  CATALOGS.forEach(c => { const x = db.catalogs.find(k => k.id === c.id); if (!x) db.catalogs.push(c); else { if (c.mkt && !x.mkt) { x.mkt = true; x.desc = x.desc || c.desc; }
+    ['autoRenew', 'visibility', 'scheduled', 'priceHistory'].forEach(k => { if (!(k in x) && k in c) x[k] = c[k]; }); } });
+  REQ0.forEach(r => { if (!db.requests.some(x => x.id === r.id)) db.requests.push(r); });
+  INV0.forEach(v => { if (!db.invites.some(x => x.id === v.id)) db.invites.push(v); });
+  if (load('settings', {}).approvalRequired === true && !load('settings', {}).v11) { db.settings.approvalRequired = false; }   /* v1.1: default is auto-approve when no rule matches */
   const persist = k => save(k, db[k]);
   const cartLoad = () => load('cart', {});
   const cartSave = v => save('cart', v);
@@ -233,7 +260,7 @@
   /* catalog request number: CR + YY + 6 digits (PS-325) */
   const nextReq = () => 'CR' + TODAY.slice(2, 4) + String(42 + db.requests.length).padStart(6, '0');
   /* the open request of a catalog (BR-C51: one at a time); Returned / Withdrawn stay open until resubmitted or cancelled */
-  const OPEN = ['draft', 'submitted', 'validation', 'buyer_review', 'pending', 'clarification', 'returned', 'withdrawn'];
+  const OPEN = ['draft', 'submitted', 'validation', 'buyer_review', 'supplier_q', 'pending', 'clarification', 'returned', 'withdrawn'];
   const pending = id => db.requests.filter(r => r.cat === id && OPEN.includes(r.status));
   const eligibleContracts = () => CONTRACTS.filter(c => c.status === 'executed' && !db.catalogs.some(k => k.contract === c.id));
   const TYPE = { contract: 'Contract', internal: 'Internal' };
@@ -278,7 +305,48 @@
   /* a catalog's lines (sample: the MRO catalog has the full list, others six derived lines), with approved updates applied over them;
      lines follow the catalog status (BRD line status). Shared by the catalog detail and the catalog item page. */
   const applyTo = (items, a) => { if (!a) return; Object.entries(a.lines || {}).forEach(([code, v]) => { const x = items.find(i => i.code === code); if (!x) return; if (v.removed) items.splice(items.indexOf(x), 1); else Object.assign(x, v); }); (a.added || []).forEach(x => items.unshift({ ...x, status: 'active' })); };
-  const linesOf = c => { const items = c.id === 'CAT2600003' ? ITEMS.map(x => ({ ...x, charges: { ...x.charges } })) : c.items ? ITEMS.slice(0, 6).map((x, i) => ({ ...x, charges: { ...x.charges }, code: x.code.replace('G-1', 'G-2' + i), status: 'active' })) : [];
+  const linesOf = c => { const items = c.id === 'CAT2600003' ? ITEMS.map(x => ({ ...x, charges: { ...x.charges } })) : c.items ? ITEMS.slice(0, 6).map((x, i) => ({ ...x, charges: { ...x.charges }, code: x.code.replace('G-1', 'G-2' + i), status: 'active', plants: [...c.plants] })) : [];
     (c.applied || []).forEach(a => applyTo(items, a)); if (['blocked', 'expired', 'terminated'].includes(c.status)) items.forEach(x => { x.status = c.status; }); return items; };
-  window.CAT = { linesOf, applyTo, REG, PORTAL, eligible, MASTER, INV_STATUS, invStatus: s => chip(...(INV_STATUS[s] || ['', s])), CHARGES, MODELS, chargeAmt, totalAt, chargeText, OPEN, graceLeft, SETTINGS0, saveSettings: () => save('settings', db.settings), persistInvites: () => save('invites', db.invites), journey, PHOTOS, photo, art, catalogArt, SHOP_CATS, SHOP_ITEMS, SHOP_CATALOG, cartLoad, cartSave, TODAY, get MAX_MONTHS() { return db.settings.maxMonths; }, esc, d, inr, days, addMonths, SUPPLIERS, sup, supName, CONTRACTS, ctr, ORGS, OWNERS, CATEGORIES, catName, catIcon, ITEMS, db, persist, reset, get, nextId, nextReq, pending, eligibleContracts, TYPE, STATUS, chip, status, typeChip, left };
+  /* ---------- BRD v1.1 helpers ---------- */
+  const seed = v => [...String(v)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 9973, 7);
+  const pctOf = (a, b) => a ? Math.round((b - a) / a * 1000) / 10 : 0;
+  /* price benchmark for a line (FR-162): last approved price, other active offers for the item + plant (min / median), 12-month PO average,
+     standard price where held and the category index. Sample figures, derived from the code so they stay the same between visits. */
+  const bench = (code, last) => { const k = seed(code); const f = n => Math.round(last * n * 100) / 100;
+    const peers = [f(0.88 + (k % 7) / 100), f(0.95 + (k % 6) / 100), f(1.01 + (k % 8) / 100)].sort((a, b) => a - b);
+    return { last, peerMin: peers[0], peerMed: peers[1], offers: 1 + (k % 3), po12: f(0.97 + (k % 5) / 100), std: k % 3 ? f(0.96) : null, index: Math.round(((k % 11) - 3) * 10) / 10 }; };
+  /* outlier check (FR-161, BR-C64): warn, never block, when a price differs from the last approved price by more than 20% or from the peer median by more than 25% */
+  const outlier = (price, b) => { const s = db.settings; const vl = pctOf(b.last, price), vp = pctOf(b.peerMed, price); const why = [];
+    if (Math.abs(vl) > s.outlierLast) why.push(`${vl > 0 ? '+' : ''}${vl}% vs the last approved price`); if (Math.abs(vp) > s.outlierPeer) why.push(`${vp > 0 ? '+' : ''}${vp}% vs the median of other offers`);
+    return why.length ? why.join(' · ') : ''; };
+  /* contract ceiling (FR-110 – FR-113): POs issued plus approved PRs not yet converted, against the contract value */
+  const CEIL = { CAT2600003: 86, CAT2600023: 100, CAT2600016: 64, CAT2600001: 47, CAT2600009: 38, CAT2600011: 72, CAT2600025: 55, CAT2600013: 41, CAT2600004: 58, CAT2600006: 0, CAT2600008: 0, CAT2600015: 33 };
+  const ceiling = c => { const k = c.type === 'contract' && ctr(c.contract); if (!k) return null; const pct = CEIL[c.id] ?? 30; const used = Math.round(k.value * pct / 100);
+    return { contract: k.id, limit: k.value, used, po: Math.round(used * 0.84), pr: used - Math.round(used * 0.84), pct, state: pct >= 100 ? 'full' : pct >= db.settings.ceilingWarn ? 'warn' : 'ok' }; };
+  /* compliance documents per line (FR-183): own, or inherited from the supplier or item; an expired one makes the line unavailable (or warns) */
+  const DOCS = { CAT2600003: { 'G-100221': [['Safety data sheet', '2026-12-20', 'Supplier']], 'G-100341': [['Safety data sheet', '2026-11-15', 'Supplier']], 'G-100270': [['Pressure test certificate', '2027-06-30', 'Line']], 'G-100251': [['Safety data sheet', '2027-03-31', 'Item']] },
+    CAT2600024: { 'G-2000208': [['Safety data sheet', '2027-02-28', 'Supplier']], 'G-2100215': [['Hazardous goods licence', '2026-12-28', 'Supplier']] } };
+  const docsOf = (c, code) => (DOCS[c.id]?.[code] || []).map(([type, to, from]) => { const left = days(TODAY, to); return { type, to, from, left, state: left < 0 ? 'expired' : left <= db.settings.complianceRemind ? 'soon' : 'ok' }; });
+  /* a line has no status of its own (OP-22, FR-72): it is available when its catalog is Active, its item is Active and no mandatory document has expired */
+  const avail = (c, x) => { if (c.status !== 'active') return { ok: false, why: c.status === 'draft' ? 'Catalog not published yet' : `Catalog ${STATUS[c.status]?.[1].toLowerCase() || c.status}` };
+    if (x.status === 'blocked') return { ok: false, why: 'Item blocked in the item master' };
+    const exp = docsOf(c, x.code).find(dd => dd.state === 'expired'); if (exp) return db.settings.complianceAction === 'block' ? { ok: false, why: `${exp.type} expired ${d(exp.to)}` } : { ok: true, warn: `${exp.type} expired ${d(exp.to)}` };
+    const soon = docsOf(c, x.code).find(dd => dd.state === 'soon'); return { ok: true, warn: soon ? `${soon.type} expires ${d(soon.to)}` : '' }; };
+  const availChip = (c, x) => { const a = avail(c, x); return a.ok ? chip(a.warn ? 'warning' : 'success', 'Available') : chip('danger', 'Unavailable'); };
+  /* ERP price sync (FR-186): per line Pending / Synced / Failed when the setting is on */
+  const sync = (c, x) => { if (!db.settings.erpSync || c.status === 'draft') return null; let retried = {}; try { retried = JSON.parse(localStorage.getItem(KEY + 'erp-retry') || '{}'); } catch { /* ignore */ }
+    const k = seed(c.id + x.code); if (retried[c.id + x.code]) return { st: 'pending', label: 'Pending' };
+    return k % 11 === 0 ? { st: 'failed', label: 'Failed', err: 'Info record locked by another user in ERP (ME12)' } : k % 7 === 0 ? { st: 'pending', label: 'Pending' } : { st: 'synced', label: 'Synced', at: c.modified[0] }; };
+  const retrySync = (c, x) => { let r = {}; try { r = JSON.parse(localStorage.getItem(KEY + 'erp-retry') || '{}'); } catch { /* ignore */ } r[c.id + x.code] = 1; save('erp-retry', r); };
+  /* catalog value for approval (FR-185): Σ price × expected annual quantity; lines without it use the last 12 months' PO quantity, then price × MOQ */
+  const annualOf = x => x.annual || (seed(x.code) % 2 ? null : x.moq * 24);
+  const po12Of = x => seed(x.code + 'po') % 3 ? x.moq * (6 + seed(x.code) % 30) : null;
+  const value = lines => { const b = { annual: 0, po: 0, moq: 0 }; const v = lines.reduce((t, x) => { const a = annualOf(x), p = po12Of(x); if (a) { b.annual++; return t + x.price * a; } if (p) { b.po++; return t + x.price * p; } b.moq++; return t + x.price * x.moq; }, 0);
+    return { value: Math.round(v), basis: b, text: [b.annual && `${b.annual} by expected annual quantity`, b.po && `${b.po} by last 12 months' PO quantity`, b.moq && `${b.moq} by price × MOQ`].filter(Boolean).join(' · ') }; };
+  /* requester groups that can narrow visibility (FR-181) */
+  const GROUPS = ['Department · IT', 'Department · Facilities', 'Department · Quality', 'Cost centre · CC-4100 Plant maintenance', 'Cost centre · CC-2200 Office administration', 'User group · Lab QC team', 'Role · Lab analyst', 'Role · Maintenance technician', 'Role · Site admin'];
+  /* the renewal invitation of a catalog, if one is out (FR-120 – FR-124) */
+  const renewalOf = c => db.invites.find(v => v.renewal === c.id && !['closed', 'revoked'].includes(v.status));
+  const renewalDue = c => { const s = db.settings; const send = new Date(c.end); send.setDate(send.getDate() - s.renewalDays); return send.toISOString().slice(0, 10); };
+  window.CAT = { bench, outlier, pctOf, ceiling, docsOf, avail, availChip, sync, retrySync, annualOf, po12Of, value, GROUPS, renewalOf, renewalDue, seed, linesOf, applyTo, REG, PORTAL, eligible, MASTER, INV_STATUS, invStatus: s => chip(...(INV_STATUS[s] || ['', s])), CHARGES, MODELS, chargeAmt, totalAt, chargeText, OPEN, graceLeft, SETTINGS0, saveSettings: () => save('settings', db.settings), persistInvites: () => save('invites', db.invites), journey, PHOTOS, photo, art, catalogArt, SHOP_CATS, SHOP_ITEMS, SHOP_CATALOG, cartLoad, cartSave, TODAY, get MAX_MONTHS() { return db.settings.maxMonths; }, esc, d, inr, days, addMonths, SUPPLIERS, sup, supName, CONTRACTS, ctr, ORGS, OWNERS, CATEGORIES, catName, catIcon, ITEMS, db, persist, reset, get, nextId, nextReq, pending, eligibleContracts, TYPE, STATUS, chip, status, typeChip, left };
 }

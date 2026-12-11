@@ -25,7 +25,7 @@
   const ST = CREQ.STATUS;
   const rows = [...db.requests].reverse().map(r => { const c = CAT.get(r.cat); const L = r.levels?.[r.level - 1];
     const mine = ['returned', 'withdrawn', 'clarification', 'validation', 'draft'].includes(r.status) || r.status === 'buyer_review';
-    return { ...r, catName: c ? c.name : (r.what.split(' · ')[1] || 'New catalog'), sup: CAT.supName(c?.supplier || r.supplier), with: r.status === 'pending' ? `${L.person} · ${L.role}` : mine ? `${CREQ.ME} (you)` : '—', waited: CAT.days(r.at, CAT.TODAY),
+    return { ...r, catName: c ? c.name : (r.what.split(' · ')[1] || 'New catalog'), sup: CAT.supName(c?.supplier || r.supplier), with: r.status === 'pending' ? `${L.person} · ${L.role}` : r.status === 'supplier_q' ? `${CAT.supName(r.supplier)} (supplier) · reply due ${d(r.replyDue)}` : mine ? `${CREQ.ME} (you)` : '—', waited: CAT.days(r.at, CAT.TODAY),
       tags: [r.status, ST[r.status][2] === 'In progress' ? 'progress' : '', mine && CAT.OPEN.includes(r.status) ? 'mine' : '', r.status === 'pending' ? 'approve' : '', r.kind.toLowerCase()].filter(Boolean).join(' ') }; });
   const n = t => rows.filter(r => r.tags.split(' ').includes(t)).length;
   window.PAGE = {
@@ -41,7 +41,7 @@
     ],
     tableTitle: 'All requests', search: 'Search by request, catalog, supplier or change…',
     create: [{ label: 'New Catalog', icon: 'add', href: 'catalog-create.html' }],
-    views: [{ label: 'All', match: '' }, { label: 'To approve', match: 'approve' }, { label: 'Need me', match: 'mine' }, { label: 'Pending buyer review', match: 'buyer_review' }, { label: 'Clarification', match: 'clarification' }, { label: 'Returned', match: 'returned' }, { label: 'Completed', match: 'completed' }, { label: 'Cancelled', match: 'cancelled' }],
+    views: [{ label: 'All', match: '' }, { label: 'To approve', match: 'approve' }, { label: 'Need me', match: 'mine' }, { label: 'Pending buyer review', match: 'buyer_review' }, { label: 'Waiting for supplier', match: 'supplier_q' }, { label: 'Clarification', match: 'clarification' }, { label: 'Returned', match: 'returned' }, { label: 'Completed', match: 'completed' }, { label: 'Cancelled', match: 'cancelled' }],
     columns: [
       { key: 'id', label: 'Request', sticky: true, sort: true, render: r => `<button type="button" class="ps-btn ps-btn--text ps-btn--sm cell-id" data-task="${esc(r.id)}">${esc(r.id)}</button>` },
       { key: 'kind', label: 'Type', sort: true },
@@ -56,7 +56,7 @@
     ],
     bulk: ['Export selected'],
     rows,
-    rowAction: r => r.status === 'buyer_review' ? `<a class="ps-btn ps-btn--secondary ps-btn--sm" href="catalog-review.html?id=${esc(r.id)}">Review</a>` : r.status === 'validation' ? `<a class="ps-btn ps-btn--secondary ps-btn--sm" href="catalog-upload.html?req=${esc(r.id)}">Fix rows</a>` : `<button type="button" class="ps-btn ps-btn--${r.status === 'pending' ? 'primary' : 'secondary'} ps-btn--sm" data-task="${esc(r.id)}">${r.status === 'pending' ? 'Approve' : 'Open'}</button>`,
+    rowAction: r => ['buyer_review', 'supplier_q'].includes(r.status) ? `<a class="ps-btn ps-btn--secondary ps-btn--sm" href="catalog-review.html?id=${esc(r.id)}">Review</a>` : r.status === 'validation' ? `<a class="ps-btn ps-btn--secondary ps-btn--sm" href="catalog-upload.html?req=${esc(r.id)}">Fix rows</a>` : `<button type="button" class="ps-btn ps-btn--${r.status === 'pending' ? 'primary' : 'secondary'} ps-btn--sm" data-task="${esc(r.id)}">${r.status === 'pending' ? 'Approve' : 'Open'}</button>`,
     note: 'Sample data: one request in each status. You act as Rahul Verma (catalog owner); in an approval task switch to the approver to decide it.',
   };
   document.addEventListener('click', e => { const b = e.target.closest('[data-task]'); if (!b) return; const r = db.requests.find(x => x.id === b.dataset.task); if (!r) return;
