@@ -85,7 +85,7 @@
     const items = (P.rowMenu ? P.rowMenu(r) : defaultRowMenu(r)).filter(Boolean);
     return `<div class="ps-rowactions">${inline}${items.length ? menu(`rm-${slug(r.id)}`, `More actions for ${r.id}`, items, 'ps-iconbtn ps-iconbtn--sm', true) : ''}</div>`;
   };
-  const rowHtml = r => `<tr data-tags="${esc(r.tags)}">${selectable ? `<td class="col-check col-sticky"><input type="checkbox" aria-label="Select ${esc(r.id)}"></td>` : ''}${cols.map(c => td(c, r)).join('')}<td class="col-actions">${rowActions(r)}</td></tr>`;
+  const rowHtml = r => `<tr data-tags="${esc(r.tags)}">${selectable ? `<td class="col-check col-sticky"><input type="checkbox" aria-label="Select ${esc(r.id)}" data-row-id="${esc(r.id)}"></td>` : ''}${cols.map(c => td(c, r)).join('')}<td class="col-actions">${rowActions(r)}</td></tr>`;
 
   const views = P.views || [{ label: 'All', match: '' }];
   /* opt-in options (users list, 10 Dec): perOptions / perPage, firstLast pager buttons, noViews, noMore, iconTools (search and filter as icons) */
@@ -124,7 +124,7 @@
     <div class="ps-tabs" role="tablist" aria-label="Views" data-target="wb-table"${P.noViews ? ' hidden' : ''}>
       ${views.map((v, i) => `<button class="ps-tab" type="button" role="tab" aria-selected="${i === 0}" ${i ? 'tabindex="-1"' : ''} data-match="${esc(v.match)}">${esc(v.label)} <span class="ps-count">${esc(v.count ?? rows.filter(r => has(r, v.match)).length)}</span></button>`).join('')}
     </div>
-    ${selectable ? `<div class="ps-bulkbar" data-bulk-for="wb-table" role="region" aria-label="Actions for selected rows"><span data-bulk-count>0 selected</span>${P.bulk.map(b => `<button class="ps-btn ps-btn--sm" type="button" data-todo>${esc(b)}</button>`).join('')}</div>` : ''}
+    ${selectable ? `<div class="ps-bulkbar" data-bulk-for="wb-table" role="region" aria-label="Actions for selected rows"><span data-bulk-count>0 selected</span>${P.bulk.map(b => typeof b === 'string' ? `<button class="ps-btn ps-btn--sm" type="button" data-todo>${esc(b)}</button>` : `<button class="ps-btn ps-btn--sm${b.danger ? ' ps-btn--danger-outline' : ''}" type="button" data-bulk="${esc(b.id)}">${b.icon ? `<span class="ms" aria-hidden="true">${esc(b.icon)}</span>` : ''}${esc(b.label)}</button>`).join('')}</div>` : ''}
     <div class="ps-table-scroll">
       <table class="ps-table ps-table--stack" id="wb-table">
         <caption class="sr-only">${esc(P.tableTitle || '')}. Select an ID or the eye icon to preview a record; ⋮ opens more actions.</caption>

@@ -192,6 +192,12 @@
   /* C05 approval task, and the requester's view of the same request. View as Requester / Approver to walk both sides. */
   const task = (r, o = {}) => { const dlg = mk('ps-dialog--wide', 'tk-t'); const c = CAT.get(r.cat);
     const L = r.levels?.[r.level - 1]; let as = o.as || (r.status === 'pending' ? 'approver' : 'requester'); let opened = !r.backing || !!r.openedBy?.[r.level];   /* Block / Unblock / Terminate carry no price document */
+    /* bulk actions create one request per catalog with a batch id (FR-134); the approver can approve the batch from here after reviewing it */
+    const batchMine = () => r.batch && L ? db.requests.filter(x => x.batch === r.batch && x.status === 'pending' && x.levels?.[x.level - 1]?.person === L.person) : [];
+    const batchSec = appr => { const all = r.batch ? db.requests.filter(x => x.batch === r.batch) : []; if (all.length < 2) return '';
+      return `<section aria-labelledby="tk-bt"><h3 class="t-title-sm" id="tk-bt">Batch ${esc(r.batch)} · ${all.length} requests</h3><p class="t-body-sm ink-3" style="margin:4px 0 8px">Raised together as a bulk ${esc(r.kind.toLowerCase())}. Each is its own request with its own log; ${appr ? 'open every backing document, then approve them all at once.' : 'each is decided on its own or as a batch.'}</p>
+        <div class="ps-table-scroll"><table class="ps-table ps-table--stack"><thead><tr><th>Request</th><th>Catalog</th><th>Change</th><th>Status · Backing</th></tr></thead><tbody>${all.map(x => { const k = CAT.get(x.cat); const op = !x.backing || x.openedBy?.[x.level];
+          return `<tr${x === r ? ' style="background:var(--ps-brand-tint)"' : ''}><td data-l="Request">${esc(x.id)}</td><td data-l="Catalog">${esc(k?.name || x.cat)}<br><small class="ink-3">${esc(k?.id || '')} · ${esc(CAT.supName(k?.supplier))}</small></td><td data-l="Change">${esc(x.what.replace(' · ' + r.batch, ''))}</td><td data-l="Status · Backing">${chip(x)}<br>${x.backing ? `${op ? CAT.chip('success', 'Opened', 'visibility') : ''} <button type="button" class="ps-btn ps-btn--text ps-btn--sm" data-open-batch="${esc(x.id)}">${esc(x.backing.ref)}</button>` : '<span class="ink-3">None needed</span>'}</td></tr>`; }).join('')}</tbody></table></div></section>`; };
     const draw = () => { const appr = as === 'approver' && r.status === 'pending' && L; const self = appr && L.person === r.by;
       const cv = !r.value && c && r.kind !== 'New' ? CAT.value(CAT.linesOf(c)) : null; if (cv && !r.valueBasis) r.valueBasis = `Current catalog · ${cv.text}`;
       const vv = r.value || cv?.value; const value = vv ? `${inr(vv)} a year (USD ${Math.round(vv / S().usdRate).toLocaleString('en-US')})` : '—';
@@ -212,11 +218,13 @@
         ${benchTable(r, c) ? `<section aria-labelledby="tk-p"><h3 class="t-title-sm" id="tk-p">Price Benchmark</h3><div style="margin-top:8px">${benchTable(r, c)}</div></section>` : ''}
         <section aria-labelledby="tk-a"><h3 class="t-title-sm" id="tk-a">Approval chain</h3><div style="margin-top:8px">${chain(r)}</div></section>
         ${r.thread?.length ? `<section aria-labelledby="tk-q"><h3 class="t-title-sm" id="tk-q">Clarification</h3><ol class="ps-stack" style="gap:8px;list-style:none;padding:0;margin:8px 0 0">${r.thread.map(m => `<li style="padding:12px;border-radius:var(--ps-r-sm);background:var(--ps-surface-2)"><small class="ink-3">${esc(m.who)} · ${esc(d(m.at))}${m.to === 'supplier' ? ' · to the supplier' : ''}</small><br>${esc(m.text)}${m.file ? `<br><small>${CAT.chip('', m.file, 'attach_file')}</small>` : ''}</li>`).join('')}</ol>${r.status === 'clarification' ? '<p class="t-body-sm ink-3" style="margin-top:8px">SLA clock paused. The requester can reply and attach a file; lines can\'t be edited.</p>' : ''}</section>` : ''}
+        ${batchSec(appr && !self)}
         ${self ? '<div class="ps-alert ps-alert--danger"><span class="ms" aria-hidden="true">block</span><div class="ps-alert__text">You raised this request, so you can\'t approve it (BR-C21).</div></div>' : ''}
       </div>
       <div class="ps-dialog__foot">${foot(appr && !self)}</div>`; };
     const foot = appr => { const b = (id, label, kind = 'secondary', extra = '') => `<button class="ps-btn ps-btn--${kind}" type="button" data-a="${id}"${extra}>${label}</button>`;
-      if (appr) return `${b('clarify', 'Request Clarification')}${b('reject', 'Reject', 'danger-outline')}${b('approve', 'Approve', 'primary', opened ? '' : ' aria-disabled="true" title="Open the backing document first"')}`;
+      const bt = batchMine(); const allOpen = bt.every(x => !x.backing || x.openedBy?.[x.level]);
+      if (appr) return `${b('clarify', 'Request Clarification')}${b('reject', 'Reject', 'danger-outline')}${bt.length > 1 ? b('batch', `Approve All ${bt.length}`, 'secondary', allOpen ? '' : ' aria-disabled="true" title="Open every backing document in the batch first"') : ''}${b('approve', 'Approve', 'primary', opened ? '' : ' aria-disabled="true" title="Open the backing document first"')}`;
       const mine = as === 'requester';
       if (mine && r.status === 'pending') return `${b('withdraw', 'Withdraw')}<button class="ps-btn ps-btn--text" type="button" data-x>Close</button>`;
       if (mine && r.status === 'clarification') return `${b('withdraw', 'Withdraw')}${b('reply', 'Reply', 'primary')}`;
@@ -227,9 +235,13 @@
     const after = msg => { dlg.close(); PS.toast(msg); o.onDone && o.onDone(r); };
     dlg.addEventListener('click', async e => { if (e.target.closest('[data-x]')) return dlg.close();
       const sw = e.target.closest('[data-as]'); if (sw) { as = sw.dataset.as; draw(); return; }
+      const ob = e.target.closest('[data-open-batch]'); if (ob) { const x = db.requests.find(y => y.id === ob.dataset.openBatch); await docViewer(x.backing, x); const XL = x.levels?.[x.level - 1]; if (as === 'approver' && XL) { (x.openedBy = x.openedBy || {})[x.level] = XL.person; log(x, 'Opened the backing document', XL.person); if (x === r) opened = true; save(); } draw(); return; }
       if (e.target.closest('[data-export]')) { PS.toast(`${r.id} change summary and version comparison exported to Excel.`); return; }
       if (e.target.closest('[data-open-doc]')) { await docViewer(r.backing, r); if (as === 'approver' && L) { opened = true; (r.openedBy = r.openedBy || {})[r.level] = L.person; log(r, 'Opened the backing document', L.person); save(); } draw(); return; }
       const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
+      if (a === 'batch') { const bt = batchMine(); if (e.target.closest('[aria-disabled="true"]')) { PS.toast('Open every backing document in the batch first (BR-C65).'); return; }
+        const x = await reasonDialog({ title: `Approve all ${bt.length} requests in ${r.batch}?`, text: `Each is approved at its current level and logged on its own catalog.`, confirm: `Approve All ${bt.length}` }); if (!x.ok) return;
+        bt.forEach(y => decide(y, 'approve', { note: x.note || `Approved with batch ${r.batch}` })); after(`${bt.length} requests in ${r.batch} approved.`); return; }
       if (a === 'approve') { if (!opened) { PS.toast('Open the backing document before approving (BR-C38).'); return; }
         const last = r.level === r.levels.length; const x = await reasonDialog({ title: last ? 'Approve and publish?' : `Approve level ${r.level}?`, text: last ? (r.kind === 'Update' ? 'The catalog becomes the next version. New PRs use the new prices; open PRs and POs keep theirs.' : `${esc(r.kind)} is applied to the catalog.`) : `It goes to level ${r.level + 1}, ${esc(r.levels[r.level].role)} (${esc(r.levels[r.level].person)}).`, confirm: 'Approve' });
         if (!x.ok) return; decide(r, 'approve', { note: x.note }); after(r.status === 'completed' ? (r.effective > CAT.TODAY ? `${r.id} approved. It takes effect on ${d(r.effective)} as a Scheduled version.` : `${r.id} approved and applied.`) : `${r.id} approved at level ${r.level - 1}; now with ${r.levels[r.level - 1].person}.`); return; }
