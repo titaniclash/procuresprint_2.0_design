@@ -230,7 +230,20 @@
     alerts: [30, 15, 7], moqAction: 'warn', remindH: 24, escalateH: 48, retentionYears: 8, ocrConfidence: 90, matchConfidence: 85, aiOn: true, supplierUpload: true, maxFileMB: 20, inviteDays: 14,
     /* v1.1 configuration register (21.5) */
     backingMandatory: true, quoteMonths: 6, outlierLast: 20, outlierPeer: 25, ceilingWarn: 80, ceilingAction: 'block', renewalOn: true, renewalDays: 45, renewalDueBefore: 15,
-    supplierChange: true, noticeDays: 30, replyDays: 3, erpSync: false, complianceAction: 'block', complianceRemind: 30, retentionDeclined: 8, compareLimit: 4, maxLines: 5000, deactivateTo: 'Category buyer lead' };
+    supplierChange: true, noticeDays: 30, replyDays: 3, erpSync: false, complianceAction: 'block', complianceRemind: 30, retentionDeclined: 8, compareLimit: 4, maxLines: 5000, deactivateTo: 'Category buyer lead',
+    /* approval matrix (C24, FR-98 / FR-99): the 11.2 template, loaded and active for this customer; versions carry an effective date */
+    matrix: null, matrixVersions: [{ v: 1, from: '2026-06-01', by: 'Priya Nair', note: 'Template 11.2 loaded' }, { v: 2, from: '2026-10-01', by: 'Priya Nair', note: 'AM-04 threshold set to 5%' }],
+    /* approver assignment (FR-94): role × category → named user and backup; '' = use the default person */
+    assign: null };
+  /* matrix template (BRD 11.2): rule → approver roles in order. Out of the box no rule is active; this customer loaded the template. */
+  const RULES = [['AM-01', 'New catalog up to the value threshold', ['lead']], ['AM-02', 'New catalog above the value threshold', ['lead', 'head']], ['AM-03', 'Price increase up to the threshold', ['lead']], ['AM-04', 'Price increase above the threshold', ['manager']],
+    ['AM-05', 'Price decrease', ['lead']], ['AM-06', 'Extend validity (no price change)', ['lead']], ['AM-07', 'Block / Unblock', ['lead']], ['AM-08', 'MOQ, lead time or charges only', ['lead']], ['AM-09', 'Terminate', ['pm']],
+    ['AM-10', 'Contract catalog, all values match the contract', []], ['AM-11', 'Contract catalog, lead time or preferred only', []], ['AM-12', 'Extra triggers: quotation-based, price ≠ backing, manually verified, supplier-initiated', ['lead']]];
+  const MATRIX0 = Object.fromEntries(RULES.map(([id, , roles]) => [id, { on: true, roles: [...roles] }]));
+  const PEOPLE = ['Meera Iyer', 'Karthik Menon', 'Ananya Rao', 'Vikram Sen', 'John Doe', 'Priya Nair', 'Sanjay Kulkarni', 'Divya Shetty'];
+  const ASSIGN0 = { lead: ['Meera Iyer', 'Karthik Menon'], manager: ['Ananya Rao', 'Meera Iyer'], head: ['Vikram Sen', 'Ananya Rao'], pm: ['John Doe', 'Vikram Sen'] };
+  /* a few categories have their own people */
+  const ASSIGN_CAT = { 'lab|manager': ['Sanjay Kulkarni', 'Ananya Rao'], 'it|lead': ['Divya Shetty', 'Meera Iyer'], 'facilities|lead': ['Karthik Menon', 'Meera Iyer'] };
   /* supplier upload invitations (C13 / C15): Draft → Sent → Viewed → Uploaded → Closed; Expired after the due date; Revoked by the buyer */
   const INV0 = [
     ['INV2600001', 'SUP-00480', ['mro', 'safety'], ['Chennai', 'Pune'], 'selected', ['G-100208', 'G-100215', 'G-100221', 'G-100244', 'G-100263', 'S-200110', 'S-200118', 'S-200140'], '2026-11-28', '2026-12-12', 'viewed', ''],
@@ -348,5 +361,13 @@
   /* the renewal invitation of a catalog, if one is out (FR-120 – FR-124) */
   const renewalOf = c => db.invites.find(v => v.renewal === c.id && !['closed', 'revoked'].includes(v.status));
   const renewalDue = c => { const s = db.settings; const send = new Date(c.end); send.setDate(send.getDate() - s.renewalDays); return send.toISOString().slice(0, 10); };
-  window.CAT = { bench, outlier, pctOf, ceiling, docsOf, avail, availChip, sync, retrySync, annualOf, po12Of, value, GROUPS, renewalOf, renewalDue, seed, linesOf, applyTo, REG, PORTAL, eligible, MASTER, INV_STATUS, invStatus: s => chip(...(INV_STATUS[s] || ['', s])), CHARGES, MODELS, chargeAmt, totalAt, chargeText, OPEN, graceLeft, SETTINGS0, saveSettings: () => save('settings', db.settings), persistInvites: () => save('invites', db.invites), journey, PHOTOS, photo, art, catalogArt, SHOP_CATS, SHOP_ITEMS, SHOP_CATALOG, cartLoad, cartSave, TODAY, get MAX_MONTHS() { return db.settings.maxMonths; }, esc, d, inr, days, addMonths, SUPPLIERS, sup, supName, CONTRACTS, ctr, ORGS, OWNERS, CATEGORIES, catName, catIcon, ITEMS, db, persist, reset, get, nextId, nextReq, pending, eligibleContracts, TYPE, STATUS, chip, status, typeChip, left };
+  /* who approves for a role in a category (FR-94): the assignment, else the default; a missing person falls back to the Category buyer lead with an admin alert */
+  const assignment = () => db.settings.assign || Object.fromEntries(CATEGORIES.flatMap(([k]) => Object.keys(ASSIGN0).map(r => [`${k}|${r}`, ASSIGN_CAT[`${k}|${r}`] || ASSIGN0[r]])));
+  const approver = (role, cat) => { const a = assignment()[`${cat}|${role}`]; if (a && a[0]) return { person: a[0], backup: a[1] || '' };
+    const lead = assignment()[`${cat}|lead`] || ASSIGN0.lead; return { person: lead[0], backup: lead[1] || '', fallback: true }; };
+  /* the matrix in force today: the newest version that has started (FR-99) */
+  const inForce = () => { const v = (db.settings.matrixVersions || []).filter(x => x.matrix && x.from <= TODAY).at(-1);
+    return v ? { matrix: v.matrix, rise: v.rise ?? db.settings.riseThreshold, value: v.value ?? db.settings.valueThresholdUSD } : { matrix: db.settings.matrix || MATRIX0, rise: db.settings.riseThreshold, value: db.settings.valueThresholdUSD }; };
+  const matrix = () => inForce().matrix;
+  window.CAT = { inForce, RULES, MATRIX0, PEOPLE, ASSIGN0, assignment, approver, matrix, bench, outlier, pctOf, ceiling, docsOf, avail, availChip, sync, retrySync, annualOf, po12Of, value, GROUPS, renewalOf, renewalDue, seed, linesOf, applyTo, REG, PORTAL, eligible, MASTER, INV_STATUS, invStatus: s => chip(...(INV_STATUS[s] || ['', s])), CHARGES, MODELS, chargeAmt, totalAt, chargeText, OPEN, graceLeft, SETTINGS0, saveSettings: () => save('settings', db.settings), persistInvites: () => save('invites', db.invites), journey, PHOTOS, photo, art, catalogArt, SHOP_CATS, SHOP_ITEMS, SHOP_CATALOG, cartLoad, cartSave, TODAY, get MAX_MONTHS() { return db.settings.maxMonths; }, esc, d, inr, days, addMonths, SUPPLIERS, sup, supName, CONTRACTS, ctr, ORGS, OWNERS, CATEGORIES, catName, catIcon, ITEMS, db, persist, reset, get, nextId, nextReq, pending, eligibleContracts, TYPE, STATUS, chip, status, typeChip, left };
 }
