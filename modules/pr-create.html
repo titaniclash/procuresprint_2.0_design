@@ -47,6 +47,10 @@
 .pr-facts { font: var(--ps-body-sm); color: var(--ps-ink-2); margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .pr-facts span { white-space: nowrap; }
 .pr-facts b { font-weight: 600; color: var(--ps-ink); }
+.pr-grp { grid-column: 1 / -1; font: var(--ps-label-md); font-weight: 600; color: var(--ps-ink-2); text-transform: uppercase; letter-spacing: .04em; margin-top: 6px; }
+.pr-grp:first-child { margin-top: 0; }
+.pr-chg { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.pr-chg .ps-select { width: 150px; } .pr-chg .ps-input { width: 120px; text-align: right; }
 .pr-sups { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .pr-route { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font: var(--ps-body-sm); color: var(--ps-ink-2); }
 .pr-route li { display: flex; gap: 8px; align-items: flex-start; }
@@ -242,13 +246,23 @@
     const off = l.ref ? (l.offReason !== '' || l.offing
       ? `<div class="ps-field span-2"><label class="ps-field__label" for="off-${n}">Why not ${l.refKind === 'contract' ? `contract ${esc(l.ref)}` : `catalog ${esc(l.ref)}`} at ${inr(PRD.SOURCES[l.code]?.price || l.price)}?</label><textarea class="ps-textarea" id="off-${n}" data-n="${n}" data-k="offReason" style="min-height:56px" placeholder="Shown to the approver" aria-describedby="off-${n}-e">${esc(l.offReason)}</textarea><span class="ps-field__error" id="off-${n}-e" hidden></span><button type="button" class="ps-btn ps-btn--text ps-btn--sm" data-back="${n}" style="align-self:flex-start">Use the ${l.refKind === 'contract' ? 'contract' : 'catalog'} again</button></div>`
       : `<div class="span-2"><button type="button" class="ps-btn ps-btn--text ps-btn--sm" data-off="${n}">${offTxt}</button></div>`) : '';
-    return `<div class="pr-facts" aria-label="From the item master"><span>${esc(l.type)}</span><span>${esc(l.cat || '')}</span><span>Account <b>${l.acct}</b></span><span>Price basis <b>${esc(l.basis)}</b></span><span>Tax <b>${esc(l.tax)}</b></span>${l.assetClass ? `<span>Asset class <b>${esc(l.assetClass)}</b></span>` : ''}</div>
+    return `<div class="pr-facts" aria-label="From the item master"><span>${esc(l.type)}</span><span>${esc(l.cat || '')}</span><span>Account <b>${l.acct}</b></span><span>Price basis <b>${esc(l.basis)}</b></span><span>Tax <b>${esc(l.tax)}</b></span>${l.assetClass ? `<span>Asset class <b>${esc(l.assetClass)}</b></span>` : ''}${l.mfr ? `<span>Manufacturer <b>${esc(l.mfr)}${l.mpn ? ' · ' + esc(l.mpn) : ''}</b></span>` : ''}</div>
       <div class="ps-formgrid">
+        <div class="pr-grp">Where and who pays</div>
+        <div class="ps-field"><label class="ps-field__label" for="pl-${n}">Plant</label><select class="ps-select" id="pl-${n}" data-n="${n}" data-k="plant" aria-describedby="pl-${n}-h">${((l.plants || []).length ? l.plants : [l.plant || pr.org.plant]).map(c => `<option value="${c}"${c === (l.plant || pr.org.plant) ? ' selected' : ''}>${esc(PRD.PLANT_NAMES[c])} (${c})</option>`).join('')}</select><span class="ps-field__help" id="pl-${n}-h">${(l.plants || []).length > 1 ? 'Only plants the item is extended to.' : 'The item is extended only to this plant.'}</span></div>
         <div class="ps-field"><label class="ps-field__label" for="cc-${n}">Cost centre</label><select class="ps-select" id="cc-${n}" data-n="${n}" data-k="cc">${opts(PRD.CC, l.cc)}</select></div>
         <div class="ps-field"><label class="ps-field__label" for="gl-${n}">GL account</label><select class="ps-select" id="gl-${n}" data-n="${n}" data-k="gl" aria-describedby="gl-${n}-h">${opts([...new Set([PRD.GL[l.type] || PRD.GL.Goods, '550100 Office supplies'])], l.gl)}</select><span class="ps-field__help" id="gl-${n}-h">Only GLs allowed for the cost centre and valid today.</span></div>
-        ${l.type === 'Service' ? `<div class="ps-field"><label class="ps-field__label" for="s1-${n}">Service from</label><input class="ps-input" type="date" id="s1-${n}" data-n="${n}" data-k="svc0" value="${l.svc?.[0] || ''}"></div><div class="ps-field"><label class="ps-field__label" for="s2-${n}">Service to</label><input class="ps-input" type="date" id="s2-${n}" data-n="${n}" data-k="svc1" value="${l.svc?.[1] || ''}"></div>` : ''}
+        
+        ${l.type === 'Service' ? `<div class="pr-grp">Service period</div><div class="ps-field"><label class="ps-field__label" for="s1-${n}">Service from</label><input class="ps-input" type="date" id="s1-${n}" data-n="${n}" data-k="svc0" value="${l.svc?.[0] || ''}"></div><div class="ps-field"><label class="ps-field__label" for="s2-${n}">Service to</label><input class="ps-input" type="date" id="s2-${n}" data-n="${n}" data-k="svc1" value="${l.svc?.[1] || ''}"></div>` : ''}
+        <div class="pr-grp">Delivery</div>
         <div class="ps-field"><label class="ps-field__label" for="sh-${n}">Ship to</label><select class="ps-select" id="sh-${n}" data-n="${n}" data-k="shipTo"><option value="">Same as the PR · ${esc(pr.org.shipTo)}</option>${opts(['Chennai office – Reception'], l.shipTo)}</select></div>
-        ${l.charges.length ? `<div class="ps-field"><span class="ps-field__label">Charges</span><div>${l.charges.map(c => `${esc(c[0])} ${inr(c[1])}`).join(' · ')}</div><span class="ps-field__help">${l.type === 'Asset' ? 'Included in the asset cost.' : 'From the catalog; separate charge lines on the PO.'}</span></div>` : ''}
+        <div class="ps-field"><label class="ps-field__label" for="bt-${n}">Bill to</label><select class="ps-select" id="bt-${n}" data-n="${n}" data-k="billTo"><option value="">Same as the PR · ${esc(pr.org.billTo)}</option>${opts(['Mindsprint India – Plant accounts'], l.billTo)}</select></div>
+        <div class="ps-field"><label class="ps-field__label" for="rv-${n}">Receiving person</label><input class="ps-input" id="rv-${n}" maxlength="100" data-n="${n}" data-k="recv" value="${esc(l.recv || '')}" placeholder="${esc(PRD.ME.name)} (you)"></div>
+        <div class="ps-field"><label class="ps-field__label" for="rp-${n}">Receiver's phone <span class="ps-field__opt">(optional)</span></label><input class="ps-input" id="rp-${n}" type="tel" maxlength="20" data-n="${n}" data-k="recvPhone" value="${esc(l.recvPhone || '')}" placeholder="+91"></div>
+        <div class="ps-field"><label class="ps-field__label" for="sl-${n}-loc">Storage location <span class="ps-field__opt">(optional)</span></label><select class="ps-select" id="sl-${n}-loc" data-n="${n}" data-k="sloc"><option value="">Not set</option>${opts(PRD.SLOC[l.plant || pr.org.plant] || [], l.sloc)}</select></div>
+        <div class="pr-grp">Price and supplier</div>
+        ${locked(l) ? (l.charges.length ? `<div class="ps-field span-2"><span class="ps-field__label">Charges</span><div>${l.charges.map(c => `${esc(c[0])} ${inr(c[1])}`).join(' · ')}</div><span class="ps-field__help">${l.type === 'Asset' ? 'Included in the asset cost.' : `From the ${l.src === 'Catalog' ? 'catalog' : 'contract'}; separate charge lines on the PO.`}</span></div>` : '')
+          : `<div class="ps-field span-2"><span class="ps-field__label" id="ch-${n}">Charges <span class="ps-field__opt">(optional · estimates)</span></span><div role="group" aria-labelledby="ch-${n}">${l.charges.map((c, i) => `<div class="pr-chg"><label class="sr-only" for="ct-${n}-${i}">Charge type</label><select class="ps-select" id="ct-${n}-${i}" data-chg="${n}|${i}|0">${opts(PRD.CHARGE_TYPES, c[0])}</select><label class="sr-only" for="ca-${n}-${i}">Amount</label><input class="ps-input" id="ca-${n}-${i}" inputmode="decimal" data-chg="${n}|${i}|1" value="${c[1] || ''}" placeholder="Amount"><button type="button" class="ps-iconbtn ps-iconbtn--sm" data-unchg="${n}|${i}" aria-label="Remove ${esc(c[0])} charge"><span class="ms" aria-hidden="true">close</span></button></div>`).join('')}<button type="button" class="ps-btn ps-btn--text ps-btn--sm" data-addchg="${n}"><span class="ms" aria-hidden="true">add</span>Add charge</button></div><span class="ps-field__help">${l.type === 'Asset' ? 'Included in the asset cost.' : 'Separate charge lines on the PO.'}</span></div>`}
         ${sups}
         <div class="ps-field span-2"><label class="ps-field__label" for="rm-${n}">Note to the buyer <span class="ps-field__opt">(optional · not sent to the supplier)</span></label><input class="ps-input" id="rm-${n}" maxlength="500" data-n="${n}" data-k="remarks" value="${esc(l.remarks)}"></div>
         ${off}
@@ -298,7 +312,7 @@
   const closeFind = () => { $('find-l').hidden = true; $('find').setAttribute('aria-expanded', 'false'); active = -1; };
   const addItem = code => {
     const it = PRD.byCode(code); if (!it) return;
-    const l = PRD.line(it, { shipTo: '' }); pr.lines.push(l); renumber();
+    const l = PRD.line(it, { plant: pr.org.plant }); pr.lines.push(l); renumber();
     $('find').value = ''; closeFind(); $('find').blur(); keep(); draw();
     PS.toast(`Line ${l.n} added · ${l.src === 'Catalog' ? 'catalog price' : l.refKind === 'contract' ? 'contract ' + l.ref : 'non-catalog, add an estimate'}`);
     (document.getElementById(l.src === 'Catalog' || l.refKind === 'contract' ? 'q-' + l.n : 'p-' + l.n))?.focus();
@@ -379,11 +393,13 @@
     if (t.id === 'retro') { pr.retro.on = t.checked; $('retro-f').hidden = !t.checked; keep(); drawHead(); drawSum(); return; }
     if (t.dataset.org) { pr.org[t.dataset.org] = t.value; keep(); drawOrg(); drawLines(); return; }
     if (t.dataset.share != null) { pr.atts[+t.dataset.share][2] = t.checked; keep(); return; }
+    if (t.dataset.chg) { const [n, i, j] = t.dataset.chg.split('|'); lineOf(n).charges[+i][+j] = j === '1' ? (Number(String(t.value).replace(/[,₹\s]/g, '')) || 0) : t.value; keep(); drawLines(); drawSum(); document.getElementById(t.id)?.focus(); return; }
     if (t.dataset.addsup) { if (t.value) lineOf(t.dataset.addsup).sups.push(t.value); keep(); drawLines(); drawSum(); return; }
     const n = t.dataset.n, k = t.dataset.k; if (n == null || k === 'offReason') return;
     const l = lineOf(n);
     if (k === 'qty' || k === 'price') l[k] = Number(String(t.value).replace(/[,₹\s]/g, '')) || 0;
     else if (k === 'svc0' || k === 'svc1') l.svc[+k.slice(3)] = t.value;
+    else if (k === 'plant') { l.plant = t.value; l.sloc = ''; const it = PRD.byCode(l.code); l.tax = it?.plants.find(p => p.code === t.value)?.tax || l.tax; }
     else l[k] = t.value;
     keep(); drawLines(); drawSum(); document.getElementById(t.id)?.focus();
   });
@@ -410,6 +426,8 @@
     const off = t.closest('[data-off]'); if (off) { const l = lineOf(off.dataset.off); l.offing = true; if (l.src === 'Catalog') { l.src = 'Non-catalog'; l.sups = [l.sup]; l.charges = []; } keep(); drawLines(); drawSum(); $('off-' + l.n)?.focus(); return; }
     const back = t.closest('[data-back]'); if (back) { const l = lineOf(back.dataset.back), s = PRD.SOURCES[l.code]; Object.assign(l, { offing: false, offReason: '', price: s.price, sup: s.sup, sups: [], charges: s.charges.map(c => [...c]), src: s.kind === 'catalog' ? 'Catalog' : 'Non-catalog' }); keep(); drawLines(); drawSum(); return; }
     const us = t.closest('[data-unsup]'); if (us) { const [n, s] = us.dataset.unsup.split('|'); const l = lineOf(n); l.sups = l.sups.filter(x => x !== s); keep(); drawLines(); drawSum(); return; }
+    const ac = t.closest('[data-addchg]'); if (ac) { const l = lineOf(ac.dataset.addchg); l.charges.push(['Freight', 0]); keep(); drawLines(); document.getElementById(`ca-${l.n}-${l.charges.length - 1}`)?.focus(); return; }
+    const uc = t.closest('[data-unchg]'); if (uc) { const [n, i] = uc.dataset.unchg.split('|'); lineOf(n).charges.splice(+i, 1); keep(); drawLines(); drawSum(); return; }
     const ua = t.closest('[data-unatt]'); if (ua) { pr.atts.splice(+ua.dataset.unatt, 1); keep(); drawAtts(); return; }
     if (t.closest('#org-btn')) { $('org-edit').hidden = !$('org-edit').hidden; drawOrg(); if (!$('org-edit').hidden) $('o-co').focus(); return; }
     if (t.closest('#title-use')) { pr.title = titleSugg(); $('title').value = pr.title; keep(); drawHead(); return; }
