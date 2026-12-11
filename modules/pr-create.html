@@ -48,11 +48,7 @@
 .pr-facts span { white-space: nowrap; }
 .pr-facts b { font-weight: 600; color: var(--ps-ink); }
 .pr-sups { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.pr-sumcard dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; font: var(--ps-body-md); }
-.pr-sumcard dt { color: var(--ps-ink-2); }
-.pr-sumcard dd { margin: 0; text-align: right; font-weight: 600; }
-.pr-sumcard .tot { font: 600 22px/28px var(--ps-font-num); font-variant-numeric: tabular-nums; }
-.pr-route { list-style: none; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--ps-line); display: flex; flex-direction: column; gap: 6px; font: var(--ps-body-sm); color: var(--ps-ink-2); }
+.pr-route { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font: var(--ps-body-sm); color: var(--ps-ink-2); }
 .pr-route li { display: flex; gap: 8px; align-items: flex-start; }
 .pr-route .ms { font-size: 16px; color: var(--ps-ink-3); }
 .pr-chain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
@@ -61,8 +57,6 @@
 .pr-chain .lv { grid-row: span 2; font: var(--ps-label-md); font-weight: 700; color: var(--ps-ink-2); background: var(--ps-surface-3); border-radius: var(--ps-r-xs); height: 24px; display: grid; place-items: center; }
 .pr-chain .w { font: var(--ps-body-md); font-weight: 600; }
 .pr-chain .y { font: var(--ps-body-sm); color: var(--ps-ink-3); }
-.pr-aside-btns { display: flex; flex-direction: column; gap: 8px; }
-.pr-aside-btns .ps-btn { justify-content: center; }
 .pr-sugg { margin-top: 6px; }
 .pr-prompt { border: 1px solid var(--ps-line); border-radius: var(--ps-r-sm); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
 .pr-prompt + .pr-prompt { margin-top: 10px; }
@@ -151,12 +145,12 @@
       </section>
 
       <section class="ps-section" aria-labelledby="s-lines">
-        <div class="ps-section__head"><div><h2 class="ps-section__title" id="s-lines">Lines</h2><p class="ps-section__sub">Search the item master. Catalog and contract prices are offered first.</p></div>
-          <button type="button" class="ps-btn ps-btn--text ps-btn--sm" id="import"><span class="ms" aria-hidden="true">upload</span>Import lines from Excel</button></div>
+        <div class="ps-section__head"><div><h2 class="ps-section__title" id="s-lines">Lines</h2><p class="ps-section__sub">Add items one by one from the item master, or import many from Excel. Catalog and contract prices are offered first.</p></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ps-btn ps-btn--text ps-btn--sm" id="import"><span class="ms" aria-hidden="true">upload</span>Import from Excel</button><button type="button" class="ps-btn ps-btn--secondary ps-btn--sm" id="add-line"><span class="ms" aria-hidden="true">add</span>Add line</button></div></div>
         <div class="ps-section__body">
           <div class="ps-combo pr-find">
-            <label class="sr-only" for="find">Find an item</label>
-            <div class="ps-inputwrap"><span class="ms" aria-hidden="true">search</span><input class="ps-input" id="find" role="combobox" aria-expanded="false" aria-controls="find-l" aria-autocomplete="list" autocomplete="off" placeholder="Item code, description or category, e.g. gloves"></div>
+            <label class="ps-field__label" for="find" style="display:block;margin-bottom:6px">Add a line</label>
+            <div class="ps-inputwrap"><span class="ms" aria-hidden="true">search</span><input class="ps-input" id="find" role="combobox" aria-expanded="false" aria-controls="find-l" aria-autocomplete="list" autocomplete="off" placeholder="Search item code, description or category, or browse the list"></div>
             <div class="ps-combo__list" id="find-l" role="listbox" aria-label="Items" hidden></div>
           </div>
           <div class="ps-table-scroll">
@@ -178,14 +172,17 @@
     </div>
 
     <aside class="ps-split__aside" aria-label="Summary and submit">
-      <section class="ps-card pr-sumcard"><div class="ps-card__body" id="sum"></div></section>
+      <section class="ps-card" id="route-card" hidden><div class="ps-card__body"><h2 class="t-title-sm" style="margin-bottom:4px">After approval</h2><ul class="pr-route" id="route" aria-label="After approval"></ul></div></section>
       <section class="ps-card"><div class="ps-card__body"><h2 class="t-title-sm" style="margin-bottom:4px">Who will approve</h2><p class="t-body-sm ink-3" style="margin-bottom:6px">Worked out from the total, lines and project. Updates as you edit.</p><ol class="pr-chain" id="chain"></ol></div></section>
-      <div class="pr-aside-btns">
-        <button type="button" class="ps-btn ps-btn--primary" id="submit">Submit for approval</button>
-        <button type="button" class="ps-btn ps-btn--secondary" id="save">Save draft</button>
-        <button type="button" class="ps-btn ps-btn--text" id="discard">Cancel this PR</button>
-      </div>
     </aside>
+  </div>
+  <div class="ps-actionbar">
+    <div class="ps-actionbar__sum" id="sum"></div>
+    <div class="ps-actionbar__btns">
+      <button type="button" class="ps-btn ps-btn--text" id="discard">Cancel PR</button>
+      <button type="button" class="ps-btn ps-btn--secondary" id="save"><span class="ms" aria-hidden="true">save</span>Save draft</button>
+      <button type="button" class="ps-btn ps-btn--primary" id="submit"><span class="ms" aria-hidden="true">send</span>Submit for approval</button>
+    </div>
   </div>`;
 
   /* ---------- header ---------- */
@@ -258,7 +255,7 @@
       </div>`;
   };
   const drawLines = () => {
-    $('lines').innerHTML = pr.lines.map(lineRow).join('') || `<tr><td colspan="7"><div class="ps-state" style="padding:28px 12px"><div class="ps-state__art"><span class="ms" aria-hidden="true">inventory_2</span></div><div class="ps-state__title">No lines yet</div><p class="ps-state__text">Search above by item code, description or category. Catalog and contract items come first.</p></div></td></tr>`;
+    $('lines').innerHTML = pr.lines.map(lineRow).join('') || `<tr><td colspan="7"><div class="ps-state" style="padding:28px 12px"><div class="ps-state__art"><span class="ms" aria-hidden="true">inventory_2</span></div><div class="ps-state__title">No lines yet</div><p class="ps-state__text">Use Add line to pick from the item master, or Import from Excel for many lines at once.</p></div></td></tr>`;
   };
 
   /* ---------- summary rail ---------- */
@@ -272,7 +269,9 @@
       sup1 && `<li><span class="ms" aria-hidden="true">person</span>${sup1} line${sup1 > 1 ? 's' : ''} with a supplier → buyer confirms price, PO</li>`,
       (nc - sup1) > 0 && `<li><span class="ms" aria-hidden="true">request_quote</span>${nc - sup1} line${nc - sup1 > 1 ? 's' : ''} without a supplier → RFx</li>`,
     ].filter(Boolean).join('');
-    $('sum').innerHTML = `<dl><dt>Total (${esc(pr.org.cur)}, excl. tax)</dt><dd class="tot">${inr(t)}</dd><dt>Lines</dt><dd>${pr.lines.length}${pr.lines.some(l => l.hold) ? ` <span class="t-body-sm ink-3">(${pr.lines.filter(l => l.hold).length} on hold)</span>` : ''}</dd><dt>PR type</dt><dd>${esc(type)}</dd></dl>${route ? `<ul class="pr-route" aria-label="After approval">${route}</ul>` : ''}`;
+    const held = pr.lines.filter(l => l.hold).length;
+    $('sum').innerHTML = `<div><span>Lines</span><b>${pr.lines.length}${held ? ` (${held} on hold)` : ''}</b></div><div><span>PR type</span><b>${esc(type)}</b></div><div><span>Total (${esc(pr.org.cur)}, excl. tax)</span><b>${inr(t)}</b></div>`;
+    $('route').innerHTML = route; $('route-card').hidden = !route;
     const c = PRD.chain(pr);
     $('chain').innerHTML = c.map(x => `<li><span class="lv">${x.lvl}</span><span class="w">${esc(x.role)} · ${esc(x.who)}</span><span class="y">${esc(x.why)}</span></li>`).join('');
   };
@@ -285,11 +284,10 @@
   let active = -1;
   const findDraw = () => {
     const q = $('find').value.trim().toLowerCase(), list = $('find-l');
-    if (!q) { list.hidden = true; $('find').setAttribute('aria-expanded', 'false'); return; }
-    const m = PRD.items().filter(i => (i.code + ' ' + i.desc + ' ' + PRD.catPath(i)).toLowerCase().includes(q))
+    const m = PRD.items().filter(i => q ? (i.code + ' ' + i.desc + ' ' + PRD.catPath(i)).toLowerCase().includes(q) : PRD.availability(i, pr.org.plant).ok)
       .map(i => ({ i, a: PRD.availability(i, pr.org.plant), s: PRD.SOURCES[i.code], h: PRD.HINTS[i.code] }))
       .sort((x, y) => (y.a.ok - x.a.ok) || (!!y.s - !!x.s)).slice(0, 8);
-    list.innerHTML = m.map(({ i, a, s, h }, k) => {
+    list.innerHTML = (q ? '' : `<div class="t-label-md ink-3" style="padding:6px 10px 4px">Items you can buy at ${esc(PRD.PLANT_NAMES[pr.org.plant])} · catalog and contract first</div>`) + m.map(({ i, a, s, h }, k) => {
       const src = !a.ok ? `${chip(a.why === 'Blocked' ? 'danger' : '', a.why)}${a.act ? `<br><button type="button" class="ps-btn ps-btn--text ps-btn--sm" data-req="${esc(i.code)}|${esc(a.act)}">${esc(a.act)}</button>` : ''}${i.replacement ? `<br><button type="button" class="ps-btn ps-btn--text ps-btn--sm" data-pick="${esc(i.replacement)}">Use ${esc(i.replacement)} instead</button>` : ''}`
         : s ? `<b>${inr(s.price)}</b>${s.kind === 'catalog' ? `Catalog · ${esc(s.sup)} · ${s.lead} d` : `Contract ${esc(s.ref)} · ${esc(s.sup)}`}`
         : `<b>${h?.last ? inr(h.last) : '—'}</b>Non-catalog${h?.last ? ' · last PO' : ''}`;
@@ -301,7 +299,7 @@
   const addItem = code => {
     const it = PRD.byCode(code); if (!it) return;
     const l = PRD.line(it, { shipTo: '' }); pr.lines.push(l); renumber();
-    $('find').value = ''; closeFind(); keep(); draw();
+    $('find').value = ''; closeFind(); $('find').blur(); keep(); draw();
     PS.toast(`Line ${l.n} added · ${l.src === 'Catalog' ? 'catalog price' : l.refKind === 'contract' ? 'contract ' + l.ref : 'non-catalog, add an estimate'}`);
     (document.getElementById(l.src === 'Catalog' || l.refKind === 'contract' ? 'q-' + l.n : 'p-' + l.n))?.focus();
   };
@@ -389,6 +387,7 @@
     else l[k] = t.value;
     keep(); drawLines(); drawSum(); document.getElementById(t.id)?.focus();
   });
+  $('find').addEventListener('focus', () => findDraw());
   $('find').addEventListener('keydown', e => {
     const opts = [...$('find-l').querySelectorAll('[data-pick], [data-newitem]')];
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!opts.length) return; active = (active + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length; $('find-l').querySelectorAll('.pr-opt').forEach(o => { o.classList.remove('is-active'); o.setAttribute('aria-selected', 'false'); }); opts[active].classList.add('is-active'); opts[active].setAttribute('aria-selected', 'true'); opts[active].scrollIntoView({ block: 'nearest' }); }
@@ -397,7 +396,7 @@
   });
   document.addEventListener('click', async e => {
     const t = e.target;
-    if (!t.closest('.pr-find')) closeFind();
+    if (!t.closest('.pr-find') && !t.closest('#add-line')) closeFind();
     const pick = t.closest('[data-pick]'); if (pick) { addItem(pick.dataset.pick); return; }
     const rq = t.closest('[data-req]'); if (rq) { const [code, act] = rq.dataset.req.split('|'); closeFind(); PS.toast(`${act} raised for ${code} (IR26000092). You'll be told when MDM finishes; then add the line.`); return; }
     if (t.closest('[data-newitem]')) {
@@ -416,6 +415,7 @@
     if (t.closest('#title-use')) { pr.title = titleSugg(); $('title').value = pr.title; keep(); drawHead(); return; }
     if (t.closest('#ai-just')) { const l = pr.lines.filter(x => !x.hold); pr.just = l.length ? `${l.map(x => `${x.qty} ${((window.IM && IM.UOM[x.uom]) || x.uom || '').toLowerCase()} ${x.desc.split(',')[0].toLowerCase()}`).join(', ')} for ${pr.org.dept}, ${PRD.PLANT_NAMES[pr.org.plant]}, needed by ${fd(l.map(x => x.need).sort()[0])}.` : ''; $('just').value = pr.just; keep(); PS.toast(l.length ? 'Drafted from the lines. Add why it is needed.' : 'Add a line first.'); $('just').focus(); return; }
     if (t.closest('#drop')) { pr.atts.push([pr.atts.length ? 'spec_sheet.pdf' : 'Supplier_quote.pdf', '412 KB', false]); keep(); drawAtts(); PS.toast('File attached'); return; }
+    if (t.closest('#add-line')) { $('find').focus(); findDraw(); $('find').scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     if (t.closest('#import')) { PS.toast('Lines template downloaded. Upload it here: valid rows are added, failing rows are listed with a reason.'); return; }
     if (t.closest('#save')) { keep(); PS.toast(`${pr.id} saved as draft`); return; }
     if (t.closest('#submit')) { submit(); return; }
